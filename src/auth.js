@@ -21,6 +21,17 @@ function authError(msg) {
   return e;
 }
 
+// Traza a `adb logcat -s KinoPlugin`. Diagnóstico temporal del registro; nunca loguea
+// contraseñas ni el hash. Quitar los log() de registro una vez que funcione.
+function log(...args) {
+  try {
+    const k = globalThis.kino;
+    if (k && typeof k.log === "function") k.log(...args);
+  } catch (_) {
+    // ignorar
+  }
+}
+
 export function credentials() {
   const email = cfg("email");
   const password = cfg("password");
@@ -109,14 +120,15 @@ export async function login(sess, { fetchImpl, creds } = {}) {
 // sobre la sesión viva; el userId no cambia). El portal asigna sn/userId y el token
 // anónimo hace de userToken para el bind. Device fields salen de DEVICE (constants.js).
 async function anonSession({ fetchImpl } = {}) {
+  log("register: anonSession start");
   const sess = newSession();
   const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
   const d = tok.data || {};
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
-  // DIAG temporal (0.5.2): expone qué devolvió snToken para depurar el "请求参数异常"
-  // de active. Quitar una vez resuelto el registro.
+  log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
+  // DIAG temporal: expone qué devolvió snToken en el error de active ("请求参数异常").
   const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "sí" : "no"} keys=${Object.keys(d).join(",")}]`;
   // active NO va autenticado: el portal lo rechaza ("请求参数异常") si se le inyecta
   // userId/userToken. Identifica el device por el sn (en el body de DEVICE) y las cookies.
@@ -124,11 +136,13 @@ async function anonSession({ fetchImpl } = {}) {
   try {
     act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
   } catch (e) {
+    log("register: active FAIL", { returnCode: e && e.returnCode, msg: e && e.message });
     if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
     throw e;
   }
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
+  log("register: active ok", { userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(act) });
   if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión anónima" + diag);
   return sess;
 }
@@ -175,8 +189,10 @@ function clearReg() {
 }
 
 export async function sendEmailCode(email, { fetchImpl } = {}) {
+  log("register: sendEmailCode", { email });
   const sess = await anonSession({ fetchImpl });
   await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
+  log("register: sendEmailVerifyCode ok", { email });
   saveReg(sess, email);
 }
 
@@ -184,12 +200,17 @@ export async function registerByEmail(code, password, { fetchImpl } = {}) {
   const reg = loadReg();
   if (!reg) throw authError("Pide el código de verificación otra vez");
   const { sess, email } = reg;
+  log("register: registerByEmail start", { email });
   await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  log("register: validateVerifyCode ok");
   // password: mismo hash salado que v8/login, para que el re-login automático funcione.
   await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  log("register: bindEmail ok");
   clearReg();
   // La cuenta anónima ya tiene correo: entrar con email+password deja la sesión definitiva.
-  return signIn(email, password, { fetchImpl });
+  const acc = await signIn(email, password, { fetchImpl });
+  log("register: signIn ok", { email: acc.email, remainingDays: acc.remainingDays });
+  return acc;
 }
 
 function store() {

@@ -3221,6 +3221,13 @@ function authError(msg) {
   e.code = "auth_required";
   return e;
 }
+function log(...args) {
+  try {
+    const k = globalThis.kino;
+    if (k && typeof k.log === "function") k.log(...args);
+  } catch (_) {
+  }
+}
 function credentials() {
   const email = cfg("email");
   const password = cfg("password");
@@ -3294,22 +3301,26 @@ async function login(sess, { fetchImpl, creds } = {}) {
   return sess;
 }
 async function anonSession({ fetchImpl } = {}) {
+  log("register: anonSession start");
   const sess = newSession();
   const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
   const d = tok.data || {};
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
+  log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
   const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
   let act;
   try {
     act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
   } catch (e) {
+    log("register: active FAIL", { returnCode: e && e.returnCode, msg: e && e.message });
     if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
     throw e;
   }
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
+  log("register: active ok", { userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(act) });
   if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima" + diag);
   return sess;
 }
@@ -3353,18 +3364,25 @@ function clearReg() {
   }
 }
 async function sendEmailCode(email, { fetchImpl } = {}) {
+  log("register: sendEmailCode", { email });
   const sess = await anonSession({ fetchImpl });
   await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
+  log("register: sendEmailVerifyCode ok", { email });
   saveReg(sess, email);
 }
 async function registerByEmail(code, password, { fetchImpl } = {}) {
   const reg = loadReg();
   if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
   const { sess, email } = reg;
+  log("register: registerByEmail start", { email });
   await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  log("register: validateVerifyCode ok");
   await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  log("register: bindEmail ok");
   clearReg();
-  return signIn(email, password, { fetchImpl });
+  const acc = await signIn(email, password, { fetchImpl });
+  log("register: signIn ok", { email: acc.email, remainingDays: acc.remainingDays });
+  return acc;
 }
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
