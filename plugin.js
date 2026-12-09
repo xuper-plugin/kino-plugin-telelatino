@@ -3303,13 +3303,18 @@ async function login(sess, { fetchImpl, creds } = {}) {
 async function anonSession({ fetchImpl } = {}) {
   log("register: anonSession start");
   const sess = newSession();
-  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
+  const tp = (await call(sess, "getThridPart", { loginType: "3", reserve1: "000000000000", sn: "" }, { authed: false, fetchImpl })).data || {};
+  if (tp.sn) sess.sn = tp.sn;
+  if (tp.userId) sess.userId = tp.userId;
+  if (tp.userToken || tp.snToken || tp.token) sess.userToken = tp.userToken || tp.snToken || tp.token;
+  log("register: getThridPart ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(tp) });
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: sess.sn || "" }, { authed: false, fetchImpl });
   const d = tok.data || {};
-  sess.sn = d.sn || "";
-  sess.userId = d.userId || "";
-  sess.userToken = d.userToken || d.snToken || "";
+  if (d.sn) sess.sn = d.sn;
+  if (d.userId) sess.userId = d.userId;
+  sess.userToken = d.userToken || d.snToken || sess.userToken;
   log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
-  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
+  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} uid=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
   let act;
   try {
     act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};

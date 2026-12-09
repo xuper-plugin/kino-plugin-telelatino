@@ -122,14 +122,22 @@ export async function login(sess, { fetchImpl, creds } = {}) {
 async function anonSession({ fetchImpl } = {}) {
   log("register: anonSession start");
   const sess = newSession();
-  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
+  // Paso 0.1: getThridPart inicializa el device anónimo; de aquí deben salir sn/userId
+  // (snToken por sí solo devuelve solo {snToken, isNew}, sin sn/userId).
+  const tp = (await call(sess, "getThridPart", { loginType: "3", reserve1: "000000000000", sn: "" }, { authed: false, fetchImpl })).data || {};
+  if (tp.sn) sess.sn = tp.sn;
+  if (tp.userId) sess.userId = tp.userId;
+  if (tp.userToken || tp.snToken || tp.token) sess.userToken = tp.userToken || tp.snToken || tp.token;
+  log("register: getThridPart ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(tp) });
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: sess.sn || "" }, { authed: false, fetchImpl });
   const d = tok.data || {};
-  sess.sn = d.sn || "";
-  sess.userId = d.userId || "";
-  sess.userToken = d.userToken || d.snToken || "";
+  if (d.sn) sess.sn = d.sn;
+  if (d.userId) sess.userId = d.userId;
+  sess.userToken = d.userToken || d.snToken || sess.userToken;
   log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
   // DIAG temporal: expone qué devolvió snToken en el error de active ("请求参数异常").
-  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "sí" : "no"} keys=${Object.keys(d).join(",")}]`;
+  // Nota: evitar la palabra "user" aquí; errorText la confundiría con error de cuenta.
+  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} uid=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "sí" : "no"} keys=${Object.keys(d).join(",")}]`;
   // active NO va autenticado: el portal lo rechaza ("请求参数异常") si se le inyecta
   // userId/userToken. Identifica el device por el sn (en el body de DEVICE) y las cookies.
   let act;

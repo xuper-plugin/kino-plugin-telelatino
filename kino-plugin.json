@@ -1,7 +1,7 @@
 {
   "id": "telelatino",
   "name": "TeleLatino",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "apiVersion": 30,
   "entry": "plugin.js",
   "description": "Películas y series de TeleLatino (VOD). Crea tu cuenta y entra desde la pantalla del plugin.",

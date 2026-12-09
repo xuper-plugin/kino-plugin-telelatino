@@ -125,7 +125,8 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   const route = (url) => {
     const ep = String(url).split("/api/portalCore/")[1] || url;
     seen.push(ep);
-    if (ep === "v3/snToken") return { returnCode: "0", data: { sn: "SN1", userId: "anon9", snToken: "anontok" } };
+    if (ep === "getThridPart") return { returnCode: "0", data: { sn: "SN1", userId: "anon9" } };
+    if (ep === "v3/snToken") return { returnCode: "0", data: { snToken: "anontok", isNew: "1" } };
     if (ep === "v8/login") return { returnCode: "0", data: { userToken: "sess1", userId: "anon9", remainingDays: 7 } };
     return { returnCode: "0", data: {} };
   };
@@ -136,10 +137,10 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   try {
     resetSession();
     await sendEmailCode("nuevo@correo.com", { fetchImpl });
-    assert.deepEqual(seen, ["v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
+    assert.deepEqual(seen, ["getThridPart", "v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
     assert.ok(map.has("tl:reg"), "la sesión anónima queda guardada entre pasos");
     const acc = await registerByEmail("123456", "miClave", { fetchImpl });
-    assert.deepEqual(seen.slice(3), ["v2/validateVerifyCode", "v2/bindEmail", "v8/login"]);
+    assert.deepEqual(seen.slice(4), ["v2/validateVerifyCode", "v2/bindEmail", "v8/login"]);
     assert.equal(acc.email, "nuevo@correo.com");
     assert.equal(acc.remainingDays, 7);
     assert.ok(!map.has("tl:reg"), "el estado de registro se limpia tras crear la cuenta");
