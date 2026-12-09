@@ -119,21 +119,40 @@ export async function login(sess, { fetchImpl, creds } = {}) {
 // Registrar = vincular correo+contraseña a una cuenta anónima del dispositivo (bind
 // sobre la sesión viva; el userId no cambia). El portal asigna sn/userId y el token
 // anónimo hace de userToken para el bind. Device fields salen de DEVICE (constants.js).
+// androidId estable por instalación (16 hex) + fingerprint del device: el portal los
+// necesita en snToken para asignar sn/userId; sin ellos devuelve solo {snToken, isNew}
+// y active falla con "请求参数异常".
+const DEVICE_FP = "samsung/a54xnsxx/a54x:14/UP1A.231005.007/A546BXXS8CXG1:user/release-keys";
+function androidId() {
+  const st = store();
+  const KEY = "tl:aid";
+  let id = st && st.get(KEY);
+  if (!id || !/^[0-9a-f]{16}$/.test(String(id))) {
+    const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
+    id = typeof rb === "function"
+      ? String(rb(16)).replace(/[^0-9a-f]/gi, "").slice(0, 16).padEnd(16, "0").toLowerCase()
+      : (Date.now().toString(16) + "0000000000000000").slice(0, 16);
+    if (st) {
+      try {
+        st.set(KEY, id);
+      } catch (_) {
+        // sin storage: se usa uno efímero esta vez
+      }
+    }
+  }
+  return id;
+}
+
 async function anonSession({ fetchImpl } = {}) {
   log("register: anonSession start");
   const sess = newSession();
-  // Paso 0.1: getThridPart inicializa el device anónimo; de aquí deben salir sn/userId
-  // (snToken por sí solo devuelve solo {snToken, isNew}, sin sn/userId).
-  const tp = (await call(sess, "getThridPart", { loginType: "3", reserve1: "000000000000", sn: "" }, { authed: false, fetchImpl })).data || {};
-  if (tp.sn) sess.sn = tp.sn;
-  if (tp.userId) sess.userId = tp.userId;
-  if (tp.userToken || tp.snToken || tp.token) sess.userToken = tp.userToken || tp.snToken || tp.token;
-  log("register: getThridPart ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(tp) });
-  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: sess.sn || "" }, { authed: false, fetchImpl });
+  const aid = androidId();
+  const dev = { androidId: aid, fingerprint: DEVICE_FP, reserve1: aid };
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "", ...dev }, { authed: false, fetchImpl });
   const d = tok.data || {};
-  if (d.sn) sess.sn = d.sn;
-  if (d.userId) sess.userId = d.userId;
-  sess.userToken = d.userToken || d.snToken || sess.userToken;
+  sess.sn = d.sn || "";
+  sess.userId = d.userId || "";
+  sess.userToken = d.userToken || d.snToken || "";
   log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
   // DIAG temporal: expone qué devolvió snToken en el error de active ("请求参数异常").
   // Nota: evitar la palabra "user" aquí; errorText la confundiría con error de cuenta.
@@ -142,7 +161,7 @@ async function anonSession({ fetchImpl } = {}) {
   // userId/userToken. Identifica el device por el sn (en el body de DEVICE) y las cookies.
   let act;
   try {
-    act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+    act = (await call(sess, "v8/active", { loginType: "3", ...dev }, { authed: false, fetchImpl })).data || {};
   } catch (e) {
     log("register: active FAIL", { returnCode: e && e.returnCode, msg: e && e.message });
     if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
@@ -204,13 +223,22 @@ export async function sendEmailCode(email, { fetchImpl } = {}) {
   saveReg(sess, email);
 }
 
-export async function registerByEmail(code, password, { fetchImpl } = {}) {
+// Paso 2: valida el código contra el portal (no crea la cuenta todavía).
+export async function validateCode(code, { fetchImpl } = {}) {
+  const reg = loadReg();
+  if (!reg) throw authError("Pide el código de verificación otra vez");
+  const { sess, email } = reg;
+  log("register: validateCode", { email });
+  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  log("register: validateVerifyCode ok");
+}
+
+// Paso 3: con el código ya validado, vincula correo+contraseña y entra.
+export async function registerByEmail(password, { fetchImpl } = {}) {
   const reg = loadReg();
   if (!reg) throw authError("Pide el código de verificación otra vez");
   const { sess, email } = reg;
   log("register: registerByEmail start", { email });
-  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
-  log("register: validateVerifyCode ok");
   // password: mismo hash salado que v8/login, para que el re-login automático funcione.
   await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
   log("register: bindEmail ok");

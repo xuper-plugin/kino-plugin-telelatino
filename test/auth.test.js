@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, registerByEmail } from "../src/auth.js";
+import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
 import { PortalError } from "../src/portal.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
@@ -125,8 +125,7 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   const route = (url) => {
     const ep = String(url).split("/api/portalCore/")[1] || url;
     seen.push(ep);
-    if (ep === "getThridPart") return { returnCode: "0", data: { sn: "SN1", userId: "anon9" } };
-    if (ep === "v3/snToken") return { returnCode: "0", data: { snToken: "anontok", isNew: "1" } };
+    if (ep === "v3/snToken") return { returnCode: "0", data: { sn: "SN1", userId: "anon9", snToken: "anontok", isNew: "1" } };
     if (ep === "v8/login") return { returnCode: "0", data: { userToken: "sess1", userId: "anon9", remainingDays: 7 } };
     return { returnCode: "0", data: {} };
   };
@@ -137,10 +136,12 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   try {
     resetSession();
     await sendEmailCode("nuevo@correo.com", { fetchImpl });
-    assert.deepEqual(seen, ["getThridPart", "v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
+    assert.deepEqual(seen, ["v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
     assert.ok(map.has("tl:reg"), "la sesión anónima queda guardada entre pasos");
-    const acc = await registerByEmail("123456", "miClave", { fetchImpl });
-    assert.deepEqual(seen.slice(4), ["v2/validateVerifyCode", "v2/bindEmail", "v8/login"]);
+    await validateCode("123456", { fetchImpl });
+    assert.deepEqual(seen.slice(3), ["v2/validateVerifyCode"]);
+    const acc = await registerByEmail("miClave", { fetchImpl });
+    assert.deepEqual(seen.slice(4), ["v2/bindEmail", "v8/login"]);
     assert.equal(acc.email, "nuevo@correo.com");
     assert.equal(acc.remainingDays, 7);
     assert.ok(!map.has("tl:reg"), "el estado de registro se limpia tras crear la cuenta");
@@ -154,7 +155,8 @@ test("registro sin pedir código antes falla con auth_required", async () => {
   const prev = globalThis.kino;
   globalThis.kino = kinoWith({ storage: { get: () => null, set: () => {}, remove: () => {} } });
   try {
-    await assert.rejects(registerByEmail("000", "x", { fetchImpl: fakeFetch() }), (e) => e.code === "auth_required");
+    await assert.rejects(validateCode("000", { fetchImpl: fakeFetch() }), (e) => e.code === "auth_required");
+    await assert.rejects(registerByEmail("x", { fetchImpl: fakeFetch() }), (e) => e.code === "auth_required");
   } finally {
     globalThis.kino = prev;
   }

@@ -3300,24 +3300,38 @@ async function login(sess, { fetchImpl, creds } = {}) {
   sess.meta = accountMeta(data);
   return sess;
 }
+var DEVICE_FP = "samsung/a54xnsxx/a54x:14/UP1A.231005.007/A546BXXS8CXG1:user/release-keys";
+function androidId() {
+  const st = store();
+  const KEY = "tl:aid";
+  let id = st && st.get(KEY);
+  if (!id || !/^[0-9a-f]{16}$/.test(String(id))) {
+    const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
+    id = typeof rb === "function" ? String(rb(16)).replace(/[^0-9a-f]/gi, "").slice(0, 16).padEnd(16, "0").toLowerCase() : (Date.now().toString(16) + "0000000000000000").slice(0, 16);
+    if (st) {
+      try {
+        st.set(KEY, id);
+      } catch (_) {
+      }
+    }
+  }
+  return id;
+}
 async function anonSession({ fetchImpl } = {}) {
   log("register: anonSession start");
   const sess = newSession();
-  const tp = (await call(sess, "getThridPart", { loginType: "3", reserve1: "000000000000", sn: "" }, { authed: false, fetchImpl })).data || {};
-  if (tp.sn) sess.sn = tp.sn;
-  if (tp.userId) sess.userId = tp.userId;
-  if (tp.userToken || tp.snToken || tp.token) sess.userToken = tp.userToken || tp.snToken || tp.token;
-  log("register: getThridPart ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(tp) });
-  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: sess.sn || "" }, { authed: false, fetchImpl });
+  const aid = androidId();
+  const dev = { androidId: aid, fingerprint: DEVICE_FP, reserve1: aid };
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "", ...dev }, { authed: false, fetchImpl });
   const d = tok.data || {};
-  if (d.sn) sess.sn = d.sn;
-  if (d.userId) sess.userId = d.userId;
-  sess.userToken = d.userToken || d.snToken || sess.userToken;
+  sess.sn = d.sn || "";
+  sess.userId = d.userId || "";
+  sess.userToken = d.userToken || d.snToken || "";
   log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
   const diag = ` [snToken sn=${JSON.stringify(sess.sn)} uid=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
   let act;
   try {
-    act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+    act = (await call(sess, "v8/active", { loginType: "3", ...dev }, { authed: false, fetchImpl })).data || {};
   } catch (e) {
     log("register: active FAIL", { returnCode: e && e.returnCode, msg: e && e.message });
     if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
@@ -3375,13 +3389,19 @@ async function sendEmailCode(email, { fetchImpl } = {}) {
   log("register: sendEmailVerifyCode ok", { email });
   saveReg(sess, email);
 }
-async function registerByEmail(code, password, { fetchImpl } = {}) {
+async function validateCode(code, { fetchImpl } = {}) {
+  const reg = loadReg();
+  if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
+  const { sess, email } = reg;
+  log("register: validateCode", { email });
+  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  log("register: validateVerifyCode ok");
+}
+async function registerByEmail(password, { fetchImpl } = {}) {
   const reg = loadReg();
   if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
   const { sess, email } = reg;
   log("register: registerByEmail start", { email });
-  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
-  log("register: validateVerifyCode ok");
   await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
   log("register: bindEmail ok");
   clearReg();
@@ -4294,9 +4314,8 @@ function welcome() {
   ]);
 }
 function registerPage(state) {
-  const codeSent = !!state.registerEmail;
   const children = [];
-  if (!codeSent) {
+  if (!state.registerEmail) {
     children.push(t("Crear cuenta", "Create account", { style: "h2" }));
     children.push(t("Ingresa tu correo y te enviamos un c\xF3digo de verificaci\xF3n.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
     if (state.codeError) {
@@ -4321,13 +4340,29 @@ function registerPage(state) {
         { type: "ElevatedButton", key: "submit", icon: "send", labelText: "Enviar c\xF3digo", labelTextEn: "Send code", submit: true }
       ]
     });
-  } else {
+  } else if (!state.codeValidated) {
     children.push(t("Verifica tu correo", "Verify your email", { style: "h2" }));
     children.push(t(
-      `Enviamos un c\xF3digo a ${state.registerEmail}. Ingr\xE9salo y elige tu contrase\xF1a.`,
-      `We sent a code to ${state.registerEmail}. Enter it and choose your password.`,
+      `Enviamos un c\xF3digo a ${state.registerEmail}. Ingr\xE9salo para continuar.`,
+      `We sent a code to ${state.registerEmail}. Enter it to continue.`,
       { color: "muted" }
     ));
+    if (state.codeError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "C\xF3digo incorrecto", titleEn: "Wrong code", text: state.codeError });
+    }
+    children.push({
+      type: "Form",
+      key: "validateCode",
+      onSubmitted: "validateCode",
+      children: [
+        { type: "TextField", key: "code", keyboardType: "number", labelText: "C\xF3digo de verificaci\xF3n", labelTextEn: "Verification code", required: true },
+        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Validar c\xF3digo", labelTextEn: "Validate code", submit: true }
+      ]
+    });
+    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar c\xF3digo", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
+  } else {
+    children.push(t("Elige tu contrase\xF1a", "Choose your password", { style: "h2" }));
+    children.push(t("C\xF3digo verificado. Define la contrase\xF1a de tu cuenta.", "Code verified. Set your account password.", { color: "muted" }));
     if (state.registerError) {
       children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
     }
@@ -4336,13 +4371,11 @@ function registerPage(state) {
       key: "register",
       onSubmitted: "register",
       children: [
-        { type: "TextField", key: "code", keyboardType: "number", labelText: "C\xF3digo de verificaci\xF3n", labelTextEn: "Verification code", required: true },
         { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a nueva", labelTextEn: "New password", required: true },
         { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contrase\xF1a", labelTextEn: "Confirm password", required: true },
         { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true }
       ]
     });
-    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar c\xF3digo", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
   }
   return page(bar("Registro", "Sign up", backBtn), children);
 }
@@ -4452,28 +4485,36 @@ async function screenEvent({ name, value }) {
     case "toLogin":
       return { state: { loginError: null }, route: { push: "login" } };
     case "toRegister":
-      return { state: { registerEmail: null, codeError: null, registerError: null }, route: { push: "register" } };
+      return { state: { registerEmail: null, codeValidated: false, codeError: null, registerError: null }, route: { push: "register" } };
     case "back":
       return { route: { pop: true } };
     case "sendCode": {
       const email = String(value && value.email || "").trim();
       try {
         await sendEmailCode(email);
-        return { state: { registerEmail: email, codeError: null, registerError: null } };
+        return { state: { registerEmail: email, codeValidated: false, codeError: null, registerError: null } };
+      } catch (e) {
+        return { state: { codeError: errorText(e) } };
+      }
+    }
+    case "validateCode": {
+      const code = String(value && value.code || "").trim();
+      try {
+        await validateCode(code);
+        return { state: { codeValidated: true, codeError: null, registerError: null } };
       } catch (e) {
         return { state: { codeError: errorText(e) } };
       }
     }
     case "register": {
-      const code = String(value && value.code || "").trim();
       const password = String(value && value.password || "");
       const confirm = String(value && value.confirm || "");
       if (password !== confirm) return { state: { registerError: "Las contrase\xF1as no coinciden." } };
       try {
-        const acc = await registerByEmail(code, password);
+        const acc = await registerByEmail(password);
         return {
           config: { email: acc.email, password },
-          state: { ready: true, loadError: null, registerEmail: null, registerError: null, account: acc },
+          state: { ready: true, loadError: null, registerEmail: null, codeValidated: false, registerError: null, account: acc },
           route: { pop: true },
           toast: "Cuenta creada",
           toastEn: "Account created"

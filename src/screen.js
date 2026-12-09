@@ -1,7 +1,7 @@
 // Pantalla del plugin: primero la cuenta (registro o login), antes que el catálogo.
 // Rutas: "main" (bienvenida o mi cuenta), "register" (correo → código+contraseña) y
 // "login" (correo+contraseña). Ambas escriben email/password con `config`.
-import { account, signIn, resetSession, sendEmailCode, registerByEmail } from "./auth.js";
+import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail } from "./auth.js";
 import { PortalError } from "./portal.js";
 
 const EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
@@ -57,10 +57,10 @@ function welcome() {
 }
 
 function registerPage(state) {
-  const codeSent = !!state.registerEmail;
   const children = [];
 
-  if (!codeSent) {
+  if (!state.registerEmail) {
+    // Paso 1: correo → enviar código
     children.push(t("Crear cuenta", "Create account", { style: "h2" }));
     children.push(t("Ingresa tu correo y te enviamos un código de verificación.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
     if (state.codeError) {
@@ -73,22 +73,35 @@ function registerPage(state) {
         { type: "ElevatedButton", key: "submit", icon: "send", labelText: "Enviar código", labelTextEn: "Send code", submit: true },
       ],
     });
-  } else {
+  } else if (!state.codeValidated) {
+    // Paso 2: código → validar
     children.push(t("Verifica tu correo", "Verify your email", { style: "h2" }));
-    children.push(t(`Enviamos un código a ${state.registerEmail}. Ingrésalo y elige tu contraseña.`,
-      `We sent a code to ${state.registerEmail}. Enter it and choose your password.`, { color: "muted" }));
+    children.push(t(`Enviamos un código a ${state.registerEmail}. Ingrésalo para continuar.`,
+      `We sent a code to ${state.registerEmail}. Enter it to continue.`, { color: "muted" }));
+    if (state.codeError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "Código incorrecto", titleEn: "Wrong code", text: state.codeError });
+    }
+    children.push({
+      type: "Form", key: "validateCode", onSubmitted: "validateCode", children: [
+        { type: "TextField", key: "code", keyboardType: "number", labelText: "Código de verificación", labelTextEn: "Verification code", required: true },
+        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Validar código", labelTextEn: "Validate code", submit: true },
+      ],
+    });
+    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar código", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
+  } else {
+    // Paso 3: contraseña → crear cuenta
+    children.push(t("Elige tu contraseña", "Choose your password", { style: "h2" }));
+    children.push(t("Código verificado. Define la contraseña de tu cuenta.", "Code verified. Set your account password.", { color: "muted" }));
     if (state.registerError) {
       children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
     }
     children.push({
       type: "Form", key: "register", onSubmitted: "register", children: [
-        { type: "TextField", key: "code", keyboardType: "number", labelText: "Código de verificación", labelTextEn: "Verification code", required: true },
         { type: "TextField", key: "password", obscureText: true, labelText: "Contraseña nueva", labelTextEn: "New password", required: true },
         { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contraseña", labelTextEn: "Confirm password", required: true },
         { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true },
       ],
     });
-    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar código", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
   }
 
   return page(bar("Registro", "Sign up", backBtn), children);
@@ -185,28 +198,36 @@ export async function screenEvent({ name, value }) {
     case "toLogin":
       return { state: { loginError: null }, route: { push: "login" } };
     case "toRegister":
-      return { state: { registerEmail: null, codeError: null, registerError: null }, route: { push: "register" } };
+      return { state: { registerEmail: null, codeValidated: false, codeError: null, registerError: null }, route: { push: "register" } };
     case "back":
       return { route: { pop: true } };
     case "sendCode": {
       const email = String((value && value.email) || "").trim();
       try {
         await sendEmailCode(email);
-        return { state: { registerEmail: email, codeError: null, registerError: null } };
+        return { state: { registerEmail: email, codeValidated: false, codeError: null, registerError: null } };
+      } catch (e) {
+        return { state: { codeError: errorText(e) } };
+      }
+    }
+    case "validateCode": {
+      const code = String((value && value.code) || "").trim();
+      try {
+        await validateCode(code);
+        return { state: { codeValidated: true, codeError: null, registerError: null } };
       } catch (e) {
         return { state: { codeError: errorText(e) } };
       }
     }
     case "register": {
-      const code = String((value && value.code) || "").trim();
       const password = String((value && value.password) || "");
       const confirm = String((value && value.confirm) || "");
       if (password !== confirm) return { state: { registerError: "Las contraseñas no coinciden." } };
       try {
-        const acc = await registerByEmail(code, password);
+        const acc = await registerByEmail(password);
         return {
           config: { email: acc.email, password },
-          state: { ready: true, loadError: null, registerEmail: null, registerError: null, account: acc },
+          state: { ready: true, loadError: null, registerEmail: null, codeValidated: false, registerError: null, account: acc },
           route: { pop: true },
           toast: "Cuenta creada",
           toastEn: "Account created",
