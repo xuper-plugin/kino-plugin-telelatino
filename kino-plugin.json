@@ -1,0 +1,13 @@
+{
+  "id": "telelatino",
+  "name": "TeleLatino",
+  "version": "0.1.0",
+  "apiVersion": 4,
+  "entry": "plugin.js",
+  "description": "Películas y series de TeleLatino (VOD).",
+  "discoverable": false,
+  "capabilities": ["search", "home", "browse", "episodes", "resolve"],
+  "categories": ["movies", "series"],
+  "hosts": ["dcs.oytlaz.com", "dcs.lhnab.com"],
+  "streamHosts": "any"
+}

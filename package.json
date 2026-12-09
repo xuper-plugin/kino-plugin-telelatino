@@ -1,0 +1,19 @@
+{
+  "name": "kino-plugin-telelatino",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/plugin.js --bundle --format=esm --target=es2020 --outfile=plugin.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@noble/ciphers": "*",
+    "@noble/curves": "*",
+    "@noble/hashes": "*",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "esbuild": "*"
+  }
+}

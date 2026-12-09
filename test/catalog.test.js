@@ -1,0 +1,128 @@
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { mapResource, search, categories, browse, home } from "../src/catalog.js";
+import { resetSession } from "../src/auth.js";
+
+beforeEach(() => resetSession());
+
+// fetch falso: login OK + respuestas por endpoint (JSON en claro).
+function fakeFetch(routes) {
+  return async (url) => {
+    const u = String(url);
+    let payload;
+    if (u.endsWith("/v8/login")) {
+      payload = { returnCode: "0", data: { userToken: "TOK", userId: "U1" } };
+    } else {
+      const key = Object.keys(routes).find((k) => u.endsWith("/" + k));
+      payload = key ? routes[key] : { returnCode: "1", errorMessage: "no route" };
+      if (typeof payload === "function") payload = payload();
+    }
+    return { status: 200, headers: {}, text: async () => JSON.stringify(payload) };
+  };
+}
+
+const searchAns = (list) => ({ returnCode: "0", data: { resourceResult: { list } } });
+
+test("mapResource película", () => {
+  const it = mapResource({ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" });
+  assert.equal(it.id, "C1");
+  assert.equal(it.title, "Peli");
+  assert.equal(it.kind, "movie");
+  assert.equal(it.poster, "http://p/1.jpg");
+  assert.deepEqual(it.ref, { type: "movie", contentId: "C1" });
+});
+
+test("mapResource serie", () => {
+  const it = mapResource({ contentId: "S1", name: "Serie", seriesFlag: 1 });
+  assert.equal(it.kind, "series");
+  assert.equal(it.ref.type, "series");
+});
+
+test("mapResource seriesFlag string", () => {
+  assert.equal(mapResource({ contentId: "C1", name: "Peli", seriesFlag: "0" }).kind, "movie");
+  assert.equal(mapResource({ contentId: "C1", name: "Peli", seriesFlag: "false" }).kind, "movie");
+  assert.equal(mapResource({ contentId: "S1", seriesFlag: "1" }).kind, "series");
+});
+
+test("search descarta items sin id", async () => {
+  const f = fakeFetch({
+    searchResourceOrPerson: searchAns([{ name: "sin id" }, { contentId: "C1", name: "A" }]),
+  });
+  const items = await search("x", { fetchImpl: f });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].id, "C1");
+});
+
+test("home tolera fila que falla", async () => {
+  let n = 0;
+  const f = fakeFetch({
+    "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Drama"] } },
+    searchResourceOrPerson: () =>
+      ++n === 1
+        ? searchAns([{ contentId: "C1", name: "A", seriesFlag: 0 }])
+        : { returnCode: "1", errorMessage: "boom" },
+  });
+  const rows = await home({ fetchImpl: f });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title, "Action");
+});
+
+test("search devuelve Items", async () => {
+  const f = fakeFetch({
+    searchResourceOrPerson: searchAns([
+      { contentId: "C1", name: "A", seriesFlag: 0 },
+      { contentId: "S2", name: "B", seriesFlag: 1 },
+    ]),
+  });
+  const items = await search("x", { fetchImpl: f });
+  assert.equal(items.length, 2);
+  assert.equal(items[0].kind, "movie");
+  assert.equal(items[1].kind, "series");
+});
+
+test("search sin resultados -> []", async () => {
+  const f = fakeFetch({ searchResourceOrPerson: { returnCode: "0", data: {} } });
+  assert.deepEqual(await search("x", { fetchImpl: f }), []);
+});
+
+test("categories", async () => {
+  const f = fakeFetch({
+    "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Drama"] } },
+  });
+  assert.deepEqual(await categories({ fetchImpl: f }), [
+    { id: "Action", title: "Action" },
+    { id: "Drama", title: "Drama" },
+  ]);
+});
+
+test("browse: nextCursor según tamaño de página", async () => {
+  const mk = (n) =>
+    Array.from({ length: n }, (_, i) => ({ contentId: "C" + i, name: "N" + i, seriesFlag: 0 }));
+  const full = fakeFetch({ searchResourceOrPerson: searchAns(mk(25)) });
+  const r1 = await browse({ type: "category", id: "Action" }, null, { fetchImpl: full });
+  assert.equal(r1.items.length, 25);
+  assert.deepEqual(r1.nextCursor, { page: 2 });
+
+  resetSession();
+  const part = fakeFetch({ searchResourceOrPerson: searchAns(mk(3)) });
+  const r2 = await browse("Action", { page: 2 }, { fetchImpl: part });
+  assert.equal(r2.items.length, 3);
+  assert.equal(r2.nextCursor, null);
+});
+
+test("home arma rows no vacías", async () => {
+  const f = fakeFetch({
+    "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Drama"] } },
+    searchResourceOrPerson: searchAns([{ contentId: "C1", name: "A", seriesFlag: 0 }]),
+  });
+  const rows = await home({ fetchImpl: f });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].title, "Action");
+  assert.equal(rows[0].items.length, 1);
+  assert.equal(rows[0].ref.id, "Action");
+  assert.equal(rows[0].ref.genre, "Action");
+  assert.equal(rows[0].genre, "Action");
+  resetSession();
+  const r = await browse(rows[0].ref, null, { fetchImpl: f });
+  assert.equal(r.items.length, 1);
+});

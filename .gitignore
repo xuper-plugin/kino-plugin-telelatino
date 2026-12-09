@@ -1,0 +1,7 @@
+node_modules/
+# plugin.js (el bundle) SÍ se versiona: es el entry que instala Kino.
+sdk/
+contract.json
+.kino-secrets.json
+.kino-storage.json
+.kino-cookies.json

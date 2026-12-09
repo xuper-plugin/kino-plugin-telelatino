@@ -1,0 +1,33 @@
+export const PORTAL_HOST = "dcs.oytlaz.com";
+export const PORTAL_HOST_SPARE = "dcs.lhnab.com";
+export const PORTAL_CODE = "ltmob";
+
+export const APK = "com.global.latinomob";
+export const APK_VER = "41107";
+export const SPKG_VER = "15";
+
+export const DEVICE = {
+  appLanguage: "en",
+  cpu: "arm64-v8a",
+  hardwareInfo: "qcom",
+  loginType: "3",
+  model: "Samsung Galaxy A54",
+  product: "a54xq",
+  apkVersion: "41107",
+  appId: "com.global.latinomob",
+  portalCode: "ltmob",
+  sysVersion: "15",
+};
+
+export const ACCOUNT = {
+  email: "juegospc0@gmail.com",
+  password: "Lili2337677",
+  accountType: "2",
+};
+
+export const PWD_SALT = "cloudstream";
+export const EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
+export const B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
+
+// Opaque portal cookie-crypto constant; keep verbatim.
+export const PORTAL_COOKIE_HEADERS = "Content-type: application/json;charset=utf-8\r\napkVer: 70409\r\nspkgVer: 2023-03-07 12:22:37_31_12_\r\napk: com.android.mgsandroid\r\nCache-Control: no-store\r\n";

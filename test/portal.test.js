@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { sessionFromScalar } from "../src/session.js";
+import { contentEncrypt, contentDecrypt, hexToBytes } from "../src/crypto.js";
+import { buildRequestBody, decodeResponse, call, PortalError } from "../src/portal.js";
+
+const sess = sessionFromScalar(hexToBytes("4a5f3c2b1908d7e6f5c4b3a2918077665544332211000f1e2d3c4b5a69788796"));
+sess.userToken = "tok123";
+const enc = (o) => contentEncrypt(new TextEncoder().encode(JSON.stringify(o)), sess.keyD);
+const fakeFetch = (o) => async () => ({ status: 200, headers: {}, text: async () => enc(o) });
+
+test("buildRequestBody cifra device + bean y arma headers", () => {
+  const r = buildRequestBody(sess, "v8/login", { foo: "bar" }, { authed: true });
+  const body = JSON.parse(new TextDecoder().decode(contentDecrypt(r.body, sess.keyD)));
+  assert.equal(body.appId, "com.global.latinomob");
+  assert.equal(body.apkVersion, "41107");
+  assert.equal(body.portalCode, "ltmob");
+  assert.equal(body.loginType, "3");
+  assert.equal(body.userToken, "tok123");
+  assert.equal(body.foo, "bar");
+  assert.equal(r.headers.apkVer, "41107");
+  assert.equal(r.headers.apk, "com.global.latinomob");
+  assert.match(r.headers.Cookie, /d=/);
+  assert.match(r.headers.Cookie, /s=/);
+  assert.match(r.url, /\/api\/portalCore\/v8\/login$/);
+});
+
+test("buildRequestBody authed:false omite userToken", () => {
+  const r = buildRequestBody(sess, "v8/login", {}, { authed: false });
+  const body = JSON.parse(new TextDecoder().decode(contentDecrypt(r.body, sess.keyD)));
+  assert.equal("userToken" in body, false);
+});
+
+test("decodeResponse roundtrip", () => {
+  const o = { returnCode: "0", data: { x: 1 } };
+  assert.deepEqual(decodeResponse(enc(o), sess.keyD), o);
+});
+
+test("decodeResponse HTML -> PortalError", () => {
+  assert.throws(() => decodeResponse("<html>", sess.keyD, 502), PortalError);
+});
+
+test("call lanza PortalError con returnCode", async () => {
+  await assert.rejects(
+    call(sess, "x", {}, { fetchImpl: fakeFetch({ returnCode: "aaa60001", errorMessage: "x" }) }),
+    (e) => e instanceof PortalError && e.returnCode === "aaa60001",
+  );
+});
+
+test("call devuelve la respuesta ok", async () => {
+  const o = { returnCode: "0", data: { ok: true } };
+  assert.deepEqual(await call(sess, "x", {}, { fetchImpl: fakeFetch(o) }), o);
+});
+
+test("call pasa cookies:false y header d;s manual", async () => {
+  let seen;
+  const f = async (url, opts) => {
+    seen = opts;
+    return { status: 200, headers: {}, text: async () => enc({ returnCode: "0" }) };
+  };
+  await call(sess, "x", {}, { fetchImpl: f });
+  assert.equal(seen.cookies, false);
+  assert.equal(seen.headers.Cookie, `d=${sess.cookieD};s=${sess.cookieS}`);
+  assert.equal("cookieT" in sess, false);
+});

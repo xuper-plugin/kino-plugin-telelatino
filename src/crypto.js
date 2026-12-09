@@ -1,0 +1,151 @@
+// Cripto del portal TeleLatino, port byte-idéntico de oleada/crypto.py.
+// Puro JS (sin Buffer ni node:crypto) para correr también en QuickJS.
+import { x25519 as x25519Curve } from "@noble/curves/ed25519.js";
+import { md5 as md5Hash } from "@noble/hashes/legacy.js";
+import { cbc } from "@noble/ciphers/aes.js";
+import {
+  EDC005_HEX,
+  B64_ALPHABET,
+  PORTAL_COOKIE_HEADERS,
+} from "./constants.js";
+
+const utf8 = (s) => new TextEncoder().encode(s);
+
+export function hexToBytes(hex) {
+  if (hex.length % 2 !== 0) throw new Error("hex: longitud impar");
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    const v = parseInt(hex.substr(i * 2, 2), 16);
+    if (Number.isNaN(v)) throw new Error("hex: carácter inválido");
+    out[i] = v;
+  }
+  return out;
+}
+
+export function bytesToHex(b) {
+  let s = "";
+  for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, "0");
+  return s;
+}
+
+const EDC005 = hexToBytes(EDC005_HEX);
+const COOKIE_S_MAGIC = new Uint8Array([0x6f, 0x31]);
+
+export function md5(bytes) {
+  return md5Hash(bytes);
+}
+
+export function md5Hex(input) {
+  const b = typeof input === "string" ? utf8(input) : input;
+  return bytesToHex(md5Hash(b));
+}
+
+export function x25519Base(scalar) {
+  return x25519Curve.getPublicKey(scalar);
+}
+
+export function x25519(scalar, point) {
+  return x25519Curve.getSharedSecret(scalar, point);
+}
+
+export function field164(scalar) {
+  return x25519Base(scalar);
+}
+
+function concat(...arrs) {
+  let n = 0;
+  for (const a of arrs) n += a.length;
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const a of arrs) {
+    out.set(a, o);
+    o += a.length;
+  }
+  return out;
+}
+
+// key_d = MD5( X25519(scalar, EDC005) || EDC005 || field164 )
+export function deriveKeyD(scalar) {
+  const shared = x25519(scalar, EDC005);
+  return md5Hash(concat(shared, EDC005, x25519Base(scalar)));
+}
+
+// ── custom base64 (6 bits por carácter, sin padding, alfabeto permutado) ──
+const REV = {};
+for (let i = 0; i < B64_ALPHABET.length; i++) REV[B64_ALPHABET[i]] = i;
+
+export function customB64Encode(bytes) {
+  let out = "";
+  let i = 0;
+  for (; i + 2 < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    out +=
+      B64_ALPHABET[(n >> 18) & 63] +
+      B64_ALPHABET[(n >> 12) & 63] +
+      B64_ALPHABET[(n >> 6) & 63] +
+      B64_ALPHABET[n & 63];
+  }
+  const rem = bytes.length - i;
+  if (rem === 1) {
+    const n = bytes[i] << 16;
+    out += B64_ALPHABET[(n >> 18) & 63] + B64_ALPHABET[(n >> 12) & 63];
+  } else if (rem === 2) {
+    const n = (bytes[i] << 16) | (bytes[i + 1] << 8);
+    out +=
+      B64_ALPHABET[(n >> 18) & 63] +
+      B64_ALPHABET[(n >> 12) & 63] +
+      B64_ALPHABET[(n >> 6) & 63];
+  }
+  return out;
+}
+
+export function customB64Decode(str) {
+  let s = str;
+  while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
+  if (s.length % 4 === 1) throw new Error("custom_b64: longitud inválida");
+  const out = new Uint8Array(Math.floor((s.length * 6) / 8));
+  let acc = 0;
+  let bits = 0;
+  let o = 0;
+  for (let i = 0; i < s.length; i++) {
+    const v = REV[s[i]];
+    if (v === undefined) throw new Error("custom_b64: carácter fuera de alfabeto");
+    acc = (acc << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[o++] = (acc >> bits) & 0xff;
+      acc &= (1 << bits) - 1;
+    }
+  }
+  return out;
+}
+
+// AES-128-CBC key=iv=keyD, PKCS7 (default de noble), luego custom b64.
+export function contentEncrypt(plain, keyD) {
+  return customB64Encode(cbc(keyD, keyD).encrypt(plain));
+}
+
+export function contentDecrypt(blob, keyD) {
+  return cbc(keyD, keyD).decrypt(customB64Decode(blob));
+}
+
+export function mintCookieS(f164) {
+  return customB64Encode(concat(COOKIE_S_MAGIC, f164));
+}
+
+export function mintCookieD(scalar) {
+  return contentEncrypt(utf8(PORTAL_COOKIE_HEADERS), deriveKeyD(scalar));
+}
+
+export function randomScalar() {
+  const k = globalThis.kino;
+  // Kino: randomBytes devuelve un string hex (no bytes).
+  if (k && k.crypto && typeof k.crypto.randomBytes === "function") {
+    return hexToBytes(k.crypto.randomBytes(32));
+  }
+  // Solo Node/tests (QuickJS no tiene globalThis.crypto).
+  const out = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(out);
+  return out;
+}

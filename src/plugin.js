@@ -1,0 +1,41 @@
+// Fachada del plugin: conecta los 5 exports que Kino invoca y mapea errores a kino.error.
+import * as catalog from "./catalog.js";
+import * as vod from "./vod.js";
+import { PortalError } from "./portal.js";
+
+function toKinoError(e) {
+  const k = globalThis.kino;
+  const mk = k && typeof k.error === "function" ? k.error : (c, d) => new Error(c + ": " + d);
+  if (e instanceof PortalError) {
+    const code = String(e.returnCode || "");
+    if (code.startsWith("aaa") || String(e.message || "").includes("登录")) {
+      return mk("auth_required", "sesión TeleLatino");
+    }
+    return mk("unavailable", "portal " + code);
+  }
+  return mk("unavailable", String((e && e.message) || e));
+}
+
+async function guard(fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    throw toKinoError(e);
+  }
+}
+
+export async function home() {
+  return guard(() => catalog.home());
+}
+export async function search(query) {
+  return guard(() => catalog.search(query && typeof query === "object" && query.q != null ? query.q : query));
+}
+export async function browse(ref, cursor) {
+  return guard(() => catalog.browse(ref, cursor));
+}
+export async function episodes(ref) {
+  return guard(() => vod.episodes(ref));
+}
+export async function resolve(ref) {
+  return guard(() => vod.resolve(ref));
+}
