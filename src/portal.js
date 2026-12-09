@@ -1,6 +1,6 @@
 // Transporte del portal (/api/portalCore/*): request cifrado con key_d, respuesta descifrada.
 import { gunzipSync } from "fflate";
-import { contentEncrypt, contentDecrypt } from "./crypto.js";
+import { contentEncrypt, contentDecrypt, utf8Encode, utf8Decode } from "./crypto.js";
 import { cookieHeader } from "./session.js";
 import {
   DEVICE,
@@ -26,7 +26,7 @@ export function buildRequestBody(sess, endpoint, bean, { authed = true, host } =
     ...(authed ? { userId: sess.userId || "", userToken: sess.userToken } : {}),
     ...(bean || {}),
   };
-  const wire = contentEncrypt(new TextEncoder().encode(JSON.stringify(body)), sess.keyD);
+  const wire = contentEncrypt(utf8Encode(JSON.stringify(body)), sess.keyD);
   return {
     url: "https://" + (host || PORTAL_HOST) + "/api/portalCore/" + endpoint,
     headers: {
@@ -60,7 +60,7 @@ export function decodeResponse(rawText, keyD, status = 0) {
   try {
     let pt = contentDecrypt(txt, keyD);
     if (pt[0] === 0x1f && pt[1] === 0x8b) pt = gunzipSync(pt);
-    obj = JSON.parse(new TextDecoder().decode(pt));
+    obj = JSON.parse(utf8Decode(pt));
   } catch (e) {
     throw new PortalError("decode", "respuesta no descifrable: " + (e && e.name), "portal");
   }
@@ -79,7 +79,7 @@ export async function call(sess, endpoint, bean, { authed = true, host, fetchImp
   let text;
   if (typeof res?.text === "function") text = await res.text();
   else if (typeof res?.body === "string") text = res.body;
-  else if (res?.body instanceof Uint8Array) text = new TextDecoder().decode(res.body);
+  else if (res?.body instanceof Uint8Array) text = utf8Decode(res.body);
   else text = "";
   const ans = decodeResponse(text, sess.keyD, status);
   if (String(ans.returnCode) !== "0") {

@@ -9,7 +9,46 @@ import {
   PORTAL_COOKIE_HEADERS,
 } from "./constants.js";
 
-const utf8 = (s) => new TextEncoder().encode(s);
+// QuickJS (el runtime de Kino) NO trae TextEncoder/TextDecoder: utf8 a mano.
+export function utf8Encode(str) {
+  const s = String(str == null ? "" : str);
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      const c2 = s.charCodeAt(i + 1);
+      if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+        c = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+        i++;
+        out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      } else out.push(0xef, 0xbf, 0xbd);
+    } else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+  }
+  return new Uint8Array(out);
+}
+
+export function utf8Decode(bytes) {
+  const b = bytes || [];
+  let s = "";
+  let i = 0;
+  while (i < b.length) {
+    const c = b[i++];
+    if (c < 0x80) s += String.fromCharCode(c);
+    else if (c >= 0xc0 && c < 0xe0) s += String.fromCharCode(((c & 0x1f) << 6) | (b[i++] & 0x3f));
+    else if (c >= 0xe0 && c < 0xf0)
+      s += String.fromCharCode(((c & 0x0f) << 12) | ((b[i++] & 0x3f) << 6) | (b[i++] & 0x3f));
+    else if (c >= 0xf0) {
+      const cp = ((c & 0x07) << 18) | ((b[i++] & 0x3f) << 12) | ((b[i++] & 0x3f) << 6) | (b[i++] & 0x3f);
+      const u = cp - 0x10000;
+      s += String.fromCharCode(0xd800 + (u >> 10), 0xdc00 + (u & 0x3ff));
+    } else s += "�";
+  }
+  return s;
+}
+
+const utf8 = utf8Encode;
 
 export function hexToBytes(hex) {
   if (hex.length % 2 !== 0) throw new Error("hex: longitud impar");

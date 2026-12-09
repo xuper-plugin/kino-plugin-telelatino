@@ -2946,7 +2946,43 @@ var B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_K
 var PORTAL_COOKIE_HEADERS = "Content-type: application/json;charset=utf-8\r\napkVer: 70409\r\nspkgVer: 2023-03-07 12:22:37_31_12_\r\napk: com.android.mgsandroid\r\nCache-Control: no-store\r\n";
 
 // src/crypto.js
-var utf8 = (s) => new TextEncoder().encode(s);
+function utf8Encode(str) {
+  const s = String(str == null ? "" : str);
+  const out = [];
+  for (let i2 = 0; i2 < s.length; i2++) {
+    let c = s.charCodeAt(i2);
+    if (c < 128) out.push(c);
+    else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+    else if (c >= 55296 && c <= 56319 && i2 + 1 < s.length) {
+      const c2 = s.charCodeAt(i2 + 1);
+      if (c2 >= 56320 && c2 <= 57343) {
+        c = 65536 + (c - 55296 << 10) + (c2 - 56320);
+        i2++;
+        out.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+      } else out.push(239, 191, 189);
+    } else out.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+  }
+  return new Uint8Array(out);
+}
+function utf8Decode(bytes) {
+  const b = bytes || [];
+  let s = "";
+  let i2 = 0;
+  while (i2 < b.length) {
+    const c = b[i2++];
+    if (c < 128) s += String.fromCharCode(c);
+    else if (c >= 192 && c < 224) s += String.fromCharCode((c & 31) << 6 | b[i2++] & 63);
+    else if (c >= 224 && c < 240)
+      s += String.fromCharCode((c & 15) << 12 | (b[i2++] & 63) << 6 | b[i2++] & 63);
+    else if (c >= 240) {
+      const cp = (c & 7) << 18 | (b[i2++] & 63) << 12 | (b[i2++] & 63) << 6 | b[i2++] & 63;
+      const u = cp - 65536;
+      s += String.fromCharCode(55296 + (u >> 10), 56320 + (u & 1023));
+    } else s += "\uFFFD";
+  }
+  return s;
+}
+var utf8 = utf8Encode;
 function hexToBytes3(hex) {
   if (hex.length % 2 !== 0) throw new Error("hex: longitud impar");
   const out = new Uint8Array(hex.length / 2);
@@ -3091,7 +3127,7 @@ function buildRequestBody(sess, endpoint, bean, { authed = true, host } = {}) {
     ...authed ? { userId: sess.userId || "", userToken: sess.userToken } : {},
     ...bean || {}
   };
-  const wire = contentEncrypt(new TextEncoder().encode(JSON.stringify(body)), sess.keyD);
+  const wire = contentEncrypt(utf8Encode(JSON.stringify(body)), sess.keyD);
   return {
     url: "https://" + (host || PORTAL_HOST) + "/api/portalCore/" + endpoint,
     headers: {
@@ -3123,7 +3159,7 @@ function decodeResponse(rawText, keyD, status = 0) {
   try {
     let pt = contentDecrypt(txt, keyD);
     if (pt[0] === 31 && pt[1] === 139) pt = gunzipSync(pt);
-    obj = JSON.parse(new TextDecoder().decode(pt));
+    obj = JSON.parse(utf8Decode(pt));
   } catch (e) {
     throw new PortalError("decode", "respuesta no descifrable: " + (e && e.name), "portal");
   }
@@ -3141,7 +3177,7 @@ async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {
   let text;
   if (typeof res?.text === "function") text = await res.text();
   else if (typeof res?.body === "string") text = res.body;
-  else if (res?.body instanceof Uint8Array) text = new TextDecoder().decode(res.body);
+  else if (res?.body instanceof Uint8Array) text = utf8Decode(res.body);
   else text = "";
   const ans = decodeResponse(text, sess.keyD, status);
   if (String(ans.returnCode) !== "0") {
