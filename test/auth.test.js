@@ -125,7 +125,8 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   const route = (url) => {
     const ep = String(url).split("/api/portalCore/")[1] || url;
     seen.push(ep);
-    if (ep === "v3/snToken") return { returnCode: "0", data: { sn: "SN1", userId: "anon9", snToken: "anontok", isNew: "1" } };
+    if (ep === "v3/snToken") return { returnCode: "0", data: { snToken: "anontok", isNew: "1" } };
+    if (ep === "v8/active") return { returnCode: "0", data: { userToken: "anonsess", userId: "anon9" } };
     if (ep === "v8/login") return { returnCode: "0", data: { userToken: "sess1", userId: "anon9", remainingDays: 7 } };
     return { returnCode: "0", data: {} };
   };

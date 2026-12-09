@@ -3300,47 +3300,46 @@ async function login(sess, { fetchImpl, creds } = {}) {
   sess.meta = accountMeta(data);
   return sess;
 }
-var DEVICE_FP = "samsung/a54xnsxx/a54x:14/UP1A.231005.007/A546BXXS8CXG1:user/release-keys";
-function androidId() {
-  const st = store();
-  const KEY = "tl:aid";
-  let id = st && st.get(KEY);
-  if (!id || !/^[0-9a-f]{16}$/.test(String(id))) {
-    const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
-    id = typeof rb === "function" ? String(rb(16)).replace(/[^0-9a-f]/gi, "").slice(0, 16).padEnd(16, "0").toLowerCase() : (Date.now().toString(16) + "0000000000000000").slice(0, 16);
-    if (st) {
-      try {
-        st.set(KEY, id);
-      } catch (_) {
-      }
-    }
+var SNTOKEN_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
+function randHex(n) {
+  const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
+  if (typeof rb === "function") {
+    const h = String(rb(n)).toLowerCase().replace(/[^0-9a-f]/g, "");
+    if (h.length >= n * 2) return h.slice(0, n * 2);
   }
-  return id;
+  let s = "";
+  for (let i2 = 0; i2 < n * 2; i2++) s += Math.floor(Math.random() * 16).toString(16);
+  return s;
+}
+function randMac() {
+  return randHex(6).match(/.{2}/g).join(":");
 }
 async function anonSession({ fetchImpl } = {}) {
-  log("register: anonSession start");
   const sess = newSession();
-  const aid = androidId();
-  const dev = { androidId: aid, fingerprint: DEVICE_FP, reserve1: aid };
-  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "", ...dev }, { authed: false, fetchImpl });
-  const d = tok.data || {};
-  sess.sn = d.sn || "";
-  sess.userId = d.userId || "";
-  sess.userToken = d.userToken || d.snToken || "";
-  log("register: snToken ok", { sn: sess.sn, userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(d) });
-  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} uid=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
-  let act;
-  try {
-    act = (await call(sess, "v8/active", { loginType: "3", ...dev }, { authed: false, fetchImpl })).data || {};
-  } catch (e) {
-    log("register: active FAIL", { returnCode: e && e.returnCode, msg: e && e.message });
-    if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
-    throw e;
-  }
-  if (act.userToken) sess.userToken = act.userToken;
-  if (act.userId) sess.userId = act.userId;
-  log("register: active ok", { userId: sess.userId, tok: !!sess.userToken, keys: Object.keys(act) });
-  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima" + diag);
+  const fp = { sn: "", androidId: randHex(8), cpuId: randHex(8), serialNumber: randHex(8), etheMac: randMac(), wifiMac: randMac() };
+  const tokData = (await call(sess, "v3/snToken", fp, { authed: false, fetchImpl })).data || {};
+  const snTok = tokData.snToken;
+  if (!snTok) throw new Error("TeleLatino no devolvi\xF3 snToken");
+  const sn = (tokData.sn || md5Hex(snTok + SNTOKEN_SALT)).toLowerCase();
+  sess.sn = sn;
+  log("register: snToken ok", { snTok: snTok.slice(0, 8), sn: sn.slice(0, 8) });
+  const act = (await call(sess, "v8/active", {
+    snToken: snTok,
+    authVersion: "",
+    authCode: "",
+    preCode: "",
+    macAddr: randMac(),
+    reserve1: "",
+    openNum: 4,
+    channel: "default",
+    matadata: "",
+    signdata: "",
+    sn
+  }, { authed: false, fetchImpl })).data || {};
+  sess.userToken = act.userToken || "";
+  sess.userId = act.userId || "";
+  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima");
+  log("register: active ok", { userId: sess.userId });
   return sess;
 }
 var REG_KEY = "tl:reg";
