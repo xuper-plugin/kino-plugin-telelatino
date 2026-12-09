@@ -115,12 +115,21 @@ async function anonSession({ fetchImpl } = {}) {
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
+  // DIAG temporal (0.5.2): expone qué devolvió snToken para depurar el "请求参数异常"
+  // de active. Quitar una vez resuelto el registro.
+  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "sí" : "no"} keys=${Object.keys(d).join(",")}]`;
   // active NO va autenticado: el portal lo rechaza ("请求参数异常") si se le inyecta
   // userId/userToken. Identifica el device por el sn (en el body de DEVICE) y las cookies.
-  const act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+  let act;
+  try {
+    act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+  } catch (e) {
+    if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
+    throw e;
+  }
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
-  if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión anónima");
+  if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión anónima" + diag);
   return sess;
 }
 

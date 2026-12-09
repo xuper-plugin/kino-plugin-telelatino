@@ -43,7 +43,7 @@ function welcome() {
         t("¿No tienes cuenta?", "Don't have an account?", { style: "h3" }),
         t("Regístrate aquí mismo: ingresa tu correo, verifica con el código que recibes y elige tu contraseña.",
           "Sign up right here: enter your email, verify with the code you receive, and choose a password."),
-        { type: "ElevatedButton", key: "goRegister", icon: "person_add", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" },
+        { type: "ElevatedButton", key: "goRegister", icon: "person", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" },
       ] }],
     },
     {

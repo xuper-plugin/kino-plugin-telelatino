@@ -3300,10 +3300,17 @@ async function anonSession({ fetchImpl } = {}) {
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
-  const act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+  const diag = ` [snToken sn=${JSON.stringify(sess.sn)} userId=${JSON.stringify(sess.userId)} tok=${sess.userToken ? "s\xED" : "no"} keys=${Object.keys(d).join(",")}]`;
+  let act;
+  try {
+    act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
+  } catch (e) {
+    if (e instanceof PortalError) throw new PortalError(e.returnCode, (e.detail || "") + diag, "v8/active");
+    throw e;
+  }
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
-  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima");
+  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima" + diag);
   return sess;
 }
 var REG_KEY = "tl:reg";
@@ -4249,7 +4256,7 @@ function welcome() {
           "Reg\xEDstrate aqu\xED mismo: ingresa tu correo, verifica con el c\xF3digo que recibes y elige tu contrase\xF1a.",
           "Sign up right here: enter your email, verify with the code you receive, and choose a password."
         ),
-        { type: "ElevatedButton", key: "goRegister", icon: "person_add", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" }
+        { type: "ElevatedButton", key: "goRegister", icon: "person", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" }
       ] }]
     },
     {
