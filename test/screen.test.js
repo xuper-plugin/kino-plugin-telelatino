@@ -151,7 +151,9 @@ test("Home inmersivo: Scaffold immersive sin appBar, con hero, chips, engranaje 
   assert.equal(tree.immersive, true);
   assert.equal(tree.appBar, undefined);
   for (const t of ["PageView", "heroCard", "Chips", "toSettings", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
-  assert.match(JSON.stringify(tree), /"badge":\{"text":"\d+d"\}/);
+  // header como Megavideo: cápsulas surface; los días van dentro de la píldora de ajustes, no como insignia
+  for (const k of ["brandPill", "searchHolder", "settingsPill"]) assert.ok(has(tree, `"key":"${k}"`), k);
+  assert.match(JSON.stringify(tree), /"text":"\d+d"/);
   assert.equal(has(tree, "searchScreen"), false);
   assert.equal(has(tree, '"close"'), false); // el Cerrar flotante es de Kino
 });

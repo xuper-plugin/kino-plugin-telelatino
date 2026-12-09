@@ -4661,16 +4661,31 @@ function homePage(state, caps = [], insets = {}) {
   if (slides.length) heroKids.push(pager);
   else if (immersive) heroKids.push({ type: "Column", background: "surface", h: fit(top + 56), children: [] });
   if (immersive) {
-    heroKids.push({
+    const y = top + 8;
+    const pill = (key, extra, children2) => ({
       type: "Row",
-      gap: 8,
-      positioned: { top: top + 8, left: 16, right: 64 },
-      children: [
-        { type: "Row", gap: 8, flex: 1, children: [{ type: "Icon", name: "play" }, t("TeleLatino", "TeleLatino", { style: "h3" })] },
-        search3,
-        settings
-      ]
+      key,
+      gap: 4,
+      crossAxisAlignment: "center",
+      h: 48,
+      radius: "full",
+      background: "surface",
+      padding: { top: 0, bottom: 0, start: 12, end: 16 },
+      ...extra,
+      children: children2
     });
+    heroKids.push(
+      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Icon", name: "play", color: "primary" }, t("TeleLatino", "TeleLatino", { style: "h4", bold: true })]),
+      { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
+        { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
+        // la cuenta como píldora "⚙ 8d": una insignia dentro de la cápsula se recortaría
+        pill(
+          "settingsPill",
+          { onTap: "toSettings", tooltip: "Configuraci\xF3n", tooltipEn: "Settings" },
+          [{ type: "Icon", name: "settings" }, ...days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })]]
+        )
+      ] }
+    );
   }
   const children = [];
   if (heroKids.length) children.push({ type: "Stack", key: "hero", ...slides.length ? { h: heroH } : {}, children: heroKids });
