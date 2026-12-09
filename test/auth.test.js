@@ -1,8 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginBean, withAuth, resetSession, getSession } from "../src/auth.js";
+import { loginBean, withAuth, resetSession, getSession, credentials } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
 import { PortalError } from "../src/portal.js";
+import { randomBytes as nodeRandomBytes } from "node:crypto";
+
+// Credenciales que normalmente pone la persona en el formulario de Ajustes.
+const TEST_CREDS = { email: "user@example.com", password: "secret" };
+const kinoWith = (extra) => ({
+  crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
+  config: { get: (k) => TEST_CREDS[k], all: () => ({ ...TEST_CREDS }) },
+  error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
+  ...extra,
+});
+globalThis.kino = kinoWith();
 
 function fakeFetch() {
   const f = async () => {
@@ -18,24 +29,34 @@ function fakeFetch() {
   return f;
 }
 
-test("loginBean usa la cuenta embebida", () => {
+test("loginBean usa las credenciales del formulario", () => {
   const b = loginBean();
-  assert.equal(b.password, md5Hex("Lili2337677cloudstream"));
+  assert.equal(b.password, md5Hex("secret" + "cloudstream"));
   assert.equal(b.accountType, "2");
-  assert.equal(b.userName, "juegospc0@gmail.com");
+  assert.equal(b.userName, "user@example.com");
+});
+
+test("credentials lanza auth_required si falta configurar", () => {
+  const prev = globalThis.kino;
+  globalThis.kino = kinoWith({ config: { get: () => undefined, all: () => ({}) } });
+  try {
+    assert.throws(() => credentials(), (e) => e.code === "auth_required");
+  } finally {
+    globalThis.kino = prev;
+  }
 });
 
 test("getSession persiste en kino.storage y reconstruye sin re-login", async () => {
   const prev = globalThis.kino;
   const map = new Map();
-  globalThis.kino = {
+  globalThis.kino = kinoWith({
     storage: {
       get: (k) => (map.has(k) ? map.get(k) : null),
       set: (k, v) => void map.set(k, v),
       remove: (k) => void map.delete(k),
       keys: () => [...map.keys()],
     },
-  };
+  });
   try {
     resetSession();
     const f = fakeFetch();

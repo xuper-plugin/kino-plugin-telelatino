@@ -1,13 +1,17 @@
 {
   "id": "telelatino",
   "name": "TeleLatino",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "apiVersion": 4,
   "entry": "plugin.js",
-  "description": "Películas y series de TeleLatino (VOD).",
+  "description": "Películas y series de TeleLatino (VOD). Inicia sesión con tu cuenta en Ajustes.",
   "discoverable": false,
   "capabilities": ["search", "home", "browse", "episodes", "resolve"],
   "categories": ["movies", "series"],
   "hosts": ["dcs.oytlaz.com", "dcs.lhnab.com"],
-  "streamHosts": "any"
+  "streamHosts": "any",
+  "settings": [
+    { "key": "email", "label": "Correo de TeleLatino", "type": "text", "required": true, "hint": "tucorreo@ejemplo.com" },
+    { "key": "password", "label": "Contraseña", "type": "password", "required": true }
+  ]
 }

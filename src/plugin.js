@@ -3,9 +3,12 @@ import * as catalog from "./catalog.js";
 import * as vod from "./vod.js";
 import { PortalError } from "./portal.js";
 
+const KINO_CODES = new Set(["auth_required", "not_found", "geo_blocked", "rate_limited", "unavailable"]);
+
 function toKinoError(e) {
   const k = globalThis.kino;
   const mk = k && typeof k.error === "function" ? k.error : (c, d) => new Error(c + ": " + d);
+  if (e && typeof e.code === "string" && KINO_CODES.has(e.code)) return e; // ya es un kino.error (p.ej. faltan credenciales)
   if (e instanceof PortalError) {
     const code = String(e.returnCode || "");
     if (code.startsWith("aaa") || String(e.message || "").includes("登录")) {

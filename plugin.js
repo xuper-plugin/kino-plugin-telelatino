@@ -2940,11 +2940,6 @@ var DEVICE = {
   portalCode: "ltmob",
   sysVersion: "15"
 };
-var ACCOUNT = {
-  email: "juegospc0@gmail.com",
-  password: "Lili2337677",
-  accountType: "2"
-};
 var PWD_SALT = "cloudstream";
 var EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
 var B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
@@ -3157,7 +3152,26 @@ async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {
 
 // src/auth.js
 var _cached = null;
+function cfg(key) {
+  const c = globalThis.kino && globalThis.kino.config;
+  const v = c && typeof c.get === "function" ? c.get(key) : void 0;
+  return typeof v === "string" ? v.trim() : "";
+}
+function authError(msg) {
+  const k = globalThis.kino;
+  if (k && typeof k.error === "function") return k.error("auth_required", msg);
+  const e = new Error(msg);
+  e.code = "auth_required";
+  return e;
+}
+function credentials() {
+  const email = cfg("email");
+  const password = cfg("password");
+  if (!email || !password) throw authError("Configura tu cuenta de TeleLatino en Ajustes \u25B8 Plugins");
+  return { email, password };
+}
 function loginBean() {
+  const { email, password } = credentials();
   return {
     accountType: "2",
     areaCode: "",
@@ -3165,10 +3179,10 @@ function loginBean() {
     macAddr: "02:00:00:00:00:00",
     matadata: "",
     // (sic) así lo espera el portal
-    password: md5Hex(ACCOUNT.password + PWD_SALT),
+    password: md5Hex(password + PWD_SALT),
     signdata: "",
     type: "1",
-    userName: ACCOUNT.email,
+    userName: email,
     verificationCode: "",
     verificationToken: ""
   };
@@ -3181,16 +3195,20 @@ async function login(sess, { fetchImpl } = {}) {
   sess.userId = data.userId || "";
   return sess;
 }
-var STORE_KEY = "tl:session";
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
 }
+function storeKey() {
+  const email = cfg("email");
+  return email ? "tl:session:" + md5Hex(email) : null;
+}
 function loadStored() {
   const st = store();
-  if (!st) return null;
+  const key = storeKey();
+  if (!st || !key) return null;
   try {
-    const raw = st.get(STORE_KEY);
+    const raw = st.get(key);
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || typeof o.scalar !== "string" || !o.userToken) return null;
@@ -3204,10 +3222,11 @@ function loadStored() {
 }
 function saveStored(sess) {
   const st = store();
-  if (!st) return;
+  const key = storeKey();
+  if (!st || !key) return;
   try {
     st.set(
-      STORE_KEY,
+      key,
       JSON.stringify({
         scalar: bytesToHex3(sess.scalar),
         userToken: sess.userToken,
@@ -3232,9 +3251,10 @@ async function getSession({ fetchImpl } = {}) {
 function resetSession() {
   _cached = null;
   const st = store();
-  if (st && typeof st.remove === "function") {
+  const key = storeKey();
+  if (st && key && typeof st.remove === "function") {
     try {
-      st.remove(STORE_KEY);
+      st.remove(key);
     } catch (_) {
     }
   }
@@ -3552,9 +3572,11 @@ async function episodes(ref, { fetchImpl } = {}) {
 }
 
 // src/plugin.js
+var KINO_CODES = /* @__PURE__ */ new Set(["auth_required", "not_found", "geo_blocked", "rate_limited", "unavailable"]);
 function toKinoError(e) {
   const k = globalThis.kino;
   const mk = k && typeof k.error === "function" ? k.error : (c, d) => new Error(c + ": " + d);
+  if (e && typeof e.code === "string" && KINO_CODES.has(e.code)) return e;
   if (e instanceof PortalError) {
     const code = String(e.returnCode || "");
     if (code.startsWith("aaa") || String(e.message || "").includes("\u767B\u5F55")) {

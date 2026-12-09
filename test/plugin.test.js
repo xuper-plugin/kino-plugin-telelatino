@@ -10,6 +10,7 @@ const _store = new Map();
 let routes = {};
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
+  config: { get: (k) => ({ email: "user@example.com", password: "secret" })[k] },
   storage: {
     get: (k) => (_store.has(k) ? _store.get(k) : null),
     set: (k, v) => void _store.set(k, v),

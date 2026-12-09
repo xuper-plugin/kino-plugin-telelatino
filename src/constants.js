@@ -19,12 +19,8 @@ export const DEVICE = {
   sysVersion: "15",
 };
 
-export const ACCOUNT = {
-  email: "juegospc0@gmail.com",
-  password: "Lili2337677",
-  accountType: "2",
-};
-
+// Las credenciales las pone la persona en el formulario de Ajustes del plugin
+// (kino.config.get("email") / get("password")); no se embeben cuentas.
 export const PWD_SALT = "cloudstream";
 export const EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
 export const B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";

@@ -2,11 +2,19 @@
 // Verifica el flujo completo del plugin contra el portal TeleLatino vivo:
 //   search -> resolve -> baja el primer MB del media (espera HTTP 206 + contenedor MP4 'ftyp').
 // Usa un shim de kino.fetch sobre el fetch global de node (en Kino real lo provee el runtime).
+// Credenciales desde el entorno (no se embeben cuentas): TL_EMAIL / TL_PASSWORD.
 import { randomBytes } from "node:crypto";
+const EMAIL = process.env.TL_EMAIL || "";
+const PASSWORD = process.env.TL_PASSWORD || "";
+if (!EMAIL || !PASSWORD) {
+  console.log("E2E omitido: exportá TL_EMAIL y TL_PASSWORD para correr el chequeo de red real.");
+  process.exit(0); // omitido, no es un fallo (chequeo manual contra el portal vivo)
+}
 const _store = new Map();
 globalThis.kino = {
-  // Contrato real de Kino: randomBytes devuelve hex; storage síncrono.
+  // Contrato real de Kino: randomBytes devuelve hex; storage síncrono; config = formulario de Ajustes.
   crypto: { randomBytes: (n) => randomBytes(n).toString("hex") },
+  config: { get: (k) => ({ email: EMAIL, password: PASSWORD })[k] },
   storage: {
     get: (k) => (_store.has(k) ? _store.get(k) : null),
     set: (k, v) => void _store.set(k, v),

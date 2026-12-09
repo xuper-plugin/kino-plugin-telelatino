@@ -2,6 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePlaySources, pickCdn, buildCdnUrl, resolve } from "../src/vod.js";
 import { resetSession } from "../src/auth.js";
+import { randomBytes as nodeRandomBytes } from "node:crypto";
+
+// Shim de Kino autocontenido (crypto para la sesión + config = formulario de Ajustes).
+globalThis.kino = {
+  crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
+  config: { get: (k) => ({ email: "user@example.com", password: "secret" })[k] },
+  error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
+};
 
 const fixture = (movieList) => ({
   name: "Peli",
