@@ -239,16 +239,16 @@ var inflt = function(dat, st, buf, dict) {
       var type = bits(dat, pos + 1, 3);
       pos += 3;
       if (!type) {
-        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
-        if (t > sl) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t2 = s + l;
+        if (t2 > sl) {
           if (fst)
             err(0);
           break;
         }
         if (resize)
           cbuf(bt + l);
-        buf.set(dat.subarray(s, Math.min(t, s + buf.length - bt)), bt);
-        st.b = bt += l, st.p = pos = t * 8, st.f = final;
+        buf.set(dat.subarray(s, Math.min(t2, s + buf.length - bt)), bt);
+        st.b = bt += l, st.p = pos = t2 * 8, st.f = final;
         continue;
       } else if (type == 1)
         lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
@@ -961,13 +961,13 @@ function tonelliShanks(P) {
       throw new Error("Cannot find square root");
     let M = S;
     let c = F.mul(F.ONE, cc);
-    let t = F.pow(n, Q);
+    let t2 = F.pow(n, Q);
     let R = F.pow(n, Q1div2);
-    while (!F.eql(t, F.ONE)) {
-      if (F.is0(t))
+    while (!F.eql(t2, F.ONE)) {
+      if (F.is0(t2))
         throw new Error("Cannot find square root: probably non-prime P");
       let i2 = 1;
-      let t_tmp = F.sqr(t);
+      let t_tmp = F.sqr(t2);
       while (!F.eql(t_tmp, F.ONE)) {
         i2++;
         t_tmp = F.sqr(t_tmp);
@@ -978,7 +978,7 @@ function tonelliShanks(P) {
       const b = F.pow(c, exponent);
       M = i2;
       c = F.sqr(b);
-      t = F.mul(t, c);
+      t2 = F.mul(t2, c);
       R = F.mul(R, b);
     }
     return R;
@@ -1298,10 +1298,10 @@ function getWindowSize(P) {
 }
 function oddMultiples(p, size) {
   const dbl = p.double();
-  const t = [p];
+  const t2 = [p];
   for (let j = 1; j < size; j++)
-    t.push(t[j - 1].add(dbl));
-  return t;
+    t2.push(t2[j - 1].add(dbl));
+  return t2;
 }
 function wnafDigits(n, W) {
   const size = 2 ** W;
@@ -2026,8 +2026,8 @@ function montgomery(curveDef) {
     let x_3 = u;
     let z_3 = _1n5;
     const kx = k ^ k >> _1n5;
-    for (let t = BigInt(montgomeryBits - 1); t >= _0n5; t--) {
-      const mask2 = cmask(P, kx >> t);
+    for (let t2 = BigInt(montgomeryBits - 1); t2 >= _0n5; t2--) {
+      const mask2 = cmask(P, kx >> t2);
       ({ x_2, x_3 } = swap(mask2, x_2, x_3));
       ({ x_2: z_2, x_3: z_3 } = swap(mask2, z_2, z_3));
       const A = x_2 + z_2;
@@ -2437,17 +2437,17 @@ function mul(a, b) {
   return res;
 }
 var sbox = /* @__PURE__ */ (() => {
-  const t = new Uint8Array(256);
+  const t2 = new Uint8Array(256);
   for (let i2 = 0, x2 = 1; i2 < 256; i2++, x2 ^= mul2(x2))
-    t[i2] = x2;
+    t2[i2] = x2;
   const box = new Uint8Array(256);
   box[0] = 99;
   for (let i2 = 0; i2 < 255; i2++) {
-    let x2 = t[255 - i2];
+    let x2 = t2[255 - i2];
     x2 |= x2 << 8;
-    box[t[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
+    box[t2[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
   }
-  clean(t);
+  clean(t2);
   return box;
 })();
 var invSbox = /* @__PURE__ */ (() => {
@@ -2459,30 +2459,30 @@ var invSbox = /* @__PURE__ */ (() => {
 var rotr32_8 = (n) => n << 24 | n >>> 8;
 var rotl32_8 = (n) => n << 8 | n >>> 24;
 var genEncT = (shift) => {
-  const t = new Int32Array(256);
+  const t2 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = sbox[i2];
     let v = mul(s, 3) << 24 | s << 16 | s << 8 | mul(s, 2);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t[i2] = v;
+    t2[i2] = v;
   }
-  return t;
+  return t2;
 };
 var TE0 = /* @__PURE__ */ genEncT(0);
 var TE1 = /* @__PURE__ */ genEncT(1);
 var TE2 = /* @__PURE__ */ genEncT(2);
 var TE3 = /* @__PURE__ */ genEncT(3);
 var genDecT = (shift) => {
-  const t = new Int32Array(256);
+  const t2 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = invSbox[i2];
     let v = mul(s, 11) << 24 | mul(s, 13) << 16 | mul(s, 9) << 8 | mul(s, 14);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t[i2] = v;
+    t2[i2] = v;
   }
-  return t;
+  return t2;
 };
 var TD0 = /* @__PURE__ */ genDecT(0);
 var TD1 = /* @__PURE__ */ genDecT(1);
@@ -2515,12 +2515,12 @@ function expandKeyInto(key, out) {
   for (let i2 = 0, p = 0; i2 < nk; i2++, p += 4)
     out[i2] = le32(key, p);
   for (let i2 = nk; i2 < totalWords; i2++) {
-    let t = out[i2 - 1];
+    let t2 = out[i2 - 1];
     if (i2 % nk === 0)
-      t = subWord(rotr32_8(t)) ^ xPowers[i2 / nk - 1];
+      t2 = subWord(rotr32_8(t2)) ^ xPowers[i2 / nk - 1];
     else if (nk > 6 && (i2 & 7) === 4)
-      t = subWord(t);
-    out[i2] = out[i2 - nk] ^ t;
+      t2 = subWord(t2);
+    out[i2] = out[i2 - nk] ^ t2;
   }
   return totalWords;
 }
@@ -3224,11 +3224,10 @@ function authError(msg) {
 function credentials() {
   const email = cfg("email");
   const password = cfg("password");
-  if (!email || !password) throw authError("Configura tu cuenta de TeleLatino en Ajustes \u25B8 Plugins");
+  if (!email || !password) throw authError("Inicia sesi\xF3n en la pantalla de TeleLatino");
   return { email, password };
 }
-function loginBean() {
-  const { email, password } = credentials();
+function loginBean({ email, password } = credentials()) {
   return {
     accountType: "2",
     areaCode: "",
@@ -3244,20 +3243,61 @@ function loginBean() {
     verificationToken: ""
   };
 }
-async function login(sess, { fetchImpl } = {}) {
-  const ans = await call(sess, "v8/login", loginBean(), { authed: false, fetchImpl });
+function jwtPayload(token) {
+  const seg = String(token || "").split(".")[1] || "";
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const out = [];
+  let val = 0;
+  let bits2 = 0;
+  for (const c of seg) {
+    const i2 = A.indexOf(c);
+    if (i2 < 0) continue;
+    val = (val << 6 | i2) & 16777215;
+    bits2 += 6;
+    if (bits2 >= 8) {
+      bits2 -= 8;
+      out.push(val >> bits2 & 255);
+    }
+  }
+  try {
+    return JSON.parse(utf8Decode(Uint8Array.from(out)));
+  } catch (_) {
+    return null;
+  }
+}
+function accountMeta(data, now = Date.now()) {
+  const jwt = jwtPayload(data.jwtToken);
+  let auths = data.authInfoList;
+  if (typeof auths === "string") {
+    try {
+      auths = JSON.parse(auths);
+    } catch (_) {
+      auths = [];
+    }
+  }
+  const until = (Array.isArray(auths) ? auths : []).filter((a) => a && String(a.status) === "1" && a.invalidTime).map((a) => String(a.invalidTime)).sort().pop();
+  const days = Number(data.remainingDays);
+  return {
+    loginAt: now,
+    tokenExp: jwt && Number(jwt.exp) > 0 ? Number(jwt.exp) * 1e3 : 0,
+    remainingDays: Number.isFinite(days) ? days : null,
+    memberUntil: until || ""
+  };
+}
+async function login(sess, { fetchImpl, creds } = {}) {
+  const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};
   if (!data.userToken) throw new Error("login TeleLatino: el portal no devolvi\xF3 userToken");
   sess.userToken = data.userToken;
   sess.userId = data.userId || "";
+  sess.meta = accountMeta(data);
   return sess;
 }
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
 }
-function storeKey() {
-  const email = cfg("email");
+function storeKey(email = cfg("email")) {
   return email ? "tl:session:" + md5Hex(email) : null;
 }
 function loadStored() {
@@ -3272,14 +3312,15 @@ function loadStored() {
     const sess = sessionFromScalar(hexToBytes3(o.scalar));
     sess.userToken = o.userToken;
     sess.userId = o.userId || "";
+    sess.meta = o.meta || null;
     return sess;
   } catch (_) {
     return null;
   }
 }
-function saveStored(sess) {
+function saveStored(sess, email) {
   const st = store();
-  const key = storeKey();
+  const key = storeKey(email);
   if (!st || !key) return;
   try {
     st.set(
@@ -3287,16 +3328,20 @@ function saveStored(sess) {
       JSON.stringify({
         scalar: bytesToHex3(sess.scalar),
         userToken: sess.userToken,
-        userId: sess.userId
+        userId: sess.userId,
+        meta: sess.meta || null
       })
     );
   } catch (_) {
   }
 }
+function stale(sess, now = Date.now()) {
+  return !sess.meta || sess.meta.tokenExp > 0 && now >= sess.meta.tokenExp;
+}
 async function getSession({ fetchImpl } = {}) {
-  if (_cached) return _cached;
+  if (_cached && !stale(_cached)) return _cached;
   const stored = loadStored();
-  if (stored) {
+  if (stored && !stale(stored)) {
     _cached = stored;
     return stored;
   }
@@ -3304,6 +3349,17 @@ async function getSession({ fetchImpl } = {}) {
   _cached = sess;
   saveStored(sess);
   return sess;
+}
+async function signIn(email, password, { fetchImpl } = {}) {
+  const sess = await login(newSession(), { fetchImpl, creds: { email, password } });
+  _cached = null;
+  saveStored(sess, email);
+  return { email, ...sess.meta };
+}
+async function account({ fetchImpl } = {}) {
+  if (!cfg("email") || !cfg("password")) return null;
+  const sess = await getSession({ fetchImpl });
+  return { email: cfg("email"), ...sess.meta };
 }
 function resetSession() {
   _cached = null;
@@ -3373,8 +3429,8 @@ var SEASON = new RegExp(SEASON_SOURCE, "giu");
 var BRACKETS = /[([{][^)\]}]*[)\]}]/g;
 function cleanSeriesTitle(title) {
   if (typeof title !== "string") return "";
-  const t = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
-  return t.length >= 2 ? t : "";
+  const t2 = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
+  return t2.length >= 2 ? t2 : "";
 }
 var ENDS_IN_DIGIT = /[0-9]\s*$/;
 var tails = null;
@@ -3437,18 +3493,18 @@ function collapseSeasons(items, read) {
   });
 }
 function isGenericEpisodeName(name) {
-  const t = String(name || "").trim();
-  const cut = t.lastIndexOf("_");
+  const t2 = String(name || "").trim();
+  const cut = t2.lastIndexOf("_");
   if (cut < 0) return false;
-  const rest = t.slice(cut + 1).trim();
-  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t.slice(0, cut).trim();
+  const rest = t2.slice(cut + 1).trim();
+  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t2.slice(0, cut).trim();
 }
 
 // src/catalog.js
 var PAGE_SIZE = 25;
 function posterFrom(list) {
   if (!Array.isArray(list)) return "";
-  const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
+  const by = (t2) => list.find((p) => p && p.fileType === t2 && p.fileUrl);
   return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
 }
 var IMDB_ID = /^tt\d{5,10}$/;
@@ -3515,12 +3571,12 @@ function extractList(list) {
     (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
   );
 }
-async function searchPage(value, page, fetchImpl) {
+async function searchPage(value, page2, fetchImpl) {
   const ans = await withAuth(
     (sess) => call(
       sess,
       "searchResourceOrPerson",
-      { value, type: "4", pageNum: page, pageSize: PAGE_SIZE },
+      { value, type: "4", pageNum: page2, pageSize: PAGE_SIZE },
       { fetchImpl }
     ),
     { fetchImpl }
@@ -3537,14 +3593,14 @@ async function categories({ fetchImpl } = {}) {
     { fetchImpl }
   );
   const tags = ans?.data?.tags;
-  return Array.isArray(tags) ? tags.map((t) => ({ id: t, title: t })) : [];
+  return Array.isArray(tags) ? tags.map((t2) => ({ id: t2, title: t2 })) : [];
 }
 async function browse(ref, cursor, { fetchImpl } = {}) {
   const d = decodeRef(ref);
   const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
-  const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
-  const { items, full } = await searchPage(genre, page, fetchImpl);
-  const next = full ? String(page + 1) : void 0;
+  const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
+  const { items, full } = await searchPage(genre, page2, fetchImpl);
+  const next = full ? String(page2 + 1) : void 0;
   return next ? { items, next } : { items };
 }
 async function home({ fetchImpl } = {}) {
@@ -3611,19 +3667,19 @@ var TRAILING_NUMBER = /[\s._-]*\d+$/;
 var plainTitle = (s) => s.toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/\s+/g, " ").trim();
 function isGenericTitle(s) {
   if (typeof s !== "string") return true;
-  const t = plainTitle(s);
-  if (GENERIC_TITLE.test(t)) return true;
-  const cut = t.lastIndexOf("_");
+  const t2 = plainTitle(s);
+  if (GENERIC_TITLE.test(t2)) return true;
+  const cut = t2.lastIndexOf("_");
   if (cut < 0) return false;
-  const series = t.slice(0, cut).trim();
-  const rest = t.slice(cut + 1).trim();
+  const series = t2.slice(0, cut).trim();
+  const rest = t2.slice(cut + 1).trim();
   return GENERIC_TITLE.test(rest) || TRAILING_NUMBER.test(rest) && rest.replace(TRAILING_NUMBER, "").trim() === series;
 }
 var str = (v) => typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
 function toIntOrNull(v) {
-  const t = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
-  if (t === null || !INT.test(t.trim())) return null;
-  const n = Number(t.trim());
+  const t2 = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
+  if (t2 === null || !INT.test(t2.trim())) return null;
+  const n = Number(t2.trim());
   return n >= -2147483648 && n <= 2147483647 ? n || 0 : null;
 }
 function parseSeasonList(list, ownId) {
@@ -3745,7 +3801,7 @@ function optInt(v) {
   return 0;
 }
 var imageUrl = (path, size) => typeof path !== "string" || blank(path) || path === "null" ? "" : `${IMG}/${size}${path}`;
-var plainWords = (t) => String(t).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+var plainWords = (t2) => String(t2).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function parseSeriesByImdb(body) {
   const o = isObj(body) ? body : null;
   const tv = o && Array.isArray(o.tv_results) && isObj(o.tv_results[0]) ? o.tv_results[0] : null;
@@ -4045,13 +4101,13 @@ async function enrichEpisodes(answer, asset, seriesId, deadline) {
     const raw = rawDetail(asset, String(seriesId));
     const { extra, series } = await enrich(raw, makeTmdb(), deadline);
     for (const ep of answer.episodes) {
-      const t = extra.get(ep.number);
-      if (!t) continue;
-      if (t.title && isGenericTitle(ep.title)) ep.title = t.title;
-      if (t.still && !ep.still) ep.still = t.still;
-      if (t.overview && !ep.overview) ep.overview = t.overview;
-      if (t.airDate) ep.airDate = t.airDate;
-      if (t.runtimeMinutes) ep.runtimeMinutes = t.runtimeMinutes;
+      const t2 = extra.get(ep.number);
+      if (!t2) continue;
+      if (t2.title && isGenericTitle(ep.title)) ep.title = t2.title;
+      if (t2.still && !ep.still) ep.still = t2.still;
+      if (t2.overview && !ep.overview) ep.overview = t2.overview;
+      if (t2.airDate) ep.airDate = t2.airDate;
+      if (t2.runtimeMinutes) ep.runtimeMinutes = t2.runtimeMinutes;
     }
     if (series && series.tmdbId > 0) {
       answer.series = answer.series || {};
@@ -4087,6 +4143,187 @@ async function episodes(ref, { fetchImpl } = {}) {
     },
     { fetchImpl }
   );
+}
+
+// src/screen.js
+var EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
+var t = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
+function bar(title, titleEn, leading) {
+  return { type: "AppBar", mergeWithKinoBar: true, dense: true, title, titleEn, leading };
+}
+var closeBtn = { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } };
+var backBtn = { type: "IconButton", icon: "arrow_back", labelText: "Atr\xE1s", labelTextEn: "Back", onPressed: "back" };
+function page(appBar, children) {
+  return {
+    type: "Scaffold",
+    appBar,
+    body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: { compact: 16, expanded: 32 }, gap: 16, children }] }
+  };
+}
+var pad2 = (n) => String(n).padStart(2, "0");
+function fmtDate(ms) {
+  if (!ms) return "";
+  const d = new Date(ms);
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+function fmtPortalDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+}
+function welcome() {
+  return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+    t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
+    t("Para ver las pel\xEDculas y series necesitas una cuenta de TeleLatino.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
+    {
+      type: "Card",
+      key: "signup",
+      children: [{ type: "Column", padding: 16, gap: 8, children: [
+        t("1 \xB7 Crea tu cuenta", "1 \xB7 Create your account", { style: "h3" }),
+        t(
+          "En la app oficial de TeleLatino, reg\xEDstrate con tu correo: te llega un c\xF3digo para verificarlo y despu\xE9s eliges tu contrase\xF1a.",
+          "In the official TeleLatino app, sign up with your email: you get a code to verify it, then you choose your password."
+        )
+      ] }]
+    },
+    {
+      type: "Card",
+      key: "signin",
+      children: [{ type: "Column", padding: 16, gap: 8, children: [
+        t("2 \xB7 Entra con esa cuenta", "2 \xB7 Sign in with that account", { style: "h3" }),
+        t("Kino guarda la sesi\xF3n y vuelve a entrar sola cuando vence.", "Kino keeps the session and signs in again on its own when it expires.", { color: "muted" }),
+        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Ya tengo cuenta", labelTextEn: "I have an account", onPressed: "toLogin" }
+      ] }]
+    }
+  ]);
+}
+function loginPage(state) {
+  const children = [
+    t("Inicia sesi\xF3n", "Sign in", { style: "h2" }),
+    t("El mismo correo y contrase\xF1a de la app de TeleLatino.", "The same email and password as the TeleLatino app.", { color: "muted" })
+  ];
+  if (state.loginError) {
+    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo entrar", titleEn: "Could not sign in", text: state.loginError });
+  }
+  children.push({
+    type: "Form",
+    key: "login",
+    onSubmitted: "login",
+    children: [
+      {
+        type: "TextField",
+        key: "email",
+        kind: "email",
+        labelText: "Correo",
+        labelTextEn: "Email",
+        required: true,
+        pattern: EMAIL_RE,
+        errorText: "Revisa el correo",
+        errorTextEn: "Check the email"
+      },
+      { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a", labelTextEn: "Password", required: true },
+      { type: "ElevatedButton", key: "submit", icon: "lock", labelText: "Entrar", labelTextEn: "Sign in", submit: true }
+    ]
+  });
+  return page(bar("Iniciar sesi\xF3n", "Sign in", backBtn), children);
+}
+function membership(a) {
+  if (a.remainingDays == null) return t("Membres\xEDa: sin datos del portal", "Membership: no data from the portal", { color: "muted" });
+  const until = fmtPortalDay(a.memberUntil);
+  if (a.remainingDays <= 0) {
+    return {
+      type: "MaterialBanner",
+      role: "warning",
+      title: "Membres\xEDa vencida",
+      titleEn: "Membership expired",
+      text: "Renu\xE9vala en la app oficial de TeleLatino para seguir viendo.",
+      textEn: "Renew it in the official TeleLatino app to keep watching."
+    };
+  }
+  const es = `Membres\xEDa activa: quedan ${a.remainingDays} d\xEDa${a.remainingDays === 1 ? "" : "s"}${until ? ` (hasta el ${until})` : ""}`;
+  const en = `Active membership: ${a.remainingDays} day${a.remainingDays === 1 ? "" : "s"} left${until ? ` (until ${until})` : ""}`;
+  return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
+}
+function accountPage(a) {
+  const session = a.tokenExp ? [
+    `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Vale hasta el ${fmtDate(a.tokenExp)} y se renueva sola.`,
+    `Signed in on ${fmtDate(a.loginAt)}. Valid until ${fmtDate(a.tokenExp)}, renewed on its own.`
+  ] : [
+    `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Se renueva sola si el portal la cierra.`,
+    `Signed in on ${fmtDate(a.loginAt)}. Renewed on its own if the portal closes it.`
+  ];
+  return page(bar("Mi cuenta", "My account", closeBtn), [
+    {
+      type: "Card",
+      key: "account",
+      children: [{ type: "Column", padding: 16, gap: 8, children: [
+        { type: "ListTile", key: "who", leading: { type: "Icon", name: "person" }, title: a.email, subtitle: "Cuenta de TeleLatino", subtitleEn: "TeleLatino account" },
+        membership(a),
+        t(session[0], session[1], { color: "muted" })
+      ] }]
+    },
+    { type: "ElevatedButton", key: "catalog", icon: "movie", labelText: "Ver pel\xEDculas y series", labelTextEn: "Browse movies and series", onPressed: { close: true } },
+    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "toLogin" },
+    { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesi\xF3n", labelTextEn: "Sign out", onPressed: "logout" }
+  ]);
+}
+async function screen({ state, route }) {
+  if (route && route.name === "login") return loginPage(state);
+  if (!state.ready) {
+    return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  }
+  if (state.loadError) {
+    return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+      { type: "MaterialBanner", role: "error", title: "Sin conexi\xF3n con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
+      { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
+    ]);
+  }
+  return state.account ? accountPage(state.account) : welcome();
+}
+function errorText(e) {
+  if (e instanceof PortalError) {
+    const msg = String(e.message || "");
+    return /pass|pwd|密码|账号|account|user/i.test(msg) ? "Correo o contrase\xF1a incorrectos." : "El portal respondi\xF3: " + msg;
+  }
+  return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
+}
+async function load() {
+  try {
+    return { state: { ready: true, loadError: null, account: await account() } };
+  } catch (e) {
+    return { state: { ready: true, account: null, loadError: errorText(e) } };
+  }
+}
+async function screenEvent({ name, value }) {
+  switch (name) {
+    case "open":
+    case "retry":
+      return load();
+    case "toLogin":
+      return { state: { loginError: null }, route: { push: "login" } };
+    case "back":
+      return { route: { pop: true } };
+    case "login": {
+      const email = String(value && value.email || "").trim();
+      const password = String(value && value.password || "");
+      try {
+        const acc = await signIn(email, password);
+        return {
+          config: { email, password },
+          state: { ready: true, loadError: null, loginError: null, account: acc },
+          route: { pop: true },
+          toast: "Sesi\xF3n iniciada",
+          toastEn: "Signed in"
+        };
+      } catch (e) {
+        return { state: { loginError: errorText(e) } };
+      }
+    }
+    case "logout":
+      resetSession();
+      return { config: { email: null, password: null }, state: { account: null }, toast: "Sesi\xF3n cerrada", toastEn: "Signed out" };
+    default:
+      return null;
+  }
 }
 
 // src/plugin.js
@@ -4135,6 +4372,8 @@ export {
   episodes2 as episodes,
   home2 as home,
   resolve2 as resolve,
+  screen,
+  screenEvent,
   search2 as search
 };
 /*! Bundled license information:

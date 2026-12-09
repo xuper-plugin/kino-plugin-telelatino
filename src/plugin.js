@@ -46,3 +46,5 @@ export async function episodes(ref) {
 export async function resolve(ref) {
   return guard(() => vod.resolve(ref));
 }
+// Pantalla de cuenta (registro + login) que Kino abre antes del catálogo; maneja sus propios errores.
+export { screen, screenEvent } from "./screen.js";

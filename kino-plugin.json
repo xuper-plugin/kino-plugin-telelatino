@@ -1,17 +1,55 @@
 {
   "id": "telelatino",
   "name": "TeleLatino",
-  "version": "0.3.0",
-  "apiVersion": 8,
+  "version": "0.4.0",
+  "apiVersion": 19,
   "entry": "plugin.js",
-  "description": "Películas y series de TeleLatino (VOD). Inicia sesión con tu cuenta en Ajustes.",
+  "description": "Películas y series de TeleLatino (VOD). Crea tu cuenta y entra desde la pantalla del plugin.",
   "discoverable": false,
-  "capabilities": ["search", "home", "browse", "episodes", "resolve", "download"],
-  "categories": ["movies", "series"],
-  "hosts": ["dcs.oytlaz.com", "dcs.lhnab.com"],
+  "capabilities": [
+    "search",
+    "home",
+    "browse",
+    "episodes",
+    "resolve",
+    "download",
+    "screen"
+  ],
+  "categories": [
+    "movies",
+    "series"
+  ],
+  "hosts": [
+    "dcs.oytlaz.com",
+    "dcs.lhnab.com"
+  ],
   "streamHosts": "any",
   "settings": [
-    { "key": "email", "label": "Correo de TeleLatino", "type": "text", "required": true, "hint": "tucorreo@ejemplo.com" },
-    { "key": "password", "label": "Contraseña", "type": "password", "required": true }
-  ]
+    {
+      "key": "email",
+      "label": "Correo de TeleLatino",
+      "type": "text",
+      "hint": "tucorreo@ejemplo.com"
+    },
+    {
+      "key": "password",
+      "label": "Contraseña",
+      "type": "password"
+    }
+  ],
+  "screen": {
+    "label": "TeleLatino",
+    "labelEn": "TeleLatino",
+    "icon": "person",
+    "menuOpens": "screen",
+    "opensFrom": [
+      "menu",
+      "settings"
+    ],
+    "settingsButton": {
+      "label": "Mi cuenta",
+      "labelEn": "My account"
+    },
+    "settingsIn": "screen"
+  }
 }

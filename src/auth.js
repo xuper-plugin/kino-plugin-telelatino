@@ -1,7 +1,7 @@
-// Login de TeleLatino con la cuenta que la persona configura en Ajustes
-// (formulario de settings del manifest) + cache de sesión + re-login automático.
+// Login de TeleLatino con la cuenta que la persona guarda desde la pantalla del plugin
+// (settings email/password) + cache de sesión + re-login automático.
 import { PWD_SALT } from "./constants.js";
-import { md5Hex, hexToBytes, bytesToHex } from "./crypto.js";
+import { md5Hex, hexToBytes, bytesToHex, utf8Decode } from "./crypto.js";
 import { call, PortalError } from "./portal.js";
 import { newSession, sessionFromScalar } from "./session.js";
 
@@ -26,12 +26,11 @@ export function credentials() {
   const password = cfg("password");
   // Kino ya bloquea el plugin si los settings `required` están vacíos; esto cubre
   // una llamada directa sin configurar y deja un error de auth claro.
-  if (!email || !password) throw authError("Configura tu cuenta de TeleLatino en Ajustes ▸ Plugins");
+  if (!email || !password) throw authError("Inicia sesión en la pantalla de TeleLatino");
   return { email, password };
 }
 
-export function loginBean() {
-  const { email, password } = credentials();
+export function loginBean({ email, password } = credentials()) {
   return {
     accountType: "2",
     areaCode: "",
@@ -47,12 +46,62 @@ export function loginBean() {
   };
 }
 
-export async function login(sess, { fetchImpl } = {}) {
-  const ans = await call(sess, "v8/login", loginBean(), { authed: false, fetchImpl });
+// Payload de un JWT (base64url) sin verificar: solo leemos su `exp`.
+function jwtPayload(token) {
+  const seg = String(token || "").split(".")[1] || "";
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const out = [];
+  let val = 0;
+  let bits = 0;
+  for (const c of seg) {
+    const i = A.indexOf(c);
+    if (i < 0) continue;
+    val = ((val << 6) | i) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((val >> bits) & 255);
+    }
+  }
+  try {
+    return JSON.parse(utf8Decode(Uint8Array.from(out)));
+  } catch (_) {
+    return null;
+  }
+}
+
+// Lo que la pantalla muestra de la cuenta: vida del token y de la membresía.
+export function accountMeta(data, now = Date.now()) {
+  const jwt = jwtPayload(data.jwtToken);
+  let auths = data.authInfoList;
+  if (typeof auths === "string") {
+    try {
+      auths = JSON.parse(auths);
+    } catch (_) {
+      auths = [];
+    }
+  }
+  const until = (Array.isArray(auths) ? auths : [])
+    .filter((a) => a && String(a.status) === "1" && a.invalidTime)
+    .map((a) => String(a.invalidTime))
+    .sort()
+    .pop();
+  const days = Number(data.remainingDays);
+  return {
+    loginAt: now,
+    tokenExp: jwt && Number(jwt.exp) > 0 ? Number(jwt.exp) * 1000 : 0,
+    remainingDays: Number.isFinite(days) ? days : null,
+    memberUntil: until || "",
+  };
+}
+
+export async function login(sess, { fetchImpl, creds } = {}) {
+  const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};
   if (!data.userToken) throw new Error("login TeleLatino: el portal no devolvió userToken");
   sess.userToken = data.userToken;
   sess.userId = data.userId || "";
+  sess.meta = accountMeta(data);
   return sess;
 }
 
@@ -63,8 +112,7 @@ function store() {
 
 // Clave de sesión ligada a la cuenta: cambiar el correo en Ajustes no reutiliza
 // la sesión de la cuenta anterior (los settings no borran kino.storage).
-function storeKey() {
-  const email = cfg("email");
+function storeKey(email = cfg("email")) {
   return email ? "tl:session:" + md5Hex(email) : null;
 }
 
@@ -80,15 +128,16 @@ function loadStored() {
     const sess = sessionFromScalar(hexToBytes(o.scalar));
     sess.userToken = o.userToken;
     sess.userId = o.userId || "";
+    sess.meta = o.meta || null;
     return sess;
   } catch (_) {
     return null;
   }
 }
 
-function saveStored(sess) {
+function saveStored(sess, email) {
   const st = store();
-  const key = storeKey();
+  const key = storeKey(email);
   if (!st || !key) return;
   try {
     st.set(
@@ -97,6 +146,7 @@ function saveStored(sess) {
         scalar: bytesToHex(sess.scalar),
         userToken: sess.userToken,
         userId: sess.userId,
+        meta: sess.meta || null,
       }),
     );
   } catch (_) {
@@ -104,10 +154,15 @@ function saveStored(sess) {
   }
 }
 
+// Token vencido (o sesión guardada por una versión sin `meta`): login automático otra vez.
+function stale(sess, now = Date.now()) {
+  return !sess.meta || (sess.meta.tokenExp > 0 && now >= sess.meta.tokenExp);
+}
+
 export async function getSession({ fetchImpl } = {}) {
-  if (_cached) return _cached;
+  if (_cached && !stale(_cached)) return _cached;
   const stored = loadStored();
-  if (stored) {
+  if (stored && !stale(stored)) {
     _cached = stored;
     return stored;
   }
@@ -115,6 +170,21 @@ export async function getSession({ fetchImpl } = {}) {
   _cached = sess;
   saveStored(sess);
   return sess;
+}
+
+// Login desde la pantalla, con lo que la persona escribió (todavía no está en kino.config).
+export async function signIn(email, password, { fetchImpl } = {}) {
+  const sess = await login(newSession(), { fetchImpl, creds: { email, password } });
+  _cached = null; // el siguiente getSession lee esta sesión ya con el correo nuevo en config
+  saveStored(sess, email);
+  return { email, ...sess.meta };
+}
+
+// La cuenta guardada para la pantalla, o null sin credenciales. Hace login si hace falta.
+export async function account({ fetchImpl } = {}) {
+  if (!cfg("email") || !cfg("password")) return null;
+  const sess = await getSession({ fetchImpl });
+  return { email: cfg("email"), ...sess.meta };
 }
 
 export function resetSession() {
