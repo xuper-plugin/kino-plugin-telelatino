@@ -128,6 +128,7 @@ test("episodes lee assetData.simpleProgramList (forma real del portal) con numbe
   resetSession();
   const asset = {
     contentId: "S2",
+    name: "Serie T2",
     simpleProgramList: [
       { contentId: "E1", name: "Serie T2_Serie T2-1", seriesNumber: 1 },
       { contentId: "E2", name: "Serie T2_Serie T2-2", seriesNumber: 2 },
@@ -144,6 +145,12 @@ test("episodes lee assetData.simpleProgramList (forma real del portal) con numbe
     return { status: 200, headers: {}, text: async () => JSON.stringify(payload) };
   };
   const r = await episodes("v:S2:0", { fetchImpl: f });
-  assert.deepEqual(r.episodes.map((e) => [e.season, e.number, e.ref]), [[2, 1, "e:S2:1:E1"], [2, 2, "e:S2:2:E2"]]);
+  assert.deepEqual(r.episodes.map((e) => [e.season, e.number, e.ref, e.title]), [[2, 1, "e:S2:1:E1", "Capítulo 1"], [2, 2, "e:S2:2:E2", "Capítulo 2"]]);
+  assert.equal(r.series.title, "Serie");
+  // chips de temporada (como Xuper): cada temporada es un título de serie del portal
+  assert.deepEqual(r.seasons, [
+    { id: "S1", ref: "v:S1:0", title: "Temporada 1", number: 1, current: false },
+    { id: "S2", ref: "v:S2:0", title: "Temporada 2", number: 2, current: true },
+  ]);
   resetSession();
 });

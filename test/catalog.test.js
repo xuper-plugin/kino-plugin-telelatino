@@ -54,6 +54,29 @@ test("mapResource toma póster de posterList y año de releaseTime (forma real d
   assert.equal(mapResource({ contentId: "X", posterList: [{ fileUrl: "http://p/i.jpg", fileType: "icon" }] }).poster, "http://p/i.jpg");
 });
 
+test("search muestra una entrada por serie (temporada más baja) con el nombre sin 'T1'", async () => {
+  resetSession();
+  const f = fakeFetch({
+    searchResourceOrPerson: searchAns([
+      { contentId: "S2", name: "Lupin T2", type: "0" },
+      { contentId: "S1", name: "Lupin T1", type: "0" },
+      { contentId: "M1", name: "Lupin", seriesFlag: 0, type: "1" },
+    ]),
+  });
+  const items = await search("lupin", { fetchImpl: f });
+  assert.deepEqual(items.map((i) => [i.id, i.title]), [["S1", "Lupin"], ["M1", "Lupin"]]);
+  resetSession();
+});
+
+test("browse sigue paginando aunque agrupar temporadas deje menos de 25", async () => {
+  resetSession();
+  const raw = Array.from({ length: 25 }, (_, i) => ({ contentId: "S" + i, name: "Serie T" + ((i % 2) + 1), type: "0" }));
+  const r = await browse("cat:Drama", null, { fetchImpl: fakeFetch({ searchResourceOrPerson: searchAns(raw) }) });
+  assert.equal(r.items.length, 1);
+  assert.equal(r.next, "2");
+  resetSession();
+});
+
 test("mapResource serie", () => {
   const it = mapResource({ contentId: "S1", name: "Serie", seriesFlag: 1 });
   assert.equal(it.kind, "series");

@@ -2,7 +2,8 @@
 import { APK, APK_VER } from "./constants.js";
 import { call, PortalError } from "./portal.js";
 import { withAuth } from "./auth.js";
-import { decodeRef, episodeRef } from "./refs.js";
+import { decodeRef, episodeRef, itemRef } from "./refs.js";
+import { displaySeriesTitle, isGenericEpisodeName } from "./titleClean.js";
 
 const GETSLBINFO_BEAN = {
   hasPay: "0",
@@ -180,26 +181,43 @@ export async function resolve(ref, { fetchImpl } = {}) {
   );
 }
 
+// Respuesta `episodes` de Kino desde v4/getItemData, como el plugin de Xuper: capítulos de esta temporada,
+// los chips de temporada (sameSeasonSeriesList: cada temporada es un título de serie del portal) y el título sin "T1".
 function mapEpisodes(data, seriesId) {
   const d = data || {};
-  // v4/getItemData real: data.assetData.simpleProgramList[{contentId, name, seriesNumber}]
   const a = d.assetData || {};
   const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
-  const seasonOf = (a.sameSeasonSeriesList || []).find((s) => s && String(s.contentId) === String(seriesId));
-  const season = Number(seasonOf && seasonOf.seasonNumber) || 1;
-  const items = [];
+  const sibs = (Array.isArray(a.sameSeasonSeriesList) ? a.sameSeasonSeriesList : [])
+    .map((s) => ({ id: String((s && s.contentId) || ""), number: Number(s && s.seasonNumber) }))
+    .filter((s) => /^[A-Za-z0-9._~-]{1,128}$/.test(s.id) && Number.isInteger(s.number) && s.number >= 1)
+    .sort((x, y) => x.number - y.number);
+  const own = sibs.find((s) => s.id === String(seriesId));
+  const season = own ? own.number : 1;
+  const episodes = [];
   (Array.isArray(arr) ? arr : []).forEach((e, i) => {
     if (!e || typeof e !== "object") return;
     const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i + 1;
     const n = Number(raw) || i + 1; // Kino exige number entero >= 1
-    items.push({
+    const name = String(e.name || e.title || "");
+    episodes.push({
       season,
       number: n,
       ref: episodeRef(seriesId, n, e.contentId),
-      title: e.name || e.title || "Ep " + n,
+      title: name && !isGenericEpisodeName(name) ? name : "Capítulo " + n,
     });
   });
-  return items;
+  const out = { episodes };
+  if (a.name) out.series = { title: displaySeriesTitle(String(a.name)) };
+  if (sibs.length) {
+    out.seasons = sibs.map((s) => ({
+      id: s.id,
+      ref: itemRef(s.id, "0"),
+      title: "Temporada " + s.number,
+      number: s.number,
+      current: s.id === String(seriesId),
+    }));
+  }
+  return out;
 }
 
 export async function episodes(ref, { fetchImpl } = {}) {
@@ -216,8 +234,8 @@ export async function episodes(ref, { fetchImpl } = {}) {
           { contentId: seriesId, language: "en", sortType: "", type },
           { fetchImpl },
         );
-        const items = mapEpisodes(ans.data, seriesId);
-        if (items.length) return { episodes: items };
+        const out = mapEpisodes(ans.data, seriesId);
+        if (out.episodes.length) return out;
       }
       return { episodes: [] };
     },

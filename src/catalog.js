@@ -2,6 +2,7 @@
 import { call } from "./portal.js";
 import { withAuth } from "./auth.js";
 import { itemRef, catRef, decodeRef } from "./refs.js";
+import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 
 const PAGE_SIZE = 25;
 
@@ -32,12 +33,21 @@ export function mapResource(r) {
   };
 }
 
-function extractList(ans) {
+function rawList(ans) {
   const rr = ans?.data?.resourceResult;
   const list = rr?.list || rr?.resourceList;
-  return Array.isArray(list) ? list.map(mapResource).filter((i) => i.id) : [];
+  return Array.isArray(list) ? list : [];
 }
 
+function extractList(list) {
+  const items = list.map(mapResource).filter((i) => i.id);
+  // una entrada por serie (temporada más baja, sin "T1"); las demás son los chips del detalle (como Xuper)
+  return collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map((it) =>
+    it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it,
+  );
+}
+
+// -> { items (ya agrupados por serie), full: el portal llenó la página (puede haber siguiente) }
 async function searchPage(value, page, fetchImpl) {
   const ans = await withAuth(
     (sess) =>
@@ -49,11 +59,12 @@ async function searchPage(value, page, fetchImpl) {
       ),
     { fetchImpl },
   );
-  return extractList(ans);
+  const list = rawList(ans);
+  return { items: extractList(list), full: list.length === PAGE_SIZE };
 }
 
 export async function search(query, { fetchImpl } = {}) {
-  return searchPage(query, 1, fetchImpl);
+  return (await searchPage(query, 1, fetchImpl)).items;
 }
 
 export async function categories({ fetchImpl } = {}) {
@@ -70,8 +81,8 @@ export async function browse(ref, cursor, { fetchImpl } = {}) {
   // best-effort: la fila es una categoría; buscamos por el nombre del género.
   const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
   const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
-  const items = await searchPage(genre, page, fetchImpl);
-  const next = items.length === PAGE_SIZE ? String(page + 1) : undefined;
+  const { items, full } = await searchPage(genre, page, fetchImpl);
+  const next = full ? String(page + 1) : undefined;
   return next ? { items, next } : { items };
 }
 

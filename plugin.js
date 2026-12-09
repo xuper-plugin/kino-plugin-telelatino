@@ -1790,17 +1790,17 @@ function edwards(params, extraOpts = {}) {
     double() {
       const { X: X1, Y: Y1, Z: Z1 } = this;
       const A = Fp.sqr(X1);
-      const B = Fp.sqr(Y1);
+      const B2 = Fp.sqr(Y1);
       const C = Fp.mul(Fp.sqr(Z1), _2n2);
       const D = mulA(A);
       const x1y1 = Fp.addN(X1, Y1);
-      const E = Fp.sub(Fp.subN(Fp.sqr(x1y1), A), B);
-      const G = Fp.addN(D, B);
+      const E2 = Fp.sub(Fp.subN(Fp.sqr(x1y1), A), B2);
+      const G = Fp.addN(D, B2);
       const F = Fp.subN(G, C);
-      const H = Fp.subN(D, B);
-      const X3 = Fp.mul(E, F);
+      const H = Fp.subN(D, B2);
+      const X3 = Fp.mul(E2, F);
       const Y3 = Fp.mul(G, H);
-      const T3 = Fp.mul(E, H);
+      const T3 = Fp.mul(E2, H);
       const Z3 = Fp.mul(F, G);
       return new _Point(X3, Y3, Z3, T3);
     }
@@ -1813,16 +1813,16 @@ function edwards(params, extraOpts = {}) {
       const { X: X1, Y: Y1, Z: Z1, T: T1 } = this;
       const { X: X2, Y: Y2, Z: Z2, T: T2 } = other;
       const A = Fp.mul(X1, X2);
-      const B = Fp.mul(Y1, Y2);
+      const B2 = Fp.mul(Y1, Y2);
       const C = Fp.mul(Fp.mulN(T1, d), T2);
       const D = Fp.mul(Z1, Z2);
-      const E = Fp.sub(Fp.subN(Fp.mulN(Fp.addN(X1, Y1), Fp.addN(X2, Y2)), A), B);
+      const E2 = Fp.sub(Fp.subN(Fp.mulN(Fp.addN(X1, Y1), Fp.addN(X2, Y2)), A), B2);
       const F = Fp.subN(D, C);
       const G = Fp.addN(D, C);
-      const H = Fp.sub(B, mulA(A));
-      const X3 = Fp.mul(E, F);
+      const H = Fp.sub(B2, mulA(A));
+      const X3 = Fp.mul(E2, F);
       const Y3 = Fp.mul(G, H);
-      const T3 = Fp.mul(E, H);
+      const T3 = Fp.mul(E2, H);
       const Z3 = Fp.mul(F, G);
       return new _Point(X3, Y3, Z3, T3);
     }
@@ -2032,19 +2032,19 @@ function montgomery(curveDef) {
       ({ x_2: z_2, x_3: z_3 } = swap(mask2, z_2, z_3));
       const A = x_2 + z_2;
       const AA = modP(A * A);
-      const B = x_2 - z_2;
-      const BB = modP(B * B);
-      const E = AA - BB;
+      const B2 = x_2 - z_2;
+      const BB = modP(B2 * B2);
+      const E2 = AA - BB;
       const C = x_3 + z_3;
       const D = x_3 - z_3;
       const DA = modP(D * A);
-      const CB = modP(C * B);
+      const CB = modP(C * B2);
       const dacb = DA + CB;
       const da_cb = DA - CB;
       x_3 = modP(dacb * dacb);
       z_3 = modP(x_1 * modP(da_cb * da_cb));
       x_2 = modP(AA * BB);
-      z_2 = modP(E * (AA + modP(a24 * E)));
+      z_2 = modP(E2 * (AA + modP(a24 * E2)));
     }
     const mask = cmask(P, k);
     ({ x_2, x_3 } = swap(mask, x_2, x_3));
@@ -2200,12 +2200,12 @@ var _MD5 = class extends HashMD {
     __publicField(this, "D", MD5_IV[3] | 0);
   }
   get() {
-    const { A, B, C, D } = this;
-    return [A, B, C, D];
+    const { A, B: B2, C, D } = this;
+    return [A, B2, C, D];
   }
-  set(A, B, C, D) {
+  set(A, B2, C, D) {
     this.A = A | 0;
-    this.B = B | 0;
+    this.B = B2 | 0;
     this.C = C | 0;
     this.D = D | 0;
   }
@@ -2219,32 +2219,32 @@ var _MD5 = class extends HashMD {
   process(view, offset) {
     for (let i2 = 0; i2 < 16; i2++, offset += 4)
       MD5_W[i2] = view.getInt32(offset, true);
-    let { A, B, C, D } = this;
+    let { A, B: B2, C, D } = this;
     for (let i2 = 0; i2 < 16; i2 += 4) {
-      A = md5F(A, B, C, D, K[i2] + MD5_W[i2] | 0, 7);
-      D = md5F(D, A, B, C, K[i2 + 1] + MD5_W[i2 + 1] | 0, 12);
-      C = md5F(C, D, A, B, K[i2 + 2] + MD5_W[i2 + 2] | 0, 17);
-      B = md5F(B, C, D, A, K[i2 + 3] + MD5_W[i2 + 3] | 0, 22);
+      A = md5F(A, B2, C, D, K[i2] + MD5_W[i2] | 0, 7);
+      D = md5F(D, A, B2, C, K[i2 + 1] + MD5_W[i2 + 1] | 0, 12);
+      C = md5F(C, D, A, B2, K[i2 + 2] + MD5_W[i2 + 2] | 0, 17);
+      B2 = md5F(B2, C, D, A, K[i2 + 3] + MD5_W[i2 + 3] | 0, 22);
     }
     for (let i2 = 16; i2 < 32; i2 += 4) {
-      A = md5G(A, B, C, D, K[i2] + MD5_W[5 * i2 + 1 & 15] | 0, 5);
-      D = md5G(D, A, B, C, K[i2 + 1] + MD5_W[5 * (i2 + 1) + 1 & 15] | 0, 9);
-      C = md5G(C, D, A, B, K[i2 + 2] + MD5_W[5 * (i2 + 2) + 1 & 15] | 0, 14);
-      B = md5G(B, C, D, A, K[i2 + 3] + MD5_W[5 * (i2 + 3) + 1 & 15] | 0, 20);
+      A = md5G(A, B2, C, D, K[i2] + MD5_W[5 * i2 + 1 & 15] | 0, 5);
+      D = md5G(D, A, B2, C, K[i2 + 1] + MD5_W[5 * (i2 + 1) + 1 & 15] | 0, 9);
+      C = md5G(C, D, A, B2, K[i2 + 2] + MD5_W[5 * (i2 + 2) + 1 & 15] | 0, 14);
+      B2 = md5G(B2, C, D, A, K[i2 + 3] + MD5_W[5 * (i2 + 3) + 1 & 15] | 0, 20);
     }
     for (let i2 = 32; i2 < 48; i2 += 4) {
-      A = md5H(A, B, C, D, K[i2] + MD5_W[3 * i2 + 5 & 15] | 0, 4);
-      D = md5H(D, A, B, C, K[i2 + 1] + MD5_W[3 * (i2 + 1) + 5 & 15] | 0, 11);
-      C = md5H(C, D, A, B, K[i2 + 2] + MD5_W[3 * (i2 + 2) + 5 & 15] | 0, 16);
-      B = md5H(B, C, D, A, K[i2 + 3] + MD5_W[3 * (i2 + 3) + 5 & 15] | 0, 23);
+      A = md5H(A, B2, C, D, K[i2] + MD5_W[3 * i2 + 5 & 15] | 0, 4);
+      D = md5H(D, A, B2, C, K[i2 + 1] + MD5_W[3 * (i2 + 1) + 5 & 15] | 0, 11);
+      C = md5H(C, D, A, B2, K[i2 + 2] + MD5_W[3 * (i2 + 2) + 5 & 15] | 0, 16);
+      B2 = md5H(B2, C, D, A, K[i2 + 3] + MD5_W[3 * (i2 + 3) + 5 & 15] | 0, 23);
     }
     for (let i2 = 48; i2 < 64; i2 += 4) {
-      A = md5I(A, B, C, D, K[i2] + MD5_W[7 * i2 & 15] | 0, 6);
-      D = md5I(D, A, B, C, K[i2 + 1] + MD5_W[7 * (i2 + 1) & 15] | 0, 10);
-      C = md5I(C, D, A, B, K[i2 + 2] + MD5_W[7 * (i2 + 2) & 15] | 0, 15);
-      B = md5I(B, C, D, A, K[i2 + 3] + MD5_W[7 * (i2 + 3) & 15] | 0, 21);
+      A = md5I(A, B2, C, D, K[i2] + MD5_W[7 * i2 & 15] | 0, 6);
+      D = md5I(D, A, B2, C, K[i2 + 1] + MD5_W[7 * (i2 + 1) & 15] | 0, 10);
+      C = md5I(C, D, A, B2, K[i2 + 2] + MD5_W[7 * (i2 + 2) & 15] | 0, 15);
+      B2 = md5I(B2, C, D, A, K[i2 + 3] + MD5_W[7 * (i2 + 3) & 15] | 0, 21);
     }
-    this.set(A + this.A | 0, B + this.B | 0, C + this.C | 0, D + this.D | 0);
+    this.set(A + this.A | 0, B2 + this.B | 0, C + this.C | 0, D + this.D | 0);
   }
   // END generated MD5 compression
   roundClean() {
@@ -3340,6 +3340,78 @@ function decodeRef(ref) {
   return { kind: "unknown", raw: s };
 }
 
+// src/titleClean.js
+var B = "(?<![\\p{L}\\p{N}_])";
+var E = "(?![\\p{L}\\p{N}_])";
+var SEASON_SOURCE = `(?:${B}T\\s?([0-9]{1,2})${E}|${B}Temp\\.?\\s?([0-9]{1,2})${E}|${B}Temporada\\s?([0-9]{1,2})${E}|${B}S([0-9]{1,2})${E})`;
+var ENDS_IN_DIGIT = /[0-9]\s*$/;
+var tails = null;
+function tailRegexes() {
+  if (tails === null) {
+    const tags = `(?:${B}audio\\s+(?:latino|espa[\xF1n]ol|castellano)|${B}espa[\xF1n]ol(?:\\s+latino)?|${B}castellano|${B}subtitulad[oa]|${B}doblad[oa]|${B}hd|${B}4k|${B}\\d{3,4}p)${E}`;
+    tails = {
+      tags: new RegExp(`(?:[\\s_.:;,|/\\\\-]*${tags})+[\\s_.:;,|/\\\\-]*$`, "iu"),
+      season: new RegExp(`(?:[\\s_.:;,|/\\\\-]*)${SEASON_SOURCE}\\s*$`, "iu")
+    };
+  }
+  return tails;
+}
+function displaySeriesTitle(title) {
+  if (typeof title !== "string") return "";
+  if (!ENDS_IN_DIGIT.test(title)) return title;
+  const { tags, season } = tailRegexes();
+  const m = season.exec(title);
+  if (!m) return title;
+  const rest = title.slice(0, m.index).replace(tags, "").replace(/[\s_.:;,|/\\-]+$/g, "").trim();
+  return rest.length >= 2 ? rest : title;
+}
+function seasonFromName(name) {
+  const m = new RegExp(SEASON_SOURCE, "iu").exec(typeof name === "string" ? name : "");
+  if (!m) return 1;
+  const digits = m.slice(1).find((g) => g !== void 0 && g.trim() !== "");
+  return digits === void 0 ? 1 : Number(digits);
+}
+var seriesKey = (name) => String(name).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+var COLLAPSE_SEASON_LIMIT = 8;
+function collapseSeasons(items, read) {
+  const groups = /* @__PURE__ */ new Map();
+  items.forEach((it, i2) => {
+    const { title, series } = read(it);
+    if (!series) return;
+    const shown = displaySeriesTitle(title);
+    if (shown === title) return;
+    const key = seriesKey(shown);
+    const season = seasonFromName(title);
+    let g = groups.get(key);
+    if (g === void 0) {
+      g = { index: i2, season, seasons: /* @__PURE__ */ new Set() };
+      groups.set(key, g);
+    }
+    g.seasons.add(season);
+    if (season < g.season) {
+      g.season = season;
+      g.index = i2;
+    }
+  });
+  if (groups.size === 0) return items;
+  return items.filter((it, i2) => {
+    const { title, series } = read(it);
+    if (!series) return true;
+    const shown = displaySeriesTitle(title);
+    if (shown === title) return true;
+    const g = groups.get(seriesKey(shown));
+    if (g.seasons.size > COLLAPSE_SEASON_LIMIT) return true;
+    return g.index === i2;
+  });
+}
+function isGenericEpisodeName(name) {
+  const t = String(name || "").trim();
+  const cut = t.lastIndexOf("_");
+  if (cut < 0) return false;
+  const rest = t.slice(cut + 1).trim();
+  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t.slice(0, cut).trim();
+}
+
 // src/catalog.js
 var PAGE_SIZE = 25;
 function posterFrom(list) {
@@ -3363,10 +3435,16 @@ function mapResource(r) {
     overview: x2.description || x2.intro || ""
   };
 }
-function extractList(ans) {
+function rawList(ans) {
   const rr = ans?.data?.resourceResult;
   const list = rr?.list || rr?.resourceList;
-  return Array.isArray(list) ? list.map(mapResource).filter((i2) => i2.id) : [];
+  return Array.isArray(list) ? list : [];
+}
+function extractList(list) {
+  const items = list.map(mapResource).filter((i2) => i2.id);
+  return collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
+    (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
+  );
 }
 async function searchPage(value, page, fetchImpl) {
   const ans = await withAuth(
@@ -3378,10 +3456,11 @@ async function searchPage(value, page, fetchImpl) {
     ),
     { fetchImpl }
   );
-  return extractList(ans);
+  const list = rawList(ans);
+  return { items: extractList(list), full: list.length === PAGE_SIZE };
 }
 async function search(query, { fetchImpl } = {}) {
-  return searchPage(query, 1, fetchImpl);
+  return (await searchPage(query, 1, fetchImpl)).items;
 }
 async function categories({ fetchImpl } = {}) {
   const ans = await withAuth(
@@ -3395,8 +3474,8 @@ async function browse(ref, cursor, { fetchImpl } = {}) {
   const d = decodeRef(ref);
   const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
   const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
-  const items = await searchPage(genre, page, fetchImpl);
-  const next = items.length === PAGE_SIZE ? String(page + 1) : void 0;
+  const { items, full } = await searchPage(genre, page, fetchImpl);
+  const next = full ? String(page + 1) : void 0;
   return next ? { items, next } : { items };
 }
 async function home({ fetchImpl } = {}) {
@@ -3579,21 +3658,34 @@ function mapEpisodes(data, seriesId) {
   const d = data || {};
   const a = d.assetData || {};
   const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
-  const seasonOf = (a.sameSeasonSeriesList || []).find((s) => s && String(s.contentId) === String(seriesId));
-  const season = Number(seasonOf && seasonOf.seasonNumber) || 1;
-  const items = [];
+  const sibs = (Array.isArray(a.sameSeasonSeriesList) ? a.sameSeasonSeriesList : []).map((s) => ({ id: String(s && s.contentId || ""), number: Number(s && s.seasonNumber) })).filter((s) => /^[A-Za-z0-9._~-]{1,128}$/.test(s.id) && Number.isInteger(s.number) && s.number >= 1).sort((x2, y) => x2.number - y.number);
+  const own = sibs.find((s) => s.id === String(seriesId));
+  const season = own ? own.number : 1;
+  const episodes3 = [];
   (Array.isArray(arr) ? arr : []).forEach((e, i2) => {
     if (!e || typeof e !== "object") return;
     const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i2 + 1;
     const n = Number(raw) || i2 + 1;
-    items.push({
+    const name = String(e.name || e.title || "");
+    episodes3.push({
       season,
       number: n,
       ref: episodeRef(seriesId, n, e.contentId),
-      title: e.name || e.title || "Ep " + n
+      title: name && !isGenericEpisodeName(name) ? name : "Cap\xEDtulo " + n
     });
   });
-  return items;
+  const out = { episodes: episodes3 };
+  if (a.name) out.series = { title: displaySeriesTitle(String(a.name)) };
+  if (sibs.length) {
+    out.seasons = sibs.map((s) => ({
+      id: s.id,
+      ref: itemRef(s.id, "0"),
+      title: "Temporada " + s.number,
+      number: s.number,
+      current: s.id === String(seriesId)
+    }));
+  }
+  return out;
 }
 async function episodes(ref, { fetchImpl } = {}) {
   const d = decodeRef(ref);
@@ -3609,8 +3701,8 @@ async function episodes(ref, { fetchImpl } = {}) {
           { contentId: seriesId, language: "en", sortType: "", type },
           { fetchImpl }
         );
-        const items = mapEpisodes(ans.data, seriesId);
-        if (items.length) return { episodes: items };
+        const out = mapEpisodes(ans.data, seriesId);
+        if (out.episodes.length) return out;
       }
       return { episodes: [] };
     },
