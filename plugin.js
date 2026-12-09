@@ -3300,7 +3300,7 @@ async function anonSession({ fetchImpl } = {}) {
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
-  const act = (await call(sess, "v8/active", { loginType: "3" }, { fetchImpl })).data || {};
+  const act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
   if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima");

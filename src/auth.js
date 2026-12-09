@@ -115,7 +115,9 @@ async function anonSession({ fetchImpl } = {}) {
   sess.sn = d.sn || "";
   sess.userId = d.userId || "";
   sess.userToken = d.userToken || d.snToken || "";
-  const act = (await call(sess, "v8/active", { loginType: "3" }, { fetchImpl })).data || {};
+  // active NO va autenticado: el portal lo rechaza ("请求参数异常") si se le inyecta
+  // userId/userToken. Identifica el device por el sn (en el body de DEVICE) y las cookies.
+  const act = (await call(sess, "v8/active", { loginType: "3" }, { authed: false, fetchImpl })).data || {};
   if (act.userToken) sess.userToken = act.userToken;
   if (act.userId) sess.userId = act.userId;
   if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión anónima");
