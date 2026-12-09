@@ -116,6 +116,15 @@ export function membershipExpired(meta, now = Date.now()) {
   return false;
 }
 
+// Días que quedan de la membresía (redondeado hacia arriba), o null sin datos. Misma zona horaria que membershipExpired.
+export function daysLeft(meta, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
+  let end = null;
+  if (m) end = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  else if (typeof meta?.remainingDays === "number" && Number.isFinite(meta.remainingDays) && meta.loginAt) end = meta.loginAt + meta.remainingDays * 86400000;
+  return end === null ? null : Math.max(0, Math.ceil((end - now) / 86400000));
+}
+
 export async function login(sess, { fetchImpl, creds } = {}) {
   const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};

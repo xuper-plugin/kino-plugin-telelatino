@@ -99,7 +99,9 @@ test("el estado con 6 filas x 15 ítems cabe en el tope de 64 KB", async () => {
   const rows = open.state.home;
   assert.equal(rows.length, 2);
   assert.equal(rows[0].items.length, 15);
-  const big = { ...open.state, home: Array.from({ length: 6 }, (_, i) => ({ ...rows[0], id: "R" + i })) };
+  assert.equal(open.state.featured.length, 2);
+  const big = { ...open.state, home: Array.from({ length: 6 }, (_, i) => ({ ...rows[0], id: "R" + i })),
+    featured: Array.from({ length: 5 }, () => open.state.featured[0]) };
   assert.ok(JSON.stringify(big).length < 60000, String(JSON.stringify(big).length));
   catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
 });
@@ -131,4 +133,60 @@ test("token vencido: la sesión guardada se renueva con un login automático", a
   assert.equal((await getSession()).userToken, "viejo");
   loginAns = { returnCode: "0", data: { userToken: "nuevo", jwtToken: JWT } };
   assert.equal((await getSession()).userToken, "nuevo");
+});
+
+// Estado a mano para el Home D: 2 filas, 2 destacados.
+const item = (i) => ({ id: "C" + i, ref: "v:C" + i + ":1", title: "Peli " + i, kind: "movie", poster: "http://p/" + i + ".jpg", year: "2022" });
+const homeState = (extra) => ({
+  ready: true, account: { email: "a@b.co", remainingDays: 5, memberUntil: "2030-12-13 18:11:20" },
+  home: [{ id: "A", title: "Acción", ref: "g:A", items: [item(1)] }, { id: "B", title: "Drama", ref: "g:B", items: [item(2)] }],
+  featured: [{ id: "C1", ref: "v:C1:1", title: "Peli 1", kind: "movie", year: "2022", score: 7.46, backdrop: "http://p/s1.jpg", genre: "Acción" }],
+  ...extra,
+});
+const has = (tree, t) => JSON.stringify(tree).includes(t);
+
+test("Home inmersivo: Scaffold immersive sin appBar, con hero, chips, engranaje y días", async () => {
+  const tree = await screen({ state: homeState(), route: { name: "main" }, caps: ["immersive", "searchHere"], insets: { top: 37, bottom: 24, left: 0, right: 0 } });
+  assert.equal(tree.type, "Scaffold");
+  assert.equal(tree.immersive, true);
+  assert.equal(tree.appBar, undefined);
+  for (const t of ["PageView", "heroCard", "Chips", "toSettings", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
+  assert.match(JSON.stringify(tree), /"badge":\{"text":"\d+d"\}/);
+  assert.equal(has(tree, "searchScreen"), false);
+  assert.equal(has(tree, '"close"'), false); // el Cerrar flotante es de Kino
+});
+
+test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de marca", async () => {
+  const tree = await screen({ state: homeState(), route: { name: "main" } });
+  assert.equal(tree.immersive, undefined);
+  assert.equal(tree.appBar.mergeWithKinoBar, true);
+  assert.ok(has(tree.appBar.actions, "searchScreen"));
+  assert.ok(has(tree.appBar.actions, "toSettings"));
+  assert.equal(has(tree.body, "positioned"), false);
+});
+
+test("evento genre cambia la fila que va primero", async () => {
+  const first = (tree) => JSON.parse(JSON.stringify(tree)).body.children[0].children.find((n) => n.type === "titleRail").title;
+  assert.equal(first(await screen({ state: homeState(), route: { name: "main" } })), "Acción");
+  const ans = await screenEvent({ name: "genre", value: "B", state: homeState() });
+  assert.deepEqual(ans, { state: { genre: "B" } });
+  assert.equal(first(await screen({ state: homeState(ans.state), route: { name: "main" } })), "Drama");
+});
+
+test("featured: backdrop de cada fila, o el póster si ninguno tiene backdrop", async () => {
+  Object.assign(cfg, { email: "a@b.co", password: "pw" });
+  const { resetSession } = await import("../src/auth.js");
+  resetSession();
+  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 5,
+    authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }] } };
+  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, score: "8.2", releaseTime: "2022-01-04",
+    posterList: [{ fileUrl: "http://p/p.jpg", fileType: "poster" }, { fileUrl: "http://p/s.jpg", fileType: "stage" }] }];
+  let open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.featured.length, 1); // C1 está en las 2 filas: el carrusel no lo repite
+  assert.deepEqual(open.state.featured[0], { id: "C1", ref: "v:C1:1", title: "Peli", kind: "movie", year: "2022", score: 8.2, backdrop: "http://p/s.jpg", genre: open.state.home[0].title });
+  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/p.jpg" }];
+  open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.featured[0].backdrop, "http://p/p.jpg");
+  assert.equal(open.state.featured[0].score, undefined);
+  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
 });

@@ -3469,6 +3469,13 @@ function membershipExpired(meta, now = Date.now()) {
   if (typeof days === "number" && Number.isFinite(days) && meta.loginAt) return now >= meta.loginAt + days * 864e5;
   return false;
 }
+function daysLeft(meta, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
+  let end = null;
+  if (m) end = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  else if (typeof meta?.remainingDays === "number" && Number.isFinite(meta.remainingDays) && meta.loginAt) end = meta.loginAt + meta.remainingDays * 864e5;
+  return end === null ? null : Math.max(0, Math.ceil((end - now) / 864e5));
+}
 async function login(sess, { fetchImpl, creds } = {}) {
   const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};
@@ -3843,6 +3850,8 @@ function mapResource(r) {
   const sf = x2.seriesFlag;
   const isSeries = sf !== void 0 && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "" || String(x2.type) === "0";
   const kind = isSeries ? "series" : "movie";
+  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  const score = Number(x2.score);
   return {
     id: id == null ? id : String(id),
     ref: itemRef(id, kind === "series" ? "0" : "1"),
@@ -3850,7 +3859,9 @@ function mapResource(r) {
     kind,
     poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList),
     year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
-    overview: x2.description || x2.intro || ""
+    overview: x2.description || x2.intro || "",
+    backdrop: stage ? stage.fileUrl : "",
+    ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
   };
 }
 function rawList(ans) {
@@ -4610,9 +4621,59 @@ function membership(a) {
   const en = `Active membership: ${a.remainingDays} day${a.remainingDays === 1 ? "" : "s"} left${until ? ` (until ${until})` : ""}`;
   return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
 }
-function homePage(state) {
+var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
+function homePage(state, caps = [], insets = {}) {
+  const immersive = caps.includes("immersive");
+  const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
+  const featured = Array.isArray(state.featured) ? state.featured : [];
+  const days = daysLeft(state.account);
+  const search3 = {
+    type: "IconButton",
+    icon: "search",
+    labelText: "Buscar",
+    labelTextEn: "Search",
+    onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
+  };
+  const settings = {
+    type: "IconButton",
+    icon: "settings",
+    labelText: "Configuraci\xF3n",
+    labelTextEn: "Settings",
+    onPressed: "toSettings",
+    ...days === null ? {} : { badge: { text: days + "d" } }
+  };
+  const heroH = immersive ? fit(top + 520) : 320;
+  const slides = featured.map((f) => ({
+    type: "heroCard",
+    key: "hero-" + f.id,
+    title: f.title,
+    h: heroH,
+    image: f.backdrop,
+    text: [f.year, f.genre].filter(Boolean).join(" \xB7 ") + (f.score ? ` \xB7 \u2605 ${f.score.toFixed(1)}` : ""),
+    buttons: [
+      { type: "ElevatedButton", icon: "play", labelText: "Ver ahora", labelTextEn: "Watch now", onPressed: { go: { play: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
+      { type: "TextButton", labelText: "Detalles", labelTextEn: "Details", onPressed: { go: { title: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } }
+    ]
+  }));
+  const pager = { type: "PageView", key: "featured", autoPlayMs: 6e3, viewportFraction: 1, children: slides };
+  const heroKids = [];
+  if (slides.length) heroKids.push(pager);
+  else if (immersive) heroKids.push({ type: "Column", background: "surface", h: fit(top + 56), children: [] });
+  if (immersive) {
+    heroKids.push({
+      type: "Row",
+      gap: 8,
+      positioned: { top: top + 8, left: 16, right: 64 },
+      children: [
+        { type: "Row", gap: 8, flex: 1, children: [{ type: "Icon", name: "play" }, t("TeleLatino", "TeleLatino", { style: "h3" })] },
+        search3,
+        settings
+      ]
+    });
+  }
   const children = [];
+  if (heroKids.length) children.push({ type: "Stack", key: "hero", ...slides.length ? { h: heroH } : {}, children: heroKids });
   if (state.homeError) {
     children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el cat\xE1logo", titleEn: "Could not load the catalog", text: state.homeError });
     children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
@@ -4621,47 +4682,48 @@ function homePage(state) {
   } else if (!rows.length) {
     children.push(t("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
   } else {
-    const hero = rows.flatMap((r) => r.items).find((i2) => i2.poster);
-    if (hero) {
-      children.push({
-        type: "heroCard",
-        key: "hero",
-        title: hero.title,
-        ...hero.overview ? { text: hero.overview.slice(0, 300) } : {},
-        image: hero.backdrop || hero.poster,
-        buttons: [{ type: "ElevatedButton", labelText: "Ver", labelTextEn: "Watch", onPressed: { go: { title: { ref: hero.ref, kind: hero.kind } } } }]
-      });
-    }
-    for (const r of rows) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
+    const sel = rows.find((r) => r.id === state.genre) || rows[0];
+    children.push({ type: "Chips", key: "genre", value: sel.id, onChanged: "genre", options: rows.map((r) => ({ value: r.id, label: r.title })) });
+    for (const r of [sel, ...rows.filter((x2) => x2 !== sel)]) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
   }
-  return {
-    type: "Scaffold",
-    appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [{ type: "IconButton", icon: "settings", labelText: "Configuraci\xF3n", labelTextEn: "Settings", onPressed: "toSettings" }] },
-    body: { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, children }] }
-  };
+  const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
+  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [search3, settings] }, body };
 }
 function slimHome(rows) {
-  const hero = rows.flatMap((r) => r.items).find((i2) => i2.poster);
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    ref: r.ref,
-    items: r.items.slice(0, 15).map((i2) => ({
-      id: i2.id,
-      ref: i2.ref,
-      title: i2.title,
-      kind: i2.kind,
-      poster: i2.poster,
-      year: i2.year,
-      ...i2 === hero ? { backdrop: i2.backdrop, overview: String(i2.overview || "").slice(0, 300) } : {}
+  const pick = (r, key) => r.items.find((i2) => i2[key]);
+  const anyBackdrop = rows.some((r) => pick(r, "backdrop"));
+  const featured = [];
+  for (const r of rows) {
+    const key = anyBackdrop ? "backdrop" : "poster";
+    const i2 = r.items.find((x2) => x2[key] && !featured.some((f) => f.id === x2.id));
+    if (i2 && featured.length < 5) {
+      featured.push({
+        id: i2.id,
+        ref: i2.ref,
+        title: i2.title,
+        kind: i2.kind,
+        year: i2.year,
+        ...i2.score ? { score: i2.score } : {},
+        backdrop: anyBackdrop ? i2.backdrop : i2.poster,
+        genre: r.title
+      });
+    }
+  }
+  return {
+    featured,
+    home: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      ref: r.ref,
+      items: r.items.slice(0, 15).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, year: i2.year }))
     }))
-  }));
+  };
 }
 async function loadHome() {
   try {
-    return { home: slimHome(await home()), homeError: null };
+    return { ...slimHome(await home()), homeError: null };
   } catch (e) {
-    return { home: null, homeError: errorText(e) };
+    return { home: null, featured: null, homeError: errorText(e) };
   }
 }
 function settingsPage(a) {
@@ -4686,7 +4748,7 @@ function settingsPage(a) {
     { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesi\xF3n", labelTextEn: "Sign out", onPressed: "logout" }
   ]);
 }
-async function screen({ state, route }) {
+async function screen({ state, route, caps, insets }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
@@ -4699,7 +4761,7 @@ async function screen({ state, route }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  return state.account ? homePage(state) : welcome(state.expired);
+  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : welcome(state.expired);
 }
 function errorText(e) {
   if (e instanceof PortalError) {
@@ -4801,6 +4863,8 @@ async function screenEvent({ name, value }) {
       return signedOut("Sesi\xF3n cerrada", "Signed out");
     case "switchAccount":
       return signedOut("Entra con otra cuenta", "Sign in with another account");
+    case "genre":
+      return { state: { genre: value } };
     case "toSettings":
       return { route: { push: "settings" } };
     default:

@@ -51,6 +51,12 @@ test("mapResource toma póster de posterList y año de releaseTime (forma real d
   });
   assert.equal(it.poster, "http://p/poster.jpg");
   assert.equal(it.year, "2022");
+  assert.equal(it.backdrop, "http://p/stage.jpg");
+  assert.equal(it.score, undefined);
+  assert.equal(mapResource({ contentId: "X", score: "8.4" }).score, 8.4);
+  assert.equal(mapResource({ contentId: "X", score: "0" }).score, undefined);
+  assert.equal(mapResource({ contentId: "X", score: 11 }).score, undefined);
+  assert.equal(mapResource({ contentId: "X" }).backdrop, "");
   assert.equal(mapResource({ contentId: "X", posterList: [{ fileUrl: "http://p/i.jpg", fileType: "icon" }] }).poster, "http://p/i.jpg");
 });
 

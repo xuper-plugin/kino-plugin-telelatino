@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail, membershipExpired } from "../src/auth.js";
+import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail, membershipExpired, daysLeft } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
 import { PWD_SALT } from "../src/constants.js";
 import { PortalError } from "../src/portal.js";
@@ -190,4 +190,15 @@ test("membershipExpired: memberUntil, fallback loginAt+remainingDays y sin datos
   assert.equal(membershipExpired({ remainingDays: 0, loginAt: now }, now), true);
   assert.equal(membershipExpired({}, now), false);
   assert.equal(membershipExpired({ remainingDays: null, memberUntil: "" }, now), false);
+});
+
+test("daysLeft: memberUntil, fallback loginAt+remainingDays y sin datos", () => {
+  const now = new Date(2030, 5, 1, 12, 0, 0).getTime();
+  assert.equal(daysLeft({ memberUntil: "2030-06-04 12:00:00" }, now), 3);
+  assert.equal(daysLeft({ memberUntil: "2030-06-04 18:00:00" }, now), 4);
+  assert.equal(daysLeft({ memberUntil: "2030-05-01 00:00:00" }, now), 0);
+  assert.equal(daysLeft({ remainingDays: 3, loginAt: now - 86400000 }, now), 2);
+  assert.equal(daysLeft({ remainingDays: 1, loginAt: now - 5 * 86400000 }, now), 0);
+  assert.equal(daysLeft({}, now), null);
+  assert.equal(daysLeft(null, now), null);
 });

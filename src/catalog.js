@@ -67,6 +67,8 @@ export function mapResource(r) {
     (sf !== undefined && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "") ||
     String(x.type) === "0";
   const kind = isSeries ? "series" : "movie";
+  const stage = Array.isArray(x.posterList) && x.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  const score = Number(x.score);
   return {
     id: id == null ? id : String(id),
     ref: itemRef(id, kind === "series" ? "0" : "1"),
@@ -75,6 +77,8 @@ export function mapResource(r) {
     poster: x.imgUrl || x.posterUrl || x.cover || x.verticalImg || posterFrom(x.posterList),
     year: x.year || x.releaseYear || String(x.releaseTime || "").slice(0, 4),
     overview: x.description || x.intro || "",
+    backdrop: stage ? stage.fileUrl : "",
+    ...(Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}),
   };
 }
 

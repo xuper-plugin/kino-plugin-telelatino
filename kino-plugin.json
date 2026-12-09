@@ -1,9 +1,10 @@
 {
   "id": "telelatino",
   "name": "TeleLatino",
-  "version": "0.5.8",
+  "version": "0.5.9",
   "apiVersion": 30,
   "entry": "plugin.js",
+  "theme": { "accent": "#FF7A45", "onAccent": "#1A0E07", "background": "#0D0E13", "surface": "#171922", "highlight": "#F4F1EC" },
   "description": "Películas y series de TeleLatino (VOD). Crea tu cuenta y entra desde la pantalla del plugin.",
   "discoverable": false,
   "capabilities": [

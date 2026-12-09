@@ -1,7 +1,7 @@
 // Pantalla del plugin: sin cuenta (o con la prueba vencida) pide registro o login; con cuenta es el Home.
 // Rutas: "main" (bienvenida o Home), "register" (correo → código → contraseña), "login" (correo+contraseña)
 // y "settings" (cuenta, cambiar de cuenta, cerrar sesión). Registro y login escriben email/password con `config`.
-import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail, membershipExpired } from "./auth.js";
+import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail, membershipExpired, daysLeft } from "./auth.js";
 import { home } from "./catalog.js";
 import { PortalError } from "./portal.js";
 
@@ -142,9 +142,44 @@ function membership(a) {
   return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
 }
 
-function homePage(state) {
+// Escala de tamaños de Kino (h): el primer valor que alcanza; 560 en celular, 640 si el notch lo exige.
+const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
+
+function homePage(state, caps = [], insets = {}) {
+  const immersive = caps.includes("immersive");
+  const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
+  const featured = Array.isArray(state.featured) ? state.featured : [];
+  const days = daysLeft(state.account);
+  const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
+    onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
+  const settings = { type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings",
+    ...(days === null ? {} : { badge: { text: days + "d" } }) };
+
+  const heroH = immersive ? fit(top + 520) : 320;
+  const slides = featured.map((f) => ({
+    type: "heroCard", key: "hero-" + f.id, title: f.title, h: heroH, image: f.backdrop,
+    text: [f.year, f.genre].filter(Boolean).join(" · ") + (f.score ? ` · ★ ${f.score.toFixed(1)}` : ""),
+    buttons: [
+      { type: "ElevatedButton", icon: "play", labelText: "Ver ahora", labelTextEn: "Watch now", onPressed: { go: { play: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
+      { type: "TextButton", labelText: "Detalles", labelTextEn: "Details", onPressed: { go: { title: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
+    ],
+  }));
+  const pager = { type: "PageView", key: "featured", autoPlayMs: 6000, viewportFraction: 1, children: slides };
+  const heroKids = [];
+  if (slides.length) heroKids.push(pager);
+  else if (immersive) heroKids.push({ type: "Column", background: "surface", h: fit(top + 56), children: [] });
+  if (immersive) {
+    heroKids.push({
+      type: "Row", gap: 8, positioned: { top: top + 8, left: 16, right: 64 }, children: [
+        { type: "Row", gap: 8, flex: 1, children: [{ type: "Icon", name: "play" }, t("TeleLatino", "TeleLatino", { style: "h3" })] },
+        search, settings,
+      ],
+    });
+  }
+
   const children = [];
+  if (heroKids.length) children.push({ type: "Stack", key: "hero", ...(slides.length ? { h: heroH } : {}), children: heroKids });
   if (state.homeError) {
     children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el catálogo", titleEn: "Could not load the catalog", text: state.homeError });
     children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
@@ -153,40 +188,46 @@ function homePage(state) {
   } else if (!rows.length) {
     children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
   } else {
-    const hero = rows.flatMap((r) => r.items).find((i) => i.poster);
-    if (hero) {
-      children.push({
-        type: "heroCard", key: "hero", title: hero.title, ...(hero.overview ? { text: hero.overview.slice(0, 300) } : {}),
-        image: hero.backdrop || hero.poster,
-        buttons: [{ type: "ElevatedButton", labelText: "Ver", labelTextEn: "Watch", onPressed: { go: { title: { ref: hero.ref, kind: hero.kind } } } }],
-      });
-    }
-    for (const r of rows) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
+    const sel = rows.find((r) => r.id === state.genre) || rows[0];
+    children.push({ type: "Chips", key: "genre", value: sel.id, onChanged: "genre", options: rows.map((r) => ({ value: r.id, label: r.title })) });
+    for (const r of [sel, ...rows.filter((x) => x !== sel)]) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
   }
-  return {
-    type: "Scaffold",
-    appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [{ type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings" }] },
-    body: { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, children }] },
-  };
+  // inmersivo: la barra de gestos queda encima del final del contenido
+  const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
+  return immersive
+    ? { type: "Scaffold", immersive: true, body }
+    : { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [search, settings] }, body };
 }
 
 // Lo que la pantalla dibuja del catálogo, para no pasar el tope de 64 KB del estado.
+// featured: hasta 5 títulos, uno por fila (el primero con backdrop; si ninguno lo tiene, el primero con póster).
 function slimHome(rows) {
-  const hero = rows.flatMap((r) => r.items).find((i) => i.poster);
-  return rows.map((r) => ({
-    id: r.id, title: r.title, ref: r.ref,
-    items: r.items.slice(0, 15).map((i) => ({
-      id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
-      ...(i === hero ? { backdrop: i.backdrop, overview: String(i.overview || "").slice(0, 300) } : {}),
+  const pick = (r, key) => r.items.find((i) => i[key]);
+  const anyBackdrop = rows.some((r) => pick(r, "backdrop"));
+  const featured = [];
+  for (const r of rows) {
+    const key = anyBackdrop ? "backdrop" : "poster";
+    // un título con varios géneros sale en varias filas: no lo repetimos en el carrusel
+    const i = r.items.find((x) => x[key] && !featured.some((f) => f.id === x.id));
+    if (i && featured.length < 5) {
+      featured.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, ...(i.score ? { score: i.score } : {}),
+        backdrop: anyBackdrop ? i.backdrop : i.poster, genre: r.title });
+    }
+  }
+  return {
+    featured,
+    home: rows.map((r) => ({
+      id: r.id, title: r.title, ref: r.ref,
+      items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year })),
     })),
-  }));
+  };
 }
 
 async function loadHome() {
   try {
-    return { home: slimHome(await home()), homeError: null };
+    return { ...slimHome(await home()), homeError: null };
   } catch (e) {
-    return { home: null, homeError: errorText(e) };
+    return { home: null, featured: null, homeError: errorText(e) };
   }
 }
 
@@ -209,7 +250,7 @@ function settingsPage(a) {
   ]);
 }
 
-export async function screen({ state, route }) {
+export async function screen({ state, route, caps, insets }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
@@ -222,7 +263,7 @@ export async function screen({ state, route }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  return state.account ? homePage(state) : welcome(state.expired);
+  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : welcome(state.expired);
 }
 
 function errorText(e) {
@@ -321,6 +362,8 @@ export async function screenEvent({ name, value }) {
       return signedOut("Sesión cerrada", "Signed out");
     case "switchAccount":
       return signedOut("Entra con otra cuenta", "Sign in with another account");
+    case "genre":
+      return { state: { genre: value } };
     case "toSettings":
       return { route: { push: "settings" } };
     default:
