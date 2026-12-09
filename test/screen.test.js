@@ -25,6 +25,7 @@ globalThis.kino = {
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
 };
 
+_store.set("welcomed", "{}"); // los tests de la pantalla parten de quien ya pasó la bienvenida con donación
 const { accountMeta } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
@@ -51,7 +52,7 @@ test("login correcto guarda config, carga el catálogo y main dibuja el Home", a
   assert.equal(ans.state.account.remainingDays, 5);
   assert.equal(ans.state.homeError, null);
   assert.equal(ans.state.home.length, 2);
-  const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
+  const tree = JSON.stringify(await screen({ state: { welcomed: true, ...ans.state }, route: { name: "main" } }));
   assert.match(tree, /titleRail/);
   assert.match(tree, /toSettings/);
   // Kino reinicia el runtime con la config nueva: account() reusa la sesión guardada sin otro login.
@@ -101,7 +102,9 @@ test("el estado con 6 filas x 15 ítems cabe en el tope de 64 KB", async () => {
   assert.equal(rows[0].items.length, 15);
   assert.equal(open.state.featured.length, 2);
   const big = { ...open.state, home: Array.from({ length: 6 }, (_, i) => ({ ...rows[0], id: "R" + i })),
-    featured: Array.from({ length: 5 }, () => open.state.featured[0]) };
+    featured: Array.from({ length: 5 }, () => open.state.featured[0]),
+    top10: Array.from({ length: 10 }, () => ({ ...open.state.featured[0], poster: rows[0].items[0].poster, ref: "v:C1:1", kind: "movie" })),
+    picks: Array.from({ length: 8 }, () => ({ ...open.state.featured[0], genre: "Acción" })) };
   assert.ok(JSON.stringify(big).length < 60000, String(JSON.stringify(big).length));
   catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
 });
@@ -120,7 +123,7 @@ test("cerrar sesión y cambiar de cuenta vacían las credenciales y vuelven a la
     assert.equal(ans.state.account, null);
     assert.deepEqual(ans.route, { pop: true });
     assert.equal(ans.toast, toast);
-    assert.match(JSON.stringify(await screen({ state: { ready: true, ...ans.state }, route: { name: "main" } })), /toRegister/);
+    assert.match(JSON.stringify(await screen({ state: { ready: true, welcomed: true, ...ans.state }, route: { name: "main" } })), /toRegister/);
   }
 });
 
@@ -138,7 +141,7 @@ test("token vencido: la sesión guardada se renueva con un login automático", a
 // Estado a mano para el Home D: 2 filas, 2 destacados.
 const item = (i) => ({ id: "C" + i, ref: "v:C" + i + ":1", title: "Peli " + i, kind: "movie", poster: "http://p/" + i + ".jpg", year: "2022" });
 const homeState = (extra) => ({
-  ready: true, account: { email: "a@b.co", remainingDays: 5, memberUntil: "2030-12-13 18:11:20" },
+  ready: true, welcomed: true, account: { email: "a@b.co", remainingDays: 5, memberUntil: "2030-12-13 18:11:20" },
   home: [{ id: "A", title: "Acción", ref: "g:A", items: [item(1)] }, { id: "B", title: "Drama", ref: "g:B", items: [item(2)] }],
   featured: [{ id: "C1", ref: "v:C1:1", title: "Peli 1", kind: "movie", year: "2022", score: 7.46, backdrop: "http://p/s1.jpg", genre: "Acción" }],
   ...extra,
@@ -150,7 +153,7 @@ test("Home inmersivo: Scaffold immersive sin appBar, con hero, chips, engranaje 
   assert.equal(tree.type, "Scaffold");
   assert.equal(tree.immersive, true);
   assert.equal(tree.appBar, undefined);
-  for (const t of ["PageView", "heroCard", "Chips", "toSettings", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
+  for (const t of ["PageView", "heroCard", "GridView", "toSettings", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
   // header como Megavideo: cápsulas surface; los días van dentro de la píldora de ajustes, no como insignia
   for (const k of ["brandPill", "searchHolder", "settingsPill"]) assert.ok(has(tree, `"key":"${k}"`), k);
   assert.match(JSON.stringify(tree), /"text":"\d+d"/);
@@ -175,6 +178,36 @@ test("evento genre cambia la fila que va primero", async () => {
   assert.equal(first(await screen({ state: homeState(ans.state), route: { name: "main" } })), "Drama");
 });
 
+test("mosaicos de género: un Card por fila con genre+arg y el elegido con otro fondo; rail elegido large", async () => {
+  const tree = JSON.parse(JSON.stringify(await screen({ state: homeState(), route: { name: "main" } })));
+  const kids = tree.body.children[0].children;
+  const cards = kids.find((n) => n.type === "GridView").children;
+  assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B"]);
+  assert.deepEqual(cards[1].onTap, { event: "genre", arg: "B" });
+  assert.equal(cards[0].background, "primaryContainer");
+  assert.equal(cards[1].background, "surfaceVariant");
+  assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
+  assert.deepEqual(await screenEvent({ name: "genre", arg: "B", state: {} }), { state: { genre: "B" } });
+});
+
+const rich = (n, score, extra) => ({ ...item(n), score, backdrop: "http://p/b" + n + ".jpg", ...extra });
+test("slimHome: top10 por score sin repetir y picks sin featured, con backdrop", async () => {
+  const { slimHome } = await import("../src/screen.js");
+  const mk = (a, b) => Array.from({ length: b - a }, (_, i) => rich(a + i, 5 + ((a + i) % 7) / 10));
+  const r = slimHome([{ id: "A", title: "Acción", ref: "g:A", items: mk(1, 9) }, { id: "B", title: "Drama", ref: "g:B", items: [...mk(5, 16), item(99)] }]);
+  assert.equal(r.top10.length, 10);
+  assert.equal(new Set(r.top10.map((i) => i.id)).size, 10);
+  assert.ok(r.top10.every((i, k) => k === 0 || r.top10[k - 1].score >= i.score));
+  assert.ok(r.picks.length > 0 && r.picks.length <= 8);
+  assert.ok(r.picks.every((p) => p.backdrop && !r.featured.some((f) => f.id === p.id)));
+  assert.equal(new Set(r.picks.map((p) => p.id)).size, r.picks.length);
+  const few = slimHome([{ id: "A", title: "Acción", ref: "g:A", items: [rich(1, 8), rich(2, 7), item(3)] }]);
+  assert.equal(few.top10.length, 2);
+  const tree = await screen({ state: homeState({ top10: few.top10 }), route: { name: "main" } });
+  assert.equal(has(tree, "Top 10 en TeleLatino"), false);
+  assert.ok(has(await screen({ state: homeState({ top10: r.top10, picks: r.picks }), route: { name: "main" } }), "Para ver hoy"));
+});
+
 test("featured: backdrop de cada fila, o el póster si ninguno tiene backdrop", async () => {
   Object.assign(cfg, { email: "a@b.co", password: "pw" });
   const { resetSession } = await import("../src/auth.js");
@@ -191,4 +224,37 @@ test("featured: backdrop de cada fila, o el póster si ninguno tiene backdrop", 
   assert.equal(open.state.featured[0].backdrop, "http://p/p.jpg");
   assert.equal(open.state.featured[0].score, undefined);
   catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
+});
+
+test("paywall: primera apertura sin marca muestra la bienvenida con donación", async () => {
+  _store.delete("welcomed");
+  const open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.welcomed, false);
+  const tree = await screen({ state: open.state, route: { name: "main" } });
+  for (const k of ["pwEnter", "pwKofi", "pwCafecito"]) assert.ok(has(tree, k), k);
+  assert.equal(has(tree, "QrImage"), false);
+  // register/login no se tapan
+  assert.ok(has(await screen({ state: open.state, route: { name: "login" } }), '"login"'));
+});
+
+test("paywall: pwEnter guarda la marca y deja el flujo de siempre (login sin cuenta, Home con cuenta)", async () => {
+  _store.delete("welcomed");
+  const ans = await screenEvent({ name: "pwEnter", state: {} });
+  assert.deepEqual(ans, { state: { welcomed: true } });
+  assert.ok(JSON.parse(_store.get("welcomed")).at > 0);
+  assert.match(JSON.stringify(await screen({ state: { ready: true, account: null, ...ans.state }, route: { name: "main" } })), /toRegister/);
+  assert.match(JSON.stringify(await screen({ state: homeState(ans.state), route: { name: "main" } })), /titleRail/);
+  // y al reabrir, la marca persiste
+  assert.equal((await screenEvent({ name: "open", state: {} })).state.welcomed, true);
+});
+
+test("paywall: pwKofi y pwCafecito abren la URL", async () => {
+  assert.deepEqual(await screenEvent({ name: "pwKofi", state: {} }), { go: { url: { href: "https://ko-fi.com/xuperplugins", title: "TeleLatino" } } });
+  assert.equal((await screenEvent({ name: "pwCafecito", state: {} })).go.url.href, "https://cafecito.app/xuperpluginx");
+});
+
+test("paywall: en TV hay códigos QR", async () => {
+  const tree = await screen({ state: { ready: true, welcomed: false }, route: { name: "main" }, device: "tv" });
+  assert.ok(has(tree, "QrImage"));
+  assert.ok(has(tree, '"autofocus":true'));
 });

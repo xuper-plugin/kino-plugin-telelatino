@@ -4,6 +4,8 @@
 import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail, membershipExpired, daysLeft } from "./auth.js";
 import { home } from "./catalog.js";
 import { PortalError } from "./portal.js";
+import { LOGO } from "./logo.js";
+import { paywallView, isWelcomed, markWelcomed, KOFI, CAFECITO } from "./paywall.js";
 
 const EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
 
@@ -145,6 +147,47 @@ function membership(a) {
 // Escala de tamaños de Kino (h): el primer valor que alcanza; 560 en celular, 640 si el notch lo exige.
 const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 
+const goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
+const titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref, size });
+const heading = (es, en) => t(es, en, { style: "h4", bold: true });
+
+// Mosaicos de género: el elegido en primaryContainer, el resto en surfaceVariant
+function genreTiles(rows, sel) {
+  const tile = (r) => {
+    const p = r.items.find((i) => i.poster);
+    return { type: "Card", key: "genre-" + r.id, radius: "large", background: r === sel ? "primaryContainer" : "surfaceVariant",
+      onTap: { event: "genre", arg: r.id }, children: [{ type: "Row", crossAxisAlignment: "center", padding: 8, gap: 8, h: 80, children: [
+        t(r.title, r.title, { style: "h4", bold: true, flex: 1, maxLines: 2 }),
+        ...(p ? [{ type: "Image", url: p.poster, aspect: "2:3", h: 64, radius: "small", fit: "cover", alt: p.title, altEn: p.title }] : []),
+      ] }] };
+  };
+  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
+}
+
+// Top 10: el número (texto hero) detrás y el póster encima, desplazado
+function top10Rows(items) {
+  if (!Array.isArray(items) || items.length < 3) return [];
+  const h = 160, shift = 32;
+  const cell = (c, i) => ({ type: "Stack", key: "top-" + c.id, w: fit(shift + Math.round((h * 2) / 3)), h, onTap: goTitle(c), children: [
+    // en un Stack el primero va al fondo: el número asoma por detrás del póster
+    t(String(i + 1), String(i + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
+    { type: "Image", url: c.poster, aspect: "2:3", fit: "cover", h, radius: "medium", alt: c.title, altEn: c.title, positioned: { left: shift, top: 0 } },
+  ] });
+  return [heading("Top 10 en TeleLatino", "Top 10 on TeleLatino"),
+    { type: "SingleChildScrollView", key: "top10", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(cell) }];
+}
+
+function picksRow(items) {
+  if (!Array.isArray(items) || !items.length) return [];
+  const card = (c) => ({ type: "Card", key: "pick-" + c.id, flush: true, radius: "large", w: 240, onTap: goTitle(c), children: [
+    { type: "Image", url: c.backdrop, aspect: "16:9", fit: "cover", alt: c.title, altEn: c.title },
+    { type: "Column", padding: 8, gap: 4, children: [t(c.title, c.title, { bold: true, maxLines: 1 }),
+      t([c.year, c.genre].filter(Boolean).join(" · "), [c.year, c.genre].filter(Boolean).join(" · "), { style: "caption", color: "muted" })] },
+  ] });
+  return [heading("Para ver hoy", "To watch today"),
+    { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card) }];
+}
+
 function homePage(state, caps = [], insets = {}) {
   const immersive = caps.includes("immersive");
   const top = Number(insets.top) || 0;
@@ -175,7 +218,7 @@ function homePage(state, caps = [], insets = {}) {
     const pill = (key, extra, children) => ({ type: "Row", key, gap: 4, crossAxisAlignment: "center", h: 48, radius: "full", background: "surface",
       padding: { top: 0, bottom: 0, start: 12, end: 16 }, ...extra, children });
     heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Icon", name: "play", color: "primary" }, t("TeleLatino", "TeleLatino", { style: "h4", bold: true })]),
+      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino", "TeleLatino", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
         // la cuenta como píldora "⚙ 8d": una insignia dentro de la cápsula se recortaría
@@ -196,8 +239,10 @@ function homePage(state, caps = [], insets = {}) {
     children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
   } else {
     const sel = rows.find((r) => r.id === state.genre) || rows[0];
-    children.push({ type: "Chips", key: "genre", value: sel.id, onChanged: "genre", options: rows.map((r) => ({ value: r.id, label: r.title })) });
-    for (const r of [sel, ...rows.filter((x) => x !== sel)]) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
+    children.push(...genreTiles(rows, sel));
+    children.push(titleRail(sel, "large"));
+    children.push(...top10Rows(state.top10), ...picksRow(state.picks));
+    for (const r of rows.filter((x) => x !== sel)) children.push(titleRail(r, "medium"));
   }
   // inmersivo: la barra de gestos queda encima del final del contenido
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
@@ -208,7 +253,7 @@ function homePage(state, caps = [], insets = {}) {
 
 // Lo que la pantalla dibuja del catálogo, para no pasar el tope de 64 KB del estado.
 // featured: hasta 5 títulos, uno por fila (el primero con backdrop; si ninguno lo tiene, el primero con póster).
-function slimHome(rows) {
+export function slimHome(rows) {
   const pick = (r, key) => r.items.find((i) => i[key]);
   const anyBackdrop = rows.some((r) => pick(r, "backdrop"));
   const featured = [];
@@ -221,8 +266,20 @@ function slimHome(rows) {
         backdrop: anyBackdrop ? i.backdrop : i.poster, genre: r.title });
     }
   }
+  const seen = new Set();
+  const top10 = rows.flatMap((r) => r.items).filter((i) => i.score && i.poster && !seen.has(i.id) && seen.add(i.id))
+    .sort((a, b) => b.score - a.score).slice(0, 10)
+    .map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, score: i.score }));
+  // Para ver hoy: en ronda, uno de cada fila y vuelta, con backdrop y fuera del carrusel
+  const picks = [], used = new Set(featured.map((f) => f.id));
+  for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
+    for (const r of rows) {
+      const i = r.items.filter((x) => x.backdrop && !used.has(x.id))[0];
+      if (i && picks.length < 8) { used.add(i.id); picks.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, genre: r.title, backdrop: i.backdrop }); }
+    }
+  }
   return {
-    featured,
+    featured, top10, picks,
     home: rows.map((r) => ({
       id: r.id, title: r.title, ref: r.ref,
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year })),
@@ -234,7 +291,7 @@ async function loadHome() {
   try {
     return { ...slimHome(await home()), homeError: null };
   } catch (e) {
-    return { home: null, featured: null, homeError: errorText(e) };
+    return { home: null, featured: null, top10: null, picks: null, homeError: errorText(e) };
   }
 }
 
@@ -257,7 +314,7 @@ function settingsPage(a) {
   ]);
 }
 
-export async function screen({ state, route, caps, insets }) {
+export async function screen({ state, route, caps, insets, device }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
@@ -270,6 +327,7 @@ export async function screen({ state, route, caps, insets }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
+  if (state.welcomed !== true && (!route || route.name === "main")) return paywallView({ device });
   return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : welcome(state.expired);
 }
 
@@ -283,13 +341,14 @@ function errorText(e) {
 }
 
 async function load() {
+  const welcomed = isWelcomed();
   try {
     const acc = await account();
-    if (!acc) return { state: { ready: true, loadError: null, account: null, expired: false, home: null, homeError: null } };
-    if (membershipExpired(acc)) return { state: { ready: true, loadError: null, account: null, expired: true, home: null, homeError: null } };
-    return { state: { ready: true, loadError: null, account: acc, expired: false, ...(await loadHome()) } };
+    if (!acc) return { state: { ready: true, welcomed, loadError: null, account: null, expired: false, home: null, homeError: null } };
+    if (membershipExpired(acc)) return { state: { ready: true, welcomed, loadError: null, account: null, expired: true, home: null, homeError: null } };
+    return { state: { ready: true, welcomed, loadError: null, account: acc, expired: false, ...(await loadHome()) } };
   } catch (e) {
-    return { state: { ready: true, account: null, loadError: errorText(e) } };
+    return { state: { ready: true, welcomed, account: null, loadError: errorText(e) } };
   }
 }
 
@@ -298,7 +357,7 @@ const signedOut = (toast, toastEn) => {
   return { config: { email: null, password: null }, state: { account: null, home: null, homeError: null }, route: { pop: true }, toast, toastEn };
 };
 
-export async function screenEvent({ name, value }) {
+export async function screenEvent({ name, value, arg }) {
   switch (name) {
     case "open":
     case "retry":
@@ -307,6 +366,13 @@ export async function screenEvent({ name, value }) {
       return { state: { loginError: null }, route: { push: "login" } };
     case "toRegister":
       return { state: { registerEmail: null, codeValidated: false, codeError: null, registerError: null }, route: { push: "register" } };
+    case "pwKofi":
+      return { go: { url: { href: KOFI, title: "TeleLatino" } } };
+    case "pwCafecito":
+      return { go: { url: { href: CAFECITO, title: "TeleLatino" } } };
+    case "pwEnter":
+      markWelcomed();
+      return { state: { welcomed: true } };
     case "back":
       return { route: { pop: true } };
     case "sendCode": {
@@ -370,7 +436,7 @@ export async function screenEvent({ name, value }) {
     case "switchAccount":
       return signedOut("Entra con otra cuenta", "Sign in with another account");
     case "genre":
-      return { state: { genre: value } };
+      return { state: { genre: arg ?? value } };
     case "toSettings":
       return { route: { push: "settings" } };
     default:
