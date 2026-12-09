@@ -2,7 +2,7 @@
 // Puro JS (sin Buffer ni node:crypto) para correr también en QuickJS.
 import { x25519 as x25519Curve } from "@noble/curves/ed25519.js";
 import { md5 as md5Hash } from "@noble/hashes/legacy.js";
-import { cbc } from "@noble/ciphers/aes.js";
+import { cbc, ecb } from "@noble/ciphers/aes.js";
 import {
   EDC005_HEX,
   B64_ALPHABET,
@@ -163,6 +163,34 @@ export function customB64Decode(str) {
 // AES-128-CBC key=iv=keyD, PKCS7 (default de noble), luego custom b64.
 export function contentEncrypt(plain, keyD) {
   return customB64Encode(cbc(keyD, keyD).encrypt(plain));
+}
+
+// base64 ESTÁNDAR (alfabeto normal + padding). Distinto del customB64 (alfabeto permutado).
+const STD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+export function stdB64Encode(bytes) {
+  let out = "";
+  let i = 0;
+  for (; i + 2 < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    out += STD_B64[(n >> 18) & 63] + STD_B64[(n >> 12) & 63] + STD_B64[(n >> 6) & 63] + STD_B64[n & 63];
+  }
+  const rem = bytes.length - i;
+  if (rem === 1) {
+    const n = bytes[i] << 16;
+    out += STD_B64[(n >> 18) & 63] + STD_B64[(n >> 12) & 63] + "==";
+  } else if (rem === 2) {
+    const n = (bytes[i] << 16) | (bytes[i + 1] << 8);
+    out += STD_B64[(n >> 18) & 63] + STD_B64[(n >> 12) & 63] + STD_B64[(n >> 6) & 63] + "=";
+  }
+  return out;
+}
+
+// pwd de v2/bindEmail = md5(pwd+salt) + Base64(AES-128-ECB-PKCS7(pwd, key)); key = primeros 16 del salt.
+// Reverseado de nb.j.e (nb.j.c + nb.a.a), verificado byte a byte contra captura viva.
+export function bindPassword(pwd, salt) {
+  const md5 = md5Hex(pwd + salt);
+  const key = utf8(salt).slice(0, 16);
+  return md5 + stdB64Encode(ecb(key).encrypt(utf8(pwd)));
 }
 
 export function contentDecrypt(blob, keyD) {

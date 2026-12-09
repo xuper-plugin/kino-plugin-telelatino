@@ -1,7 +1,7 @@
 // Login de TeleLatino con la cuenta que la persona guarda desde la pantalla del plugin
 // (settings email/password) + cache de sesión + re-login automático.
 import { PWD_SALT } from "./constants.js";
-import { md5Hex, hexToBytes, bytesToHex, utf8Decode } from "./crypto.js";
+import { md5Hex, hexToBytes, bytesToHex, utf8Decode, bindPassword } from "./crypto.js";
 import { call, PortalError } from "./portal.js";
 import { newSession, sessionFromScalar } from "./session.js";
 
@@ -120,7 +120,7 @@ export async function login(sess, { fetchImpl, creds } = {}) {
 // correo+contraseña. El portal NO manda sn/userId en snToken: el sn se deriva del snToken
 // con una sal compartida (sn = md5(snToken+SALT)); v8/active devuelve userId/userToken.
 // Verificado contra el portal real; recetas de app-inspector/telelatino/portal.py.
-const SNTOKEN_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
+const SNTOKEN_SALT = PWD_SALT; // mismo salt hardcodeado del app para sn y password
 
 function randHex(n) {
   const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
@@ -222,8 +222,9 @@ export async function registerByEmail(password, { fetchImpl } = {}) {
   if (!reg) throw authError("Pide el código de verificación otra vez");
   const { sess, email } = reg;
   log("register: registerByEmail start", { email });
-  // password: mismo hash salado que v8/login, para que el re-login automático funcione.
-  await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  // El campo es `pwd` (no `password`) y lleva md5(pwd+salt)+Base64(AES-ECB(pwd)); si se manda
+  // `password` el portal lo ignora y la cuenta queda sin contraseña (hasPwd=0). Verificado en vivo.
+  await call(sess, "v2/bindEmail", { email, type: "1", pwd: bindPassword(password, PWD_SALT) }, { fetchImpl });
   log("register: bindEmail ok");
   clearReg();
   // La cuenta anónima ya tiene correo: entrar con email+password deja la sesión definitiva.

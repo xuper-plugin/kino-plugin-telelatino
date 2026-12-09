@@ -2308,12 +2308,25 @@ function _getOwnOption2(opts, key) {
   }
   return void 0;
 }
+function u32(arr) {
+  return new Uint32Array(arr.buffer, arr.byteOffset, Math.floor(arr.byteLength / 4));
+}
 function clean(...arrays) {
   for (let i2 = 0; i2 < arrays.length; i2++) {
     arrays[i2].fill(0);
   }
 }
 var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
+function byteSwap(word) {
+  return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
+}
+function byteSwap32(arr) {
+  for (let i2 = 0; i2 < arr.length; i2++) {
+    arr[i2] = byteSwap(arr[i2]);
+  }
+  return arr;
+}
+var swap32IfBE = isLE ? (u) => u : byteSwap32;
 function overlapBytes(a, b) {
   if (!a.byteLength || !b.byteLength)
     return false;
@@ -2541,6 +2554,20 @@ function expandKeyDecInto(key, out) {
   }
   return totalWords;
 }
+function expandKeyLE(key) {
+  abytes3(key, void 0, "aes key");
+  validateKeyLength(key);
+  const xk = new Uint32Array(key.length + 28);
+  expandKeyInto(key, xk);
+  return xk;
+}
+function expandKeyDecLE(key) {
+  abytes3(key, void 0, "aes key");
+  validateKeyLength(key);
+  const xk = new Uint32Array(key.length + 28);
+  expandKeyDecInto(key, xk);
+  return xk;
+}
 function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   const rkEnd = totalWords - 4;
   s0 ^= XK[0];
@@ -2566,6 +2593,62 @@ function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   BLK[1] = (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
   BLK[2] = (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
   BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ XK[rkEnd + 3];
+}
+function encrypt(xk, s0, s1, s2, s3) {
+  const rkEnd = xk.length - 4;
+  s0 ^= xk[0];
+  s1 ^= xk[1];
+  s2 ^= xk[2];
+  s3 ^= xk[3];
+  let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+  for (let k = 4; k < rkEnd - 4; k += 8) {
+    t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ xk[k];
+    t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ xk[k + 1];
+    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ xk[k + 2];
+    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ xk[k + 3];
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ xk[k + 4];
+    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ xk[k + 5];
+    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ xk[k + 6];
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ xk[k + 7];
+  }
+  t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ xk[rkEnd - 4];
+  t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ xk[rkEnd - 3];
+  t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ xk[rkEnd - 2];
+  t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ xk[rkEnd - 1];
+  return {
+    s0: (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ xk[rkEnd],
+    s1: (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ xk[rkEnd + 1],
+    s2: (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ xk[rkEnd + 2],
+    s3: (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ xk[rkEnd + 3]
+  };
+}
+function decrypt(xk, s0, s1, s2, s3) {
+  const rkEnd = xk.length - 4;
+  s0 ^= xk[0];
+  s1 ^= xk[1];
+  s2 ^= xk[2];
+  s3 ^= xk[3];
+  let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+  for (let k = 4; k < rkEnd - 4; k += 8) {
+    t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ xk[k];
+    t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ xk[k + 1];
+    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ xk[k + 2];
+    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ xk[k + 3];
+    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ xk[k + 4];
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ xk[k + 5];
+    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ xk[k + 6];
+    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ xk[k + 7];
+  }
+  t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ xk[rkEnd - 4];
+  t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ xk[rkEnd - 3];
+  t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ xk[rkEnd - 2];
+  t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ xk[rkEnd - 1];
+  return {
+    s0: (invSbox[t0 & 255] | invSbox[t3 >>> 8 & 255] << 8 | invSbox[t2 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ xk[rkEnd],
+    s1: (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t3 >>> 16 & 255] << 16 | invSbox[t2 >>> 24] << 24) ^ xk[rkEnd + 1],
+    s2: (invSbox[t2 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t3 >>> 24] << 24) ^ xk[rkEnd + 2],
+    s3: (invSbox[t3 & 255] | invSbox[t2 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ xk[rkEnd + 3]
+  };
 }
 var MAX_ALIGNED_CHUNK = 1073741824;
 function validateBlockDecrypt(data, dst) {
@@ -2596,6 +2679,14 @@ function validateBlockEncrypt(plaintext, pkcs5, dst) {
   }
   return outLen;
 }
+function prepareBlockEncrypt(plaintext, outLen, dst) {
+  if (dst === void 0)
+    dst = new Uint8Array(outLen);
+  if (!isLE || !isAligned32(plaintext))
+    plaintext = copyBytes2(plaintext);
+  const o = u32(dst);
+  return { b: plaintext, o, out: dst };
+}
 function validatePKCS(data, pkcs5) {
   if (!pkcs5)
     return data;
@@ -2617,10 +2708,67 @@ function validatePKCS(data, pkcs5) {
   }
   return data.subarray(0, len - lastByte);
 }
+function padPCKS(left) {
+  const tmp = new Uint8Array(16);
+  const tmp32 = u32(tmp);
+  tmp.set(left);
+  const paddingByte = BLOCK_SIZE - left.length;
+  for (let i2 = BLOCK_SIZE - paddingByte; i2 < BLOCK_SIZE; i2++)
+    tmp[i2] = paddingByte;
+  return tmp32;
+}
 function paddingEnabled(opts) {
   const { disablePadding = false } = checkOpts({ disablePadding: false }, opts);
   return !abool3(disablePadding, "disablePadding");
 }
+var ecb = /* @__PURE__ */ wrapCipher({ blockSize: 16 }, function aesecb(key, opts = {}) {
+  const pkcs5 = paddingEnabled(opts);
+  return {
+    encrypt(plaintext, dst) {
+      const outLen = validateBlockEncrypt(plaintext, pkcs5, dst);
+      const xk = expandKeyLE(key);
+      const { b: input, o, out: _out } = prepareBlockEncrypt(plaintext, outLen, dst);
+      const b = u32(input);
+      swap32IfBE(b);
+      let i2 = 0;
+      for (; i2 + 4 <= b.length; ) {
+        const { s0, s1, s2, s3 } = encrypt(xk, b[i2 + 0], b[i2 + 1], b[i2 + 2], b[i2 + 3]);
+        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
+      }
+      if (pkcs5) {
+        const tmp32 = padPCKS(plaintext.subarray(i2 * 4));
+        swap32IfBE(tmp32);
+        const { s0, s1, s2, s3 } = encrypt(xk, tmp32[0], tmp32[1], tmp32[2], tmp32[3]);
+        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
+        clean(tmp32);
+      }
+      swap32IfBE(o);
+      clean(xk);
+      if (input !== plaintext)
+        clean(input);
+      return _out;
+    },
+    decrypt(ciphertext, dst) {
+      validateBlockDecrypt(ciphertext, dst);
+      const xk = expandKeyDecLE(key);
+      if (dst === void 0)
+        dst = new Uint8Array(ciphertext.length);
+      const toClean = [xk];
+      if (!isLE || !isAligned32(ciphertext))
+        toClean.push(ciphertext = copyBytes2(ciphertext));
+      const b = u32(ciphertext);
+      const o = u32(dst);
+      swap32IfBE(b);
+      for (let i2 = 0; i2 + 4 <= b.length; ) {
+        const { s0, s1, s2, s3 } = decrypt(xk, b[i2 + 0], b[i2 + 1], b[i2 + 2], b[i2 + 3]);
+        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
+      }
+      swap32IfBE(o);
+      clean(...toClean);
+      return validatePKCS(dst, pkcs5);
+    }
+  };
+});
 function cbcEncLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   const k0 = XK[0], k1 = XK[1], k2 = XK[2], k3 = XK[3];
   const k4 = XK[4], k5 = XK[5], k6 = XK[6], k7 = XK[7];
@@ -2941,7 +3089,7 @@ var DEVICE = {
   portalCode: "ltmob",
   sysVersion: "15"
 };
-var PWD_SALT = "cloudstream";
+var PWD_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
 var EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
 var B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
 var PORTAL_COOKIE_HEADERS = "Content-type: application/json;charset=utf-8\r\napkVer: 70409\r\nspkgVer: 2023-03-07 12:22:37_31_12_\r\napk: com.android.mgsandroid\r\nCache-Control: no-store\r\n";
@@ -3071,6 +3219,29 @@ function customB64Decode(str2) {
 }
 function contentEncrypt(plain, keyD) {
   return customB64Encode(cbc(keyD, keyD).encrypt(plain));
+}
+var STD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function stdB64Encode(bytes) {
+  let out = "";
+  let i2 = 0;
+  for (; i2 + 2 < bytes.length; i2 += 3) {
+    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8 | bytes[i2 + 2];
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + STD_B64[n & 63];
+  }
+  const rem = bytes.length - i2;
+  if (rem === 1) {
+    const n = bytes[i2] << 16;
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + "==";
+  } else if (rem === 2) {
+    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8;
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + "=";
+  }
+  return out;
+}
+function bindPassword(pwd, salt) {
+  const md52 = md5Hex(pwd + salt);
+  const key = utf8(salt).slice(0, 16);
+  return md52 + stdB64Encode(ecb(key).encrypt(utf8(pwd)));
 }
 function contentDecrypt(blob, keyD) {
   return cbc(keyD, keyD).decrypt(customB64Decode(blob));
@@ -3300,7 +3471,7 @@ async function login(sess, { fetchImpl, creds } = {}) {
   sess.meta = accountMeta(data);
   return sess;
 }
-var SNTOKEN_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
+var SNTOKEN_SALT = PWD_SALT;
 function randHex(n) {
   const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
   if (typeof rb === "function") {
@@ -3401,7 +3572,7 @@ async function registerByEmail(password, { fetchImpl } = {}) {
   if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
   const { sess, email } = reg;
   log("register: registerByEmail start", { email });
-  await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  await call(sess, "v2/bindEmail", { email, type: "1", pwd: bindPassword(password, PWD_SALT) }, { fetchImpl });
   log("register: bindEmail ok");
   clearReg();
   const acc = await signIn(email, password, { fetchImpl });

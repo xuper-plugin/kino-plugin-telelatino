@@ -21,7 +21,9 @@ export const DEVICE = {
 
 // Las credenciales las pone la persona en el formulario de Ajustes del plugin
 // (kino.config.get("email") / get("password")); no se embeben cuentas.
-export const PWD_SALT = "cloudstream";
+// Salt del password (hardcodeado en el app, nb.j.c): v8/login.password = md5(pwd+PWD_SALT),
+// y también sn = md5(snToken+PWD_SALT). Verificado en vivo (no "cloudstream", que era de otro portal).
+export const PWD_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
 export const EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
 export const B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
+import { PWD_SALT } from "../src/constants.js";
 import { PortalError } from "../src/portal.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 
@@ -31,7 +32,7 @@ function fakeFetch() {
 
 test("loginBean usa las credenciales del formulario", () => {
   const b = loginBean();
-  assert.equal(b.password, md5Hex("secret" + "cloudstream"));
+  assert.equal(b.password, md5Hex("secret" + PWD_SALT));
   assert.equal(b.accountType, "2");
   assert.equal(b.userName, "user@example.com");
 });
