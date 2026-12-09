@@ -157,9 +157,10 @@ export async function resolve(ref, { fetchImpl } = {}) {
         type: "1",
       };
       if (d.kind === "episode") {
+        // el portal reproduce el episodio por SU contentId + el de la serie (type "1")
+        bean.contentId = d.episodeContentId;
         bean.seriesContentId = d.seriesContentId;
-        const n = Number(d.episodeNumber);
-        bean.episodeNumberList = [Number.isFinite(n) ? n : d.episodeNumber];
+        if (!d.episodeContentId) throw new Error("ref de episodio sin contentId; vuelve a abrir la serie");
       }
       const data = (await call(sess, "v10/startPlayVOD", bean, { fetchImpl })).data || {};
       const ps = parsePlaySources(data);
@@ -181,14 +182,20 @@ export async function resolve(ref, { fetchImpl } = {}) {
 
 function mapEpisodes(data, seriesId) {
   const d = data || {};
-  const arr = d.episodeList || d.seriesList || d.episodes || [];
+  // v4/getItemData real: data.assetData.simpleProgramList[{contentId, name, seriesNumber}]
+  const a = d.assetData || {};
+  const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
+  const seasonOf = (a.sameSeasonSeriesList || []).find((s) => s && String(s.contentId) === String(seriesId));
+  const season = Number(seasonOf && seasonOf.seasonNumber) || 1;
   const items = [];
   (Array.isArray(arr) ? arr : []).forEach((e, i) => {
     if (!e || typeof e !== "object") return;
-    const n = e.episodeNumber != null ? e.episodeNumber : e.episode != null ? e.episode : e.number != null ? e.number : i + 1;
+    const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i + 1;
+    const n = Number(raw) || i + 1; // Kino exige number entero >= 1
     items.push({
-      id: e.contentId != null ? String(e.contentId) : String(seriesId) + ":" + n,
-      ref: episodeRef(seriesId, n),
+      season,
+      number: n,
+      ref: episodeRef(seriesId, n, e.contentId),
       title: e.name || e.title || "Ep " + n,
     });
   });

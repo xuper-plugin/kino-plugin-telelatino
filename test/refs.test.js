@@ -9,8 +9,9 @@ test("itemRef round-trip", () => {
 });
 
 test("episodeRef round-trip", () => {
-  assert.equal(episodeRef("S1", 8), "e:S1:8");
-  assert.deepEqual(decodeRef("e:S1:8"), { kind: "episode", seriesContentId: "S1", episodeNumber: "8" });
+  assert.equal(episodeRef("S1", 8, "E8"), "e:S1:8:E8");
+  assert.deepEqual(decodeRef("e:S1:8:E8"), { kind: "episode", seriesContentId: "S1", episodeNumber: "8", episodeContentId: "E8" });
+  assert.deepEqual(decodeRef("e:S1:8"), { kind: "episode", seriesContentId: "S1", episodeNumber: "8", episodeContentId: "" });
 });
 
 test("catRef round-trip (nombre con espacios)", () => {

@@ -1,7 +1,7 @@
 {
   "id": "telelatino",
   "name": "TeleLatino",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiVersion": 4,
   "entry": "plugin.js",
   "description": "Películas y series de TeleLatino (VOD). Inicia sesión con tu cuenta en Ajustes.",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlaySources, pickCdn, buildCdnUrl, resolve } from "../src/vod.js";
+import { parsePlaySources, pickCdn, buildCdnUrl, resolve, episodes } from "../src/vod.js";
 import { resetSession } from "../src/auth.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 
@@ -121,5 +121,29 @@ test("resolve devuelve expiresInSeconds cuando hay expired", async () => {
   const r = await resolve("v:C1:1", { fetchImpl: f });
   assert.ok(r.expiresInSeconds >= 30 && r.expiresInSeconds <= 86400);
   assert.ok(Math.abs(r.expiresInSeconds - 3600) <= 5);
+  resetSession();
+});
+
+test("episodes lee assetData.simpleProgramList (forma real del portal) con number y season", async () => {
+  resetSession();
+  const asset = {
+    contentId: "S2",
+    simpleProgramList: [
+      { contentId: "E1", name: "Serie T2_Serie T2-1", seriesNumber: 1 },
+      { contentId: "E2", name: "Serie T2_Serie T2-2", seriesNumber: 2 },
+    ],
+    sameSeasonSeriesList: [{ contentId: "S1", seasonNumber: 1 }, { contentId: "S2", seasonNumber: 2 }],
+  };
+  const f = async (url) => {
+    const u = String(url);
+    const payload = u.endsWith("/v8/login")
+      ? { returnCode: "0", data: { userToken: "TOK", userId: "U1" } }
+      : u.endsWith("/v4/getItemData")
+        ? { returnCode: "0", data: { assetData: asset } }
+        : { returnCode: "1", errorMessage: "no route" };
+    return { status: 200, headers: {}, text: async () => JSON.stringify(payload) };
+  };
+  const r = await episodes("v:S2:0", { fetchImpl: f });
+  assert.deepEqual(r.episodes.map((e) => [e.season, e.number, e.ref]), [[2, 1, "e:S2:1:E1"], [2, 2, "e:S2:2:E2"]]);
   resetSession();
 });

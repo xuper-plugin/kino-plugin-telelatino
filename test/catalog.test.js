@@ -40,6 +40,20 @@ test("mapResource película", () => {
   assert.equal(it.ref, "v:C1:1"); // ref string opaco (type 1 = película)
 });
 
+test("mapResource toma póster de posterList y año de releaseTime (forma real del portal)", () => {
+  const it = mapResource({
+    contentId: "S1", name: "Serie", type: "0", releaseTime: "2022-01-04",
+    posterList: [
+      { fileUrl: "http://p/icon.jpg", fileType: "icon" },
+      { fileUrl: "http://p/stage.jpg", fileType: "stage" },
+      { fileUrl: "http://p/poster.jpg", fileType: "poster" },
+    ],
+  });
+  assert.equal(it.poster, "http://p/poster.jpg");
+  assert.equal(it.year, "2022");
+  assert.equal(mapResource({ contentId: "X", posterList: [{ fileUrl: "http://p/i.jpg", fileType: "icon" }] }).poster, "http://p/i.jpg");
+});
+
 test("mapResource serie", () => {
   const it = mapResource({ contentId: "S1", name: "Serie", seriesFlag: 1 });
   assert.equal(it.kind, "series");
@@ -120,11 +134,13 @@ test("browse: next (string) según tamaño de página", async () => {
 
 test("home arma rows no vacías", async () => {
   const f = fakeFetch({
-    "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Drama"] } },
+    "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Science Fiction"] } },
     searchResourceOrPerson: searchAns([{ contentId: "C1", name: "A", seriesFlag: 0 }]),
   });
   const rows = await home({ fetchImpl: f });
   assert.equal(rows.length, 2);
+  // Kino descarta filas sin id que cumpla ^[A-Za-z0-9._~-]{1,128}$
+  assert.deepEqual(rows.map((r) => r.id), ["Action", "Science_Fiction"]);
   assert.equal(rows[0].title, "Action");
   assert.equal(rows[0].items.length, 1);
   assert.equal(rows[0].ref, "cat:Action"); // ref string para "Ver más"

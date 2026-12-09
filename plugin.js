@@ -3317,8 +3317,8 @@ async function withAuth(fn, { fetchImpl } = {}) {
 function itemRef(contentId, type) {
   return `v:${contentId}:${type == null ? "" : type}`;
 }
-function episodeRef(seriesContentId, episodeNumber) {
-  return `e:${seriesContentId}:${episodeNumber == null ? "" : episodeNumber}`;
+function episodeRef(seriesContentId, episodeNumber, episodeContentId) {
+  return `e:${seriesContentId}:${episodeNumber == null ? "" : episodeNumber}:${episodeContentId == null ? "" : episodeContentId}`;
 }
 function catRef(name) {
   return `cat:${name}`;
@@ -3333,8 +3333,8 @@ function decodeRef(ref) {
     return { kind: "item", contentId: j < 0 ? rest : rest.slice(0, j), type: j < 0 ? "" : rest.slice(j + 1) };
   }
   if (kind === "e") {
-    const j = rest.indexOf(":");
-    return { kind: "episode", seriesContentId: j < 0 ? rest : rest.slice(0, j), episodeNumber: j < 0 ? "" : rest.slice(j + 1) };
+    const [seriesContentId = "", episodeNumber = "", episodeContentId = ""] = rest.split(":");
+    return { kind: "episode", seriesContentId, episodeNumber, episodeContentId };
   }
   if (kind === "cat") return { kind: "category", name: rest };
   return { kind: "unknown", raw: s };
@@ -3342,6 +3342,11 @@ function decodeRef(ref) {
 
 // src/catalog.js
 var PAGE_SIZE = 25;
+function posterFrom(list) {
+  if (!Array.isArray(list)) return "";
+  const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
+  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+}
 function mapResource(r) {
   const x2 = r || {};
   const id = x2.contentId || x2.id;
@@ -3353,8 +3358,8 @@ function mapResource(r) {
     ref: itemRef(id, kind === "series" ? "0" : "1"),
     title: x2.name || x2.title || "",
     kind,
-    poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || "",
-    year: x2.year || x2.releaseYear || "",
+    poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList),
+    year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
     overview: x2.description || x2.intro || ""
   };
 }
@@ -3401,7 +3406,8 @@ async function home({ fetchImpl } = {}) {
     try {
       const ref = catRef(cat.id);
       const { items } = await browse(ref, null, { fetchImpl });
-      if (items.length) rows.push({ title: cat.title, ref, items: items.slice(0, 20) });
+      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
+      if (items.length) rows.push({ id, title: cat.title, ref, items: items.slice(0, 20) });
     } catch (_) {
       continue;
     }
@@ -3549,9 +3555,9 @@ async function resolve(ref, { fetchImpl } = {}) {
         type: "1"
       };
       if (d.kind === "episode") {
+        bean.contentId = d.episodeContentId;
         bean.seriesContentId = d.seriesContentId;
-        const n = Number(d.episodeNumber);
-        bean.episodeNumberList = [Number.isFinite(n) ? n : d.episodeNumber];
+        if (!d.episodeContentId) throw new Error("ref de episodio sin contentId; vuelve a abrir la serie");
       }
       const data = (await call(sess, "v10/startPlayVOD", bean, { fetchImpl })).data || {};
       const ps = parsePlaySources(data);
@@ -3571,14 +3577,19 @@ async function resolve(ref, { fetchImpl } = {}) {
 }
 function mapEpisodes(data, seriesId) {
   const d = data || {};
-  const arr = d.episodeList || d.seriesList || d.episodes || [];
+  const a = d.assetData || {};
+  const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
+  const seasonOf = (a.sameSeasonSeriesList || []).find((s) => s && String(s.contentId) === String(seriesId));
+  const season = Number(seasonOf && seasonOf.seasonNumber) || 1;
   const items = [];
   (Array.isArray(arr) ? arr : []).forEach((e, i2) => {
     if (!e || typeof e !== "object") return;
-    const n = e.episodeNumber != null ? e.episodeNumber : e.episode != null ? e.episode : e.number != null ? e.number : i2 + 1;
+    const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i2 + 1;
+    const n = Number(raw) || i2 + 1;
     items.push({
-      id: e.contentId != null ? String(e.contentId) : String(seriesId) + ":" + n,
-      ref: episodeRef(seriesId, n),
+      season,
+      number: n,
+      ref: episodeRef(seriesId, n, e.contentId),
       title: e.name || e.title || "Ep " + n
     });
   });

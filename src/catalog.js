@@ -5,6 +5,13 @@ import { itemRef, catRef, decodeRef } from "./refs.js";
 
 const PAGE_SIZE = 25;
 
+// El portal manda las imágenes en posterList[{fileUrl, fileType: poster|icon|stage}]; preferimos la vertical.
+function posterFrom(list) {
+  if (!Array.isArray(list)) return "";
+  const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
+  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+}
+
 // Item = { id, ref, title, kind, poster, year, overview } (misma forma que vod.js)
 export function mapResource(r) {
   const x = r || {};
@@ -19,8 +26,8 @@ export function mapResource(r) {
     ref: itemRef(id, kind === "series" ? "0" : "1"),
     title: x.name || x.title || "",
     kind,
-    poster: x.imgUrl || x.posterUrl || x.cover || x.verticalImg || "",
-    year: x.year || x.releaseYear || "",
+    poster: x.imgUrl || x.posterUrl || x.cover || x.verticalImg || posterFrom(x.posterList),
+    year: x.year || x.releaseYear || String(x.releaseTime || "").slice(0, 4),
     overview: x.description || x.intro || "",
   };
 }
@@ -75,7 +82,9 @@ export async function home({ fetchImpl } = {}) {
     try {
       const ref = catRef(cat.id);
       const { items } = await browse(ref, null, { fetchImpl });
-      if (items.length) rows.push({ title: cat.title, ref, items: items.slice(0, 20) });
+      // Kino descarta la fila si su id no cumple ^[A-Za-z0-9._~-]{1,128}$
+      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
+      if (items.length) rows.push({ id, title: cat.title, ref, items: items.slice(0, 20) });
     } catch (_) {
       continue; // una fila que falla no tumba el home
     }
