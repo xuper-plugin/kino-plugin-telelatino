@@ -3379,6 +3379,46 @@ async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {
 }
 
 // src/auth.js
+var ACCEPTED_DOMAINS = /* @__PURE__ */ new Set([
+  "@gmail.com",
+  "@gmail.com.br",
+  "@hotmail.com",
+  "@hotmail.com.br",
+  "@outlook.com",
+  "@outlook.com.br",
+  "@live.com",
+  "@uol.com.br",
+  "@bol.com.br",
+  "@yahoo.com",
+  "@yahoo.com.br",
+  "@ymail.com",
+  "@globomail.com",
+  "@msn.com",
+  "@aol.com",
+  "@live.cl",
+  "@hotmail.cl",
+  "@outlook.es",
+  "@outlook.com.mx",
+  "@outlook.com.ar",
+  "@outlook.com.pe",
+  "@outlook.com.co",
+  "@outlook.cl",
+  "@hotmail.br",
+  "@hotmail.es",
+  "@hotmail.com.mx",
+  "@hotmail.com.ar",
+  "@hotmail.com.pe",
+  "@hotmail.com.co",
+  "@yahoo.es",
+  "@yahoo.com.mx",
+  "@yahoo.com.ar",
+  "@yahoo.com.pe",
+  "@yahoo.com.co",
+  "@yahoo.cl",
+  "@live.com.cl",
+  "@live.com.ar",
+  "@live.com.mx"
+]);
 var _cached = null;
 function cfg(key) {
   const c = globalThis.kino && globalThis.kino.config;
@@ -3574,6 +3614,9 @@ function clearReg() {
 }
 async function sendEmailCode(email, { fetchImpl } = {}) {
   log("register: sendEmailCode", { email });
+  const at = email.lastIndexOf("@");
+  if (at < 0 || !ACCEPTED_DOMAINS.has(email.slice(at).toLowerCase()))
+    throw authError("Correo no aceptado por TeleLatino. Usa Gmail, Hotmail, Yahoo u Outlook.");
   const sess = await anonSession({ fetchImpl });
   await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
   log("register: sendEmailVerifyCode ok", { email });
@@ -3650,6 +3693,19 @@ async function getSession({ fetchImpl } = {}) {
   if (stored && !stale(stored)) {
     _cached = stored;
     return stored;
+  }
+  if (stored) {
+    try {
+      const hd = (await call(stored, "v5/heartbeat", {}, { fetchImpl })).data || {};
+      if (hd.userToken) {
+        stored.userToken = hd.userToken;
+        stored.meta = { ...stored.meta || {}, loginAt: (stored.meta || {}).loginAt || Date.now(), tokenExp: Date.now() + (Number(hd.availableTime) || 28800) * 1e3 };
+        _cached = stored;
+        saveStored(stored);
+        return stored;
+      }
+    } catch (_) {
+    }
   }
   const sess = await login(newSession(), { fetchImpl });
   _cached = sess;

@@ -137,16 +137,62 @@ test("registro: sesión anónima → código → validar → bind → login, en 
   });
   try {
     resetSession();
-    await sendEmailCode("nuevo@correo.com", { fetchImpl });
+    await sendEmailCode("nuevo@gmail.com", { fetchImpl });
     assert.deepEqual(seen, ["v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
     assert.ok(map.has("tl:reg"), "la sesión anónima queda guardada entre pasos");
     await validateCode("123456", { fetchImpl });
     assert.deepEqual(seen.slice(3), ["v2/validateVerifyCode"]);
     const acc = await registerByEmail("miClave", { fetchImpl });
     assert.deepEqual(seen.slice(4), ["v2/bindEmail", "v8/login"]);
-    assert.equal(acc.email, "nuevo@correo.com");
+    assert.equal(acc.email, "nuevo@gmail.com");
     assert.equal(acc.remainingDays, 7);
     assert.ok(!map.has("tl:reg"), "el estado de registro se limpia tras crear la cuenta");
+  } finally {
+    resetSession();
+    globalThis.kino = prev;
+  }
+});
+
+test("sendEmailCode rechaza dominios no aceptados por el portal", async () => {
+  const prev = globalThis.kino;
+  globalThis.kino = kinoWith({ storage: { get: () => null, set: () => {}, remove: () => {} } });
+  try {
+    await assert.rejects(
+      sendEmailCode("user@correo.com", { fetchImpl: fakeFetch() }),
+      (e) => e.code === "auth_required" && /aceptado/i.test(e.message),
+    );
+    await assert.rejects(sendEmailCode("invalido", { fetchImpl: fakeFetch() }), (e) => e.code === "auth_required");
+  } finally { globalThis.kino = prev; }
+});
+
+test("getSession usa heartbeat cuando la sesión guardada está vencida", async () => {
+  const prev = globalThis.kino;
+  const map = new Map();
+  // remove: no-op para que resetSession solo limpie _cached sin borrar del mapa
+  globalThis.kino = kinoWith({
+    storage: { get: (k) => (map.has(k) ? map.get(k) : null), set: (k, v) => void map.set(k, v), remove: () => {} },
+  });
+  try {
+    resetSession();
+    // Primera getSession: hace login y guarda en el mapa
+    await getSession({ fetchImpl: fakeFetch() });
+    // Hacer stale el JSON guardado (tokenExp en el pasado)
+    const key = "tl:session:" + md5Hex(TEST_CREDS.email);
+    const o = JSON.parse(map.get(key));
+    o.meta = { ...o.meta, tokenExp: Date.now() - 1000 };
+    map.set(key, JSON.stringify(o));
+    resetSession(); // limpia _cached; remove() es no-op → el mapa conserva la sesión vencida
+    // Segunda getSession: debe usar heartbeat en vez de re-login completo
+    let calls = 0;
+    const f2 = async (url) => {
+      calls++;
+      const ep = String(url).split("/api/portalCore/")[1] || url;
+      if (ep === "v5/heartbeat") return { status: 200, headers: {}, text: async () => JSON.stringify({ returnCode: "0", data: { userToken: "heattok", availableTime: 28800 } }) };
+      return { status: 200, headers: {}, text: async () => JSON.stringify({ returnCode: "0", data: { userToken: "logintok", userId: "u1" } }) };
+    };
+    const s2 = await getSession({ fetchImpl: f2 });
+    assert.equal(s2.userToken, "heattok", "usa el token del heartbeat");
+    assert.equal(calls, 1, "solo una call (heartbeat, no re-login)");
   } finally {
     resetSession();
     globalThis.kino = prev;
