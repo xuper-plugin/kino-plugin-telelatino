@@ -1,6 +1,6 @@
 // Pantalla del plugin: primero la cuenta (registro en la app oficial + login), antes que el catálogo.
 // Rutas: "main" (bienvenida o mi cuenta) y "login" (formulario). El login escribe email/password con `config`.
-import { account, signIn, resetSession } from "./auth.js";
+import { account, signIn, resetSession, sendEmailCode, registerByEmail } from "./auth.js";
 import { PortalError } from "./portal.js";
 
 const EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
@@ -36,22 +36,62 @@ function fmtPortalDay(s) {
 function welcome() {
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
     t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
-    t("Para ver las películas y series necesitas una cuenta de TeleLatino.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
+    t("Para ver las películas y series necesitas una cuenta.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
     {
       type: "Card", key: "signup", children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("1 · Crea tu cuenta", "1 · Create your account", { style: "h3" }),
-        t("En la app oficial de TeleLatino, regístrate con tu correo: te llega un código para verificarlo y después eliges tu contraseña.",
-          "In the official TeleLatino app, sign up with your email: you get a code to verify it, then you choose your password."),
+        t("¿No tienes cuenta?", "Don't have an account?", { style: "h3" }),
+        t("Regístrate aquí mismo: ingresa tu correo, verifica con el código que recibes y elige tu contraseña.",
+          "Sign up right here: enter your email, verify with the code you receive, and choose a password."),
+        { type: "ElevatedButton", key: "goRegister", icon: "person_add", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" },
       ] }],
     },
     {
       type: "Card", key: "signin", children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("2 · Entra con esa cuenta", "2 · Sign in with that account", { style: "h3" }),
+        t("¿Ya tienes cuenta?", "Already have an account?", { style: "h3" }),
         t("Kino guarda la sesión y vuelve a entrar sola cuando vence.", "Kino keeps the session and signs in again on its own when it expires.", { color: "muted" }),
-        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Ya tengo cuenta", labelTextEn: "I have an account", onPressed: "toLogin" },
+        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Iniciar sesión", labelTextEn: "Sign in", onPressed: "toLogin" },
       ] }],
     },
   ]);
+}
+
+function registerPage(state) {
+  const codeSent = !!state.registerEmail;
+  const children = [];
+
+  if (!codeSent) {
+    children.push(t("Crear cuenta", "Create account", { style: "h2" }));
+    children.push(t("Ingresa tu correo y te enviamos un código de verificación.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
+    if (state.codeError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "No se pudo enviar el código", titleEn: "Could not send the code", text: state.codeError });
+    }
+    children.push({
+      type: "Form", key: "sendCode", onSubmitted: "sendCode", children: [
+        { type: "TextField", key: "email", kind: "email", labelText: "Correo electrónico", labelTextEn: "Email", required: true,
+          pattern: EMAIL_RE, errorText: "Revisa el correo", errorTextEn: "Check the email" },
+        { type: "ElevatedButton", key: "submit", icon: "send", labelText: "Enviar código", labelTextEn: "Send code", submit: true },
+      ],
+    });
+  } else {
+    children.push(t("Verifica tu correo", "Verify your email", { style: "h2" }));
+    children.push(t(`Enviamos un código a ${state.registerEmail}. Ingrésalo y elige tu contraseña.`,
+      `We sent a code to ${state.registerEmail}. Enter it and choose your password.`, { color: "muted" }));
+    if (state.registerError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
+    }
+    children.push({
+      type: "Form", key: "register", onSubmitted: "register", children: [
+        { type: "TextField", key: "email", kind: "email", labelText: "Correo", labelTextEn: "Email", initialValue: state.registerEmail, required: true },
+        { type: "TextField", key: "code", keyboardType: "number", labelText: "Código de verificación", labelTextEn: "Verification code", required: true },
+        { type: "TextField", key: "password", obscureText: true, labelText: "Contraseña nueva", labelTextEn: "New password", required: true },
+        { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contraseña", labelTextEn: "Confirm password", required: true },
+        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true },
+      ],
+    });
+    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar código", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
+  }
+
+  return page(bar("Registro", "Sign up", backBtn), children);
 }
 
 function loginPage(state) {
@@ -106,6 +146,7 @@ function accountPage(a) {
 }
 
 export async function screen({ state, route }) {
+  if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (!state.ready) {
     return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -143,8 +184,38 @@ export async function screenEvent({ name, value }) {
       return load();
     case "toLogin":
       return { state: { loginError: null }, route: { push: "login" } };
+    case "toRegister":
+      return { state: { registerEmail: null, codeError: null, registerError: null }, route: { push: "register" } };
     case "back":
       return { route: { pop: true } };
+    case "sendCode": {
+      const email = String((value && value.email) || "").trim();
+      try {
+        await sendEmailCode(email);
+        return { state: { registerEmail: email, codeError: null, registerError: null } };
+      } catch (e) {
+        return { state: { codeError: errorText(e) } };
+      }
+    }
+    case "register": {
+      const email = String((value && value.email) || "").trim();
+      const code = String((value && value.code) || "").trim();
+      const password = String((value && value.password) || "");
+      const confirm = String((value && value.confirm) || "");
+      if (password !== confirm) return { state: { registerError: "Las contraseñas no coinciden." } };
+      try {
+        const acc = await registerByEmail(email, code, password);
+        return {
+          config: { email: acc.email, password },
+          state: { ready: true, loadError: null, registerEmail: null, registerError: null, account: acc },
+          route: { pop: true },
+          toast: "Cuenta creada",
+          toastEn: "Account created",
+        };
+      } catch (e) {
+        return { state: { registerError: errorText(e) } };
+      }
+    }
     case "login": {
       const email = String((value && value.email) || "").trim();
       const password = String((value && value.password) || "");

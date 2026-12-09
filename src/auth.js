@@ -105,6 +105,27 @@ export async function login(sess, { fetchImpl, creds } = {}) {
   return sess;
 }
 
+export async function sendEmailCode(email, { fetchImpl } = {}) {
+  await call(newSession(), "v2/sendEmailVerifyCode", { email }, { authed: false, fetchImpl });
+}
+
+export async function registerByEmail(email, code, password, { fetchImpl } = {}) {
+  const sess = newSession();
+  const ans = await call(sess, "v2/bindEmail", {
+    email,
+    verifyCode: code,
+    password: md5Hex(password + PWD_SALT),
+  }, { authed: false, fetchImpl });
+  const data = ans.data || {};
+  if (!data.userToken) throw new Error("El portal no devolvió sesión tras el registro");
+  sess.userToken = data.userToken;
+  sess.userId = data.userId || "";
+  sess.meta = accountMeta(data);
+  _cached = null;
+  saveStored(sess, email);
+  return { email, ...sess.meta };
+}
+
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
