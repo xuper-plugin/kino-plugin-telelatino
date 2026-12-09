@@ -3293,6 +3293,72 @@ async function login(sess, { fetchImpl, creds } = {}) {
   sess.meta = accountMeta(data);
   return sess;
 }
+async function anonSession({ fetchImpl } = {}) {
+  const sess = newSession();
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
+  const d = tok.data || {};
+  sess.sn = d.sn || "";
+  sess.userId = d.userId || "";
+  sess.userToken = d.userToken || d.snToken || "";
+  const act = (await call(sess, "v8/active", { loginType: "3" }, { fetchImpl })).data || {};
+  if (act.userToken) sess.userToken = act.userToken;
+  if (act.userId) sess.userId = act.userId;
+  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima");
+  return sess;
+}
+var REG_KEY = "tl:reg";
+function saveReg(sess, email) {
+  const st = store();
+  if (!st) return;
+  try {
+    st.set(REG_KEY, JSON.stringify({
+      scalar: bytesToHex3(sess.scalar),
+      sn: sess.sn,
+      userId: sess.userId,
+      userToken: sess.userToken,
+      email
+    }));
+  } catch (_) {
+  }
+}
+function loadReg() {
+  const st = store();
+  if (!st) return null;
+  try {
+    const o = JSON.parse(st.get(REG_KEY) || "null");
+    if (!o || !o.scalar || !o.userToken) return null;
+    const sess = sessionFromScalar(hexToBytes3(o.scalar));
+    sess.sn = o.sn || "";
+    sess.userId = o.userId || "";
+    sess.userToken = o.userToken;
+    return { sess, email: o.email || "" };
+  } catch (_) {
+    return null;
+  }
+}
+function clearReg() {
+  const st = store();
+  if (st && typeof st.remove === "function") {
+    try {
+      st.remove(REG_KEY);
+    } catch (_) {
+    }
+  }
+}
+async function sendEmailCode(email, { fetchImpl } = {}) {
+  const sess = await anonSession({ fetchImpl });
+  await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
+  saveReg(sess, email);
+}
+async function registerByEmail(code, password, { fetchImpl } = {}) {
+  const reg = loadReg();
+  if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
+  const { sess, email } = reg;
+  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  clearReg();
+  return signIn(email, password, { fetchImpl });
+}
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
@@ -4173,28 +4239,82 @@ function fmtPortalDay(s) {
 function welcome() {
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
     t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
-    t("Para ver las pel\xEDculas y series necesitas una cuenta de TeleLatino.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
+    t("Para ver las pel\xEDculas y series necesitas una cuenta.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
     {
       type: "Card",
       key: "signup",
       children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("1 \xB7 Crea tu cuenta", "1 \xB7 Create your account", { style: "h3" }),
+        t("\xBFNo tienes cuenta?", "Don't have an account?", { style: "h3" }),
         t(
-          "En la app oficial de TeleLatino, reg\xEDstrate con tu correo: te llega un c\xF3digo para verificarlo y despu\xE9s eliges tu contrase\xF1a.",
-          "In the official TeleLatino app, sign up with your email: you get a code to verify it, then you choose your password."
-        )
+          "Reg\xEDstrate aqu\xED mismo: ingresa tu correo, verifica con el c\xF3digo que recibes y elige tu contrase\xF1a.",
+          "Sign up right here: enter your email, verify with the code you receive, and choose a password."
+        ),
+        { type: "ElevatedButton", key: "goRegister", icon: "person_add", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" }
       ] }]
     },
     {
       type: "Card",
       key: "signin",
       children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("2 \xB7 Entra con esa cuenta", "2 \xB7 Sign in with that account", { style: "h3" }),
+        t("\xBFYa tienes cuenta?", "Already have an account?", { style: "h3" }),
         t("Kino guarda la sesi\xF3n y vuelve a entrar sola cuando vence.", "Kino keeps the session and signs in again on its own when it expires.", { color: "muted" }),
-        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Ya tengo cuenta", labelTextEn: "I have an account", onPressed: "toLogin" }
+        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Iniciar sesi\xF3n", labelTextEn: "Sign in", onPressed: "toLogin" }
       ] }]
     }
   ]);
+}
+function registerPage(state) {
+  const codeSent = !!state.registerEmail;
+  const children = [];
+  if (!codeSent) {
+    children.push(t("Crear cuenta", "Create account", { style: "h2" }));
+    children.push(t("Ingresa tu correo y te enviamos un c\xF3digo de verificaci\xF3n.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
+    if (state.codeError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "No se pudo enviar el c\xF3digo", titleEn: "Could not send the code", text: state.codeError });
+    }
+    children.push({
+      type: "Form",
+      key: "sendCode",
+      onSubmitted: "sendCode",
+      children: [
+        {
+          type: "TextField",
+          key: "email",
+          kind: "email",
+          labelText: "Correo electr\xF3nico",
+          labelTextEn: "Email",
+          required: true,
+          pattern: EMAIL_RE,
+          errorText: "Revisa el correo",
+          errorTextEn: "Check the email"
+        },
+        { type: "ElevatedButton", key: "submit", icon: "send", labelText: "Enviar c\xF3digo", labelTextEn: "Send code", submit: true }
+      ]
+    });
+  } else {
+    children.push(t("Verifica tu correo", "Verify your email", { style: "h2" }));
+    children.push(t(
+      `Enviamos un c\xF3digo a ${state.registerEmail}. Ingr\xE9salo y elige tu contrase\xF1a.`,
+      `We sent a code to ${state.registerEmail}. Enter it and choose your password.`,
+      { color: "muted" }
+    ));
+    if (state.registerError) {
+      children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
+    }
+    children.push({
+      type: "Form",
+      key: "register",
+      onSubmitted: "register",
+      children: [
+        { type: "TextField", key: "code", keyboardType: "number", labelText: "C\xF3digo de verificaci\xF3n", labelTextEn: "Verification code", required: true },
+        { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a nueva", labelTextEn: "New password", required: true },
+        { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contrase\xF1a", labelTextEn: "Confirm password", required: true },
+        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true }
+      ]
+    });
+    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar c\xF3digo", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
+  }
+  return page(bar("Registro", "Sign up", backBtn), children);
 }
 function loginPage(state) {
   const children = [
@@ -4267,6 +4387,7 @@ function accountPage(a) {
   ]);
 }
 async function screen({ state, route }) {
+  if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (!state.ready) {
     return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -4300,8 +4421,37 @@ async function screenEvent({ name, value }) {
       return load();
     case "toLogin":
       return { state: { loginError: null }, route: { push: "login" } };
+    case "toRegister":
+      return { state: { registerEmail: null, codeError: null, registerError: null }, route: { push: "register" } };
     case "back":
       return { route: { pop: true } };
+    case "sendCode": {
+      const email = String(value && value.email || "").trim();
+      try {
+        await sendEmailCode(email);
+        return { state: { registerEmail: email, codeError: null, registerError: null } };
+      } catch (e) {
+        return { state: { codeError: errorText(e) } };
+      }
+    }
+    case "register": {
+      const code = String(value && value.code || "").trim();
+      const password = String(value && value.password || "");
+      const confirm = String(value && value.confirm || "");
+      if (password !== confirm) return { state: { registerError: "Las contrase\xF1as no coinciden." } };
+      try {
+        const acc = await registerByEmail(code, password);
+        return {
+          config: { email: acc.email, password },
+          state: { ready: true, loadError: null, registerEmail: null, registerError: null, account: acc },
+          route: { pop: true },
+          toast: "Cuenta creada",
+          toastEn: "Account created"
+        };
+      } catch (e) {
+        return { state: { registerError: errorText(e) } };
+      }
+    }
     case "login": {
       const email = String(value && value.email || "").trim();
       const password = String(value && value.password || "");
