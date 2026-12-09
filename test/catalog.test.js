@@ -115,7 +115,8 @@ test("home tolera fila que falla", async () => {
   });
   const rows = await home({ fetchImpl: f });
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].title, "Action");
+  assert.equal(rows[0].title, "Acción"); // nombre mostrado en español
+  assert.equal(rows[0].titleEn, "Action");
 });
 
 test("search devuelve Items", async () => {
@@ -170,7 +171,8 @@ test("home arma rows no vacías", async () => {
   assert.equal(rows.length, 2);
   // Kino descarta filas sin id que cumpla ^[A-Za-z0-9._~-]{1,128}$
   assert.deepEqual(rows.map((r) => r.id), ["Action", "Science_Fiction"]);
-  assert.equal(rows[0].title, "Action");
+  assert.equal(rows[0].title, "Acción"); // español; titleEn conserva el inglés
+  assert.equal(rows[0].titleEn, "Action");
   assert.equal(rows[0].items.length, 1);
   assert.equal(rows[0].ref, "cat:Action"); // ref string para "Ver más"
   resetSession();

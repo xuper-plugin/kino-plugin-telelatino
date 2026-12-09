@@ -65,7 +65,9 @@ test("login correcto guarda config, carga el catálogo y main dibuja el Home", a
   // Configuración: membresía, cambiar de cuenta y cerrar sesión.
   assert.deepEqual((await screenEvent({ name: "toSettings", state: open.state })).route, { push: "settings" });
   const set = JSON.stringify(await screen({ state: open.state, route: { name: "settings" } }));
-  assert.match(set, /quedan 5 días \(hasta el 13\/12\/2030\)/);
+  assert.match(set, /días restantes/); // membresía con el número grande (remainingDays) y la fecha
+  assert.match(set, /hasta el 13\/12\/2030/);
+  assert.match(set, /"text":"5"/);
   assert.match(set, /Cerrar sesión/);
   assert.match(set, /switchAccount/);
 });
@@ -170,24 +172,26 @@ test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de
   assert.equal(has(tree.body, "positioned"), false);
 });
 
-test("evento genre cambia la fila que va primero", async () => {
-  const first = (tree) => JSON.parse(JSON.stringify(tree)).body.children[0].children.find((n) => n.type === "titleRail").title;
-  assert.equal(first(await screen({ state: homeState(), route: { name: "main" } })), "Acción");
-  const ans = await screenEvent({ name: "genre", value: "B", state: homeState() });
-  assert.deepEqual(ans, { state: { genre: "B" } });
-  assert.equal(first(await screen({ state: homeState(ans.state), route: { name: "main" } })), "Drama");
+test("openGenre abre la pantalla de la categoría (titleGrid)", async () => {
+  const ans = await screenEvent({ name: "openGenre", arg: "B", state: homeState() });
+  assert.deepEqual(ans, { route: { push: "category", params: { id: "B" } } });
+  const tree = JSON.parse(JSON.stringify(await screen({ state: homeState(), route: { name: "category", params: { id: "B" } } })));
+  assert.equal(tree.appBar.title, "Drama");
+  const grid = tree.body.children[0].children.find((n) => n.type === "titleGrid");
+  assert.equal(grid.ref, "g:B");
+  assert.equal(grid.items.length, 1);
 });
 
-test("mosaicos de género: un Card por fila con genre+arg y el elegido con otro fondo; rail elegido large", async () => {
+test("mosaicos de género: un Card por fila que navega (openGenre+arg) con miniatura circular", async () => {
   const tree = JSON.parse(JSON.stringify(await screen({ state: homeState(), route: { name: "main" } })));
   const kids = tree.body.children[0].children;
   const cards = kids.find((n) => n.type === "GridView").children;
   assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B"]);
-  assert.deepEqual(cards[1].onTap, { event: "genre", arg: "B" });
-  assert.equal(cards[0].background, "primaryContainer");
-  assert.equal(cards[1].background, "surfaceVariant");
+  assert.deepEqual(cards[1].onTap, { event: "openGenre", arg: "B" });
+  const img = cards[0].children[0].children.find((n) => n.type === "Image");
+  assert.equal(img.radius, "full"); // miniatura circular
+  assert.equal(img.aspect, "1:1");
   assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
-  assert.deepEqual(await screenEvent({ name: "genre", arg: "B", state: {} }), { state: { genre: "B" } });
 });
 
 const rich = (n, score, extra) => ({ ...item(n), score, backdrop: "http://p/b" + n + ".jpg", ...extra });
@@ -235,6 +239,20 @@ test("paywall: primera apertura sin marca muestra la bienvenida con donación", 
   assert.equal(has(tree, "QrImage"), false);
   // register/login no se tapan
   assert.ok(has(await screen({ state: open.state, route: { name: "login" } }), '"login"'));
+});
+
+test("registro: indicador de 3 pasos y botón Reenviar sin value (cae a state.registerEmail)", async () => {
+  const st = { welcomed: true, ready: true, registerEmail: "a@b.co", codeValidated: false };
+  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "register" } })));
+  const kids = tree.body.children[0].children;
+  const steps = kids.find((n) => n.key === "steps");
+  assert.equal(steps.children.length, 3); // una columna por paso, cada una con su barra
+  assert.ok(steps.children.every((c) => c.children.some((n) => n.type === "LinearProgressIndicator")));
+  assert.match(JSON.stringify(steps), /✓ Correo/); // paso 1 ya hecho en el paso del código
+  const resend = kids.find((n) => n.key === "resend");
+  assert.equal(resend.onPressed, "sendCode"); // sin payload value (Kino lo descartaría)
+  // login enlaza al registro
+  assert.ok(has(await screen({ state: { welcomed: true, ready: true }, route: { name: "login" } }), '"toRegister"'));
 });
 
 test("paywall: pwEnter guarda la marca y deja el flujo de siempre (login sin cuenta, Home con cuenta)", async () => {

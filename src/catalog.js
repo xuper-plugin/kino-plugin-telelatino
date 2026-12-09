@@ -135,6 +135,16 @@ export async function browse(ref, cursor, { fetchImpl } = {}) {
   return next ? { items, next } : { items };
 }
 
+// Nombres de género del portal (en inglés) a español, para mostrar; el id/ref sigue siendo el inglés que consulta el portal.
+const GENRE_ES = {
+  Action: "Acción", Drama: "Drama", Adventure: "Aventura", Crime: "Crimen", "Sci-Fi": "Ciencia ficción",
+  Cartoon: "Animados", Comedy: "Comedia", Horror: "Terror", Romance: "Romance", Thriller: "Suspenso",
+  Documentary: "Documental", Animation: "Animación", Family: "Familia", Fantasy: "Fantasía", War: "Guerra",
+  Western: "Western", Mystery: "Misterio", Music: "Música", History: "Historia", Biography: "Biografía",
+  Sport: "Deporte", Musical: "Musical", News: "Noticias", Reality: "Reality", Kids: "Infantil",
+};
+const genreEs = (en) => GENRE_ES[en] || en;
+
 export async function home({ fetchImpl } = {}) {
   const cats = (await categories({ fetchImpl })).slice(0, 6);
   const rows = await Promise.all(cats.map(async (cat, i) => {
@@ -143,7 +153,7 @@ export async function home({ fetchImpl } = {}) {
       const { items } = await browse(ref, null, { fetchImpl });
       // Kino descarta la fila si su id no cumple ^[A-Za-z0-9._~-]{1,128}$
       const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + i;
-      return items.length ? { id, title: cat.title, ref, items: items.slice(0, 20) } : null;
+      return items.length ? { id, title: genreEs(cat.title), titleEn: cat.title, ref, items: items.slice(0, 20) } : null;
     } catch (_) {
       return null; // una fila que falla no tumba el home
     }

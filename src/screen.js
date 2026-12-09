@@ -37,37 +37,49 @@ function fmtPortalDay(s) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
+// Logo en una tarjeta de portada (Kino no dibuja el mosaico rotado del diseño; el logo real queda mejor).
+const logoHero = {
+  type: "Card", key: "hero", radius: "large", background: "surface", children: [
+    { type: "Column", padding: 24, gap: 12, crossAxisAlignment: "center", children: [
+      { type: "Image", key: "heroLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
+      t("TeleLatino", "TeleLatino", { style: "h2", bold: true }),
+    ] },
+  ],
+};
+
 function welcome(expired) {
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
     ...(expired ? [{ type: "MaterialBanner", role: "warning", title: "Tu prueba terminó", titleEn: "Your trial ended",
       text: "Los 7 días de esta cuenta se acabaron. Crea una cuenta nueva o entra con otra.",
       textEn: "This account's 7 days are over. Create a new account or sign in with another." }] : []),
-    t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
-    t("Para ver las películas y series necesitas una cuenta.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
-    {
-      type: "Card", key: "signup", children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("¿No tienes cuenta?", "Don't have an account?", { style: "h3" }),
-        t("Regístrate aquí mismo: ingresa tu correo, verifica con el código que recibes y elige tu contraseña.",
-          "Sign up right here: enter your email, verify with the code you receive, and choose a password."),
-        { type: "ElevatedButton", key: "goRegister", icon: "person", labelText: "Registrarme", labelTextEn: "Sign up", onPressed: "toRegister" },
-      ] }],
-    },
-    {
-      type: "Card", key: "signin", children: [{ type: "Column", padding: 16, gap: 8, children: [
-        t("¿Ya tienes cuenta?", "Already have an account?", { style: "h3" }),
-        t("Kino guarda la sesión y vuelve a entrar sola cuando vence.", "Kino keeps the session and signs in again on its own when it expires.", { color: "muted" }),
-        { type: "ElevatedButton", key: "goLogin", icon: "person", labelText: "Iniciar sesión", labelTextEn: "Sign in", onPressed: "toLogin" },
-      ] }],
-    },
+    logoHero,
+    t("Películas y series, directo en Kino", "Movies and series, right inside Kino", { style: "h2", bold: true }),
+    t("Para verlas necesitas una cuenta de TeleLatino. Créala aquí mismo en un minuto.",
+      "You need a TeleLatino account to watch. Create one right here in a minute.", { color: "muted" }),
+    { type: "Button", key: "goRegister", variant: "primary", icon: "person", labelText: "Crear cuenta · 7 días de prueba", labelTextEn: "Create account · 7-day trial", onPressed: "toRegister" },
+    { type: "Button", key: "goLogin", variant: "secondary", icon: "lock", labelText: "Ya tengo cuenta", labelTextEn: "I already have an account", onPressed: "toLogin" },
+    t("Kino guarda tu sesión y vuelve a entrar sola cuando vence.", "Kino keeps your session and signs in again on its own when it expires.", { style: "caption", color: "muted", textAlign: "center" }),
   ]);
 }
 
+// Indicador de 3 pasos del registro: una barra por paso + su nombre; el hecho con ✓, el actual en acento.
+function stepBar(step) {
+  const names = [["Correo", "Email"], ["Código", "Code"], ["Contraseña", "Password"]];
+  const mark = (i, s) => (i < step ? "✓ " : i + 1 + ". ") + s;
+  const col = ([es, en], i) => ({ type: "Column", flex: 1, gap: 8, children: [
+    { type: "LinearProgressIndicator", key: "stepbar-" + i, value: i <= step ? 1 : 0 },
+    t(mark(i, es), mark(i, en), { style: "caption", bold: i === step, color: i <= step ? "primary" : "muted" }),
+  ] });
+  return [{ type: "Row", key: "steps", gap: 8, crossAxisAlignment: "start", children: names.map(col) }];
+}
+
 function registerPage(state) {
-  const children = [];
+  const step = !state.registerEmail ? 0 : !state.codeValidated ? 1 : 2;
+  const children = [...stepBar(step)];
 
   if (!state.registerEmail) {
     // Paso 1: correo → enviar código
-    children.push(t("Crear cuenta", "Create account", { style: "h2" }));
+    children.push(t("¿Cuál es tu correo?", "What's your email?", { style: "h2", bold: true }));
     children.push(t("Ingresa tu correo y te enviamos un código de verificación.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
     if (state.codeError) {
       children.push({ type: "MaterialBanner", role: "error", title: "No se pudo enviar el código", titleEn: "Could not send the code", text: state.codeError });
@@ -81,7 +93,7 @@ function registerPage(state) {
     });
   } else if (!state.codeValidated) {
     // Paso 2: código → validar
-    children.push(t("Verifica tu correo", "Verify your email", { style: "h2" }));
+    children.push(t("Revisa tu correo", "Check your email", { style: "h2", bold: true }));
     children.push(t(`Enviamos un código a ${state.registerEmail}. Ingrésalo para continuar.`,
       `We sent a code to ${state.registerEmail}. Enter it to continue.`, { color: "muted" }));
     if (state.codeError) {
@@ -93,11 +105,11 @@ function registerPage(state) {
         { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Validar código", labelTextEn: "Validate code", submit: true },
       ],
     });
-    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar código", labelTextEn: "Resend code", onPressed: { event: "sendCode", value: { email: state.registerEmail } } });
+    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar código", labelTextEn: "Resend code", onPressed: "sendCode" });
   } else {
     // Paso 3: contraseña → crear cuenta
-    children.push(t("Elige tu contraseña", "Choose your password", { style: "h2" }));
-    children.push(t("Código verificado. Define la contraseña de tu cuenta.", "Code verified. Set your account password.", { color: "muted" }));
+    children.push(t("Elige tu contraseña", "Choose your password", { style: "h2", bold: true }));
+    children.push(t("Correo verificado. Con esta contraseña entras también en la app de TeleLatino.", "Email verified. This password also signs you in to the TeleLatino app.", { color: "muted" }));
     if (state.registerError) {
       children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
     }
@@ -115,7 +127,7 @@ function registerPage(state) {
 
 function loginPage(state) {
   const children = [
-    t("Inicia sesión", "Sign in", { style: "h2" }),
+    t("Bienvenido de vuelta", "Welcome back", { style: "h2", bold: true }),
     t("El mismo correo y contraseña de la app de TeleLatino.", "The same email and password as the TeleLatino app.", { color: "muted" }),
   ];
   if (state.loginError) {
@@ -129,6 +141,7 @@ function loginPage(state) {
       { type: "ElevatedButton", key: "submit", icon: "lock", labelText: "Entrar", labelTextEn: "Sign in", submit: true },
     ],
   });
+  children.push({ type: "TextButton", key: "toRegister", labelText: "¿No tienes cuenta? Créala gratis", labelTextEn: "No account? Create one free", onPressed: "toRegister" });
   return page(bar("Iniciar sesión", "Sign in", backBtn), children);
 }
 
@@ -148,17 +161,19 @@ function membership(a) {
 const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 
 const goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
-const titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref, size });
+const titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
 const heading = (es, en) => t(es, en, { style: "h4", bold: true });
 
-// Mosaicos de género: el elegido en primaryContainer, el resto en surfaceVariant
-function genreTiles(rows, sel) {
+// Mosaicos de género: tocar uno abre su pantalla de títulos. La miniatura es un círculo (del primer póster de la fila).
+function genreTiles(rows) {
   const tile = (r) => {
     const p = r.items.find((i) => i.poster);
-    return { type: "Card", key: "genre-" + r.id, radius: "large", background: r === sel ? "primaryContainer" : "surfaceVariant",
-      onTap: { event: "genre", arg: r.id }, children: [{ type: "Row", crossAxisAlignment: "center", padding: 8, gap: 8, h: 80, children: [
-        t(r.title, r.title, { style: "h4", bold: true, flex: 1, maxLines: 2 }),
-        ...(p ? [{ type: "Image", url: p.poster, aspect: "2:3", h: 64, radius: "small", fit: "cover", alt: p.title, altEn: p.title }] : []),
+    const thumb = { type: "Image", url: p && p.poster, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover",
+      alt: r.title, altEn: r.titleEn || r.title, fallback: { type: "Icon", name: "movie", color: "muted" } };
+    return { type: "Card", key: "genre-" + r.id, radius: "large", background: "surfaceVariant",
+      onTap: { event: "openGenre", arg: r.id }, children: [{ type: "Row", crossAxisAlignment: "center", padding: 12, gap: 8, h: 80, children: [
+        t(r.title, r.titleEn || r.title, { style: "h4", bold: true, flex: 1, maxLines: 2 }),
+        ...(p ? [thumb] : []),
       ] }] };
   };
   return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
@@ -238,11 +253,10 @@ function homePage(state, caps = [], insets = {}) {
   } else if (!rows.length) {
     children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
   } else {
-    const sel = rows.find((r) => r.id === state.genre) || rows[0];
-    children.push(...genreTiles(rows, sel));
-    children.push(titleRail(sel, "large"));
+    children.push(...genreTiles(rows));
+    children.push(titleRail(rows[0], "large"));
     children.push(...top10Rows(state.top10), ...picksRow(state.picks));
-    for (const r of rows.filter((x) => x !== sel)) children.push(titleRail(r, "medium"));
+    for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
   }
   // inmersivo: la barra de gestos queda encima del final del contenido
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
@@ -281,7 +295,7 @@ export function slimHome(rows) {
   return {
     featured, top10, picks,
     home: rows.map((r) => ({
-      id: r.id, title: r.title, ref: r.ref,
+      id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year })),
     })),
   };
@@ -301,16 +315,40 @@ function settingsPage(a) {
        `Signed in on ${fmtDate(a.loginAt)}. Valid until ${fmtDate(a.tokenExp)}, renewed on its own.`]
     : [`Sesión iniciada el ${fmtDate(a.loginAt)}. Se renueva sola si el portal la cierra.`,
        `Signed in on ${fmtDate(a.loginAt)}. Renewed on its own if the portal closes it.`];
+  const until = fmtPortalDay(a.memberUntil);
+  // Tarjeta de cuenta: el logo como avatar + el correo
+  const accountCard = { type: "Card", key: "account", radius: "large", background: "surface", children: [
+    { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
+      { type: "Image", key: "avatar", url: LOGO, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover", alt: "", altEn: "" },
+      { type: "Column", gap: 4, flex: 1, children: [
+        t(a.email, a.email, { bold: true, maxLines: 1 }),
+        t("Cuenta de TeleLatino", "TeleLatino account", { style: "caption", color: "muted" }),
+      ] },
+    ] },
+  ] };
+  // Tarjeta de membresía: días restantes en grande + barra de avance (vencida → aviso)
+  const membershipCard = a.remainingDays != null && a.remainingDays > 0
+    ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
+        { type: "Column", padding: 16, gap: 12, children: [
+          { type: "Row", mainAxisAlignment: "spaceBetween", children: [
+            t("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
+            ...(until ? [t("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []),
+          ] },
+          { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
+            t(String(a.remainingDays), String(a.remainingDays), { style: "hero", bold: true }),
+            t("días restantes", "days left", { color: "muted" }),
+          ] },
+          { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, a.remainingDays / 7)) },
+          t(session[0], session[1], { style: "caption", color: "muted" }),
+        ] },
+      ] }
+    : membership(a);
   return page(bar("Configuración", "Settings", backBtn), [
-    {
-      type: "Card", key: "account", children: [{ type: "Column", padding: 16, gap: 8, children: [
-        { type: "ListTile", key: "who", leading: { type: "Icon", name: "person" }, title: a.email, subtitle: "Cuenta de TeleLatino", subtitleEn: "TeleLatino account" },
-        membership(a),
-        t(session[0], session[1], { color: "muted" }),
-      ] }],
-    },
+    accountCard,
+    membershipCard,
     { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "switchAccount" },
     { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesión", labelTextEn: "Sign out", onPressed: "logout" },
+    t("TeleLatino · plugin de Kino", "TeleLatino · Kino plugin", { style: "caption", color: "muted", textAlign: "center" }),
   ]);
 }
 
@@ -318,6 +356,11 @@ export async function screen({ state, route, caps, insets, device }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
+  if (route && route.name === "category" && Array.isArray(state.home)) {
+    const row = state.home.find((r) => r.id === (route.params && route.params.id));
+    if (row) return page(bar(row.title, row.titleEn || row.title, backBtn),
+      [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, ref: row.ref, columns: 3 }]);
+  }
   if (!state.ready) {
     return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   }
@@ -357,7 +400,7 @@ const signedOut = (toast, toastEn) => {
   return { config: { email: null, password: null }, state: { account: null, home: null, homeError: null }, route: { pop: true }, toast, toastEn };
 };
 
-export async function screenEvent({ name, value, arg }) {
+export async function screenEvent({ name, value, arg, state = {} }) {
   switch (name) {
     case "open":
     case "retry":
@@ -376,7 +419,8 @@ export async function screenEvent({ name, value, arg }) {
     case "back":
       return { route: { pop: true } };
     case "sendCode": {
-      const email = String((value && value.email) || "").trim();
+      // el formulario trae value.email; el botón "Reenviar" no puede llevar value, cae a state.registerEmail
+      const email = String((value && value.email) || state.registerEmail || "").trim();
       try {
         await sendEmailCode(email);
         return { state: { registerEmail: email, codeValidated: false, codeError: null, registerError: null } };
@@ -435,8 +479,8 @@ export async function screenEvent({ name, value, arg }) {
       return signedOut("Sesión cerrada", "Signed out");
     case "switchAccount":
       return signedOut("Entra con otra cuenta", "Sign in with another account");
-    case "genre":
-      return { state: { genre: arg ?? value } };
+    case "openGenre":
+      return { route: { push: "category", params: { id: arg ?? value } } };
     case "toSettings":
       return { route: { push: "settings" } };
     default:
