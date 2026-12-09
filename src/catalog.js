@@ -1,6 +1,7 @@
 // Catálogo de TeleLatino: búsqueda, categorías, browse y home.
 import { call } from "./portal.js";
 import { withAuth } from "./auth.js";
+import { itemRef, catRef, decodeRef } from "./refs.js";
 
 const PAGE_SIZE = 25;
 
@@ -14,8 +15,8 @@ export function mapResource(r) {
     String(x.type) === "0";
   const kind = isSeries ? "series" : "movie";
   return {
-    id,
-    ref: { type: kind, contentId: id },
+    id: id == null ? id : String(id),
+    ref: itemRef(id, kind === "series" ? "0" : "1"),
     title: x.name || x.title || "",
     kind,
     poster: x.imgUrl || x.posterUrl || x.cover || x.verticalImg || "",
@@ -58,11 +59,13 @@ export async function categories({ fetchImpl } = {}) {
 }
 
 export async function browse(ref, cursor, { fetchImpl } = {}) {
-  const genre = typeof ref === "string" ? ref : ref?.id || ref?.genre;
-  const page = cursor?.page || 1;
-  // best-effort: buscar por nombre del género; reemplazar por el endpoint de filtro real cuando se verifique
+  const d = decodeRef(ref);
+  // best-effort: la fila es una categoría; buscamos por el nombre del género.
+  const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
+  const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
   const items = await searchPage(genre, page, fetchImpl);
-  return { items, nextCursor: items.length === PAGE_SIZE ? { page: page + 1 } : null };
+  const next = items.length === PAGE_SIZE ? String(page + 1) : undefined;
+  return next ? { items, next } : { items };
 }
 
 export async function home({ fetchImpl } = {}) {
@@ -70,9 +73,9 @@ export async function home({ fetchImpl } = {}) {
   const rows = [];
   for (const cat of cats) {
     try {
-      const ref = { type: "category", id: cat.id, genre: cat.title };
+      const ref = catRef(cat.id);
       const { items } = await browse(ref, null, { fetchImpl });
-      if (items.length) rows.push({ title: cat.title, ref, genre: cat.title, items: items.slice(0, 20) });
+      if (items.length) rows.push({ title: cat.title, ref, items: items.slice(0, 20) });
     } catch (_) {
       continue; // una fila que falla no tumba el home
     }

@@ -29,13 +29,13 @@ test("mapResource película", () => {
   assert.equal(it.title, "Peli");
   assert.equal(it.kind, "movie");
   assert.equal(it.poster, "http://p/1.jpg");
-  assert.deepEqual(it.ref, { type: "movie", contentId: "C1" });
+  assert.equal(it.ref, "v:C1:1"); // ref string opaco (type 1 = película)
 });
 
 test("mapResource serie", () => {
   const it = mapResource({ contentId: "S1", name: "Serie", seriesFlag: 1 });
   assert.equal(it.kind, "series");
-  assert.equal(it.ref.type, "series");
+  assert.equal(it.ref, "v:S1:0"); // type 0 = serie
 });
 
 test("mapResource seriesFlag string", () => {
@@ -95,19 +95,19 @@ test("categories", async () => {
   ]);
 });
 
-test("browse: nextCursor según tamaño de página", async () => {
+test("browse: next (string) según tamaño de página", async () => {
   const mk = (n) =>
     Array.from({ length: n }, (_, i) => ({ contentId: "C" + i, name: "N" + i, seriesFlag: 0 }));
   const full = fakeFetch({ searchResourceOrPerson: searchAns(mk(25)) });
-  const r1 = await browse({ type: "category", id: "Action" }, null, { fetchImpl: full });
+  const r1 = await browse("cat:Action", null, { fetchImpl: full });
   assert.equal(r1.items.length, 25);
-  assert.deepEqual(r1.nextCursor, { page: 2 });
+  assert.equal(r1.next, "2");
 
   resetSession();
   const part = fakeFetch({ searchResourceOrPerson: searchAns(mk(3)) });
-  const r2 = await browse("Action", { page: 2 }, { fetchImpl: part });
+  const r2 = await browse("cat:Action", "2", { fetchImpl: part });
   assert.equal(r2.items.length, 3);
-  assert.equal(r2.nextCursor, null);
+  assert.equal(r2.next, undefined);
 });
 
 test("home arma rows no vacías", async () => {
@@ -119,9 +119,7 @@ test("home arma rows no vacías", async () => {
   assert.equal(rows.length, 2);
   assert.equal(rows[0].title, "Action");
   assert.equal(rows[0].items.length, 1);
-  assert.equal(rows[0].ref.id, "Action");
-  assert.equal(rows[0].ref.genre, "Action");
-  assert.equal(rows[0].genre, "Action");
+  assert.equal(rows[0].ref, "cat:Action"); // ref string para "Ver más"
   resetSession();
   const r = await browse(rows[0].ref, null, { fetchImpl: f });
   assert.equal(r.items.length, 1);

@@ -2,6 +2,7 @@
 import { APK, APK_VER } from "./constants.js";
 import { call, PortalError } from "./portal.js";
 import { withAuth } from "./auth.js";
+import { decodeRef, episodeRef } from "./refs.js";
 
 const GETSLBINFO_BEAN = {
   hasPay: "0",
@@ -144,19 +145,21 @@ function pickVariant(variants) {
 }
 
 export async function resolve(ref, { fetchImpl } = {}) {
+  const d = decodeRef(ref);
   return withAuth(
     async (sess) => {
       const bean = {
         authType: "",
         columnId: 0,
-        contentId: ref.contentId,
+        contentId: d.kind === "episode" ? d.seriesContentId : d.contentId,
         seriesContentId: "",
         startTime: 0,
         type: "1",
       };
-      if (ref.type === "episode") {
-        bean.seriesContentId = ref.seriesContentId;
-        bean.episodeNumberList = [ref.episodeNumber];
+      if (d.kind === "episode") {
+        bean.seriesContentId = d.seriesContentId;
+        const n = Number(d.episodeNumber);
+        bean.episodeNumberList = [Number.isFinite(n) ? n : d.episodeNumber];
       }
       const data = (await call(sess, "v10/startPlayVOD", bean, { fetchImpl })).data || {};
       const ps = parsePlaySources(data);
@@ -185,7 +188,7 @@ function mapEpisodes(data, seriesId) {
     const n = e.episodeNumber != null ? e.episodeNumber : e.episode != null ? e.episode : e.number != null ? e.number : i + 1;
     items.push({
       id: e.contentId != null ? String(e.contentId) : String(seriesId) + ":" + n,
-      ref: { type: "episode", contentId: seriesId, seriesContentId: seriesId, episodeNumber: n },
+      ref: episodeRef(seriesId, n),
       title: e.name || e.title || "Ep " + n,
     });
   });
@@ -193,18 +196,20 @@ function mapEpisodes(data, seriesId) {
 }
 
 export async function episodes(ref, { fetchImpl } = {}) {
+  const d = decodeRef(ref);
+  const seriesId = d.kind === "episode" ? d.seriesContentId : d.contentId;
   return withAuth(
     async (sess) => {
-      const first = ref.type === "series" ? "0" : "1";
+      const first = d.type === "0" ? "0" : "1";
       const second = first === "0" ? "1" : "0";
       for (const type of [first, second]) {
         const ans = await call(
           sess,
           "v4/getItemData",
-          { contentId: ref.contentId, language: "en", sortType: "", type },
+          { contentId: seriesId, language: "en", sortType: "", type },
           { fetchImpl },
         );
-        const items = mapEpisodes(ans.data, ref.contentId);
+        const items = mapEpisodes(ans.data, seriesId);
         if (items.length) return { episodes: items };
       }
       return { episodes: [] };

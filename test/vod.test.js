@@ -74,13 +74,13 @@ function makeFetch(startPlay) {
 
 test("resolve sin variants lanza error claro", async () => {
   resetSession();
-  await assert.rejects(resolve({ type: "movie", contentId: "C1" }, { fetchImpl: makeFetch(fixture([])) }), /VOD sin fuentes/);
+  await assert.rejects(resolve("v:C1:1", { fetchImpl: makeFetch(fixture([])) }), /VOD sin fuentes/);
   resetSession();
 });
 
 test("resolve camino feliz", async () => {
   resetSession();
-  const r = await resolve({ type: "movie", contentId: "C1" }, { fetchImpl: makeFetch(fixture(MOVIE)) });
+  const r = await resolve("v:C1:1", { fetchImpl: makeFetch(fixture(MOVIE)) });
   assert.equal(r.mime, "video/mp4");
   assert.match(r.url, /^http:\/\/goovdme\.x\/vod\/MC1_media\.ts\?/);
   assert.equal(r.subtitles[0].lang, "es");
@@ -110,7 +110,7 @@ test("resolve devuelve expiresInSeconds cuando hay expired", async () => {
       };
     return { status: 200, headers: {}, text: async () => JSON.stringify(o) };
   };
-  const r = await resolve({ type: "movie", contentId: "C1" }, { fetchImpl: f });
+  const r = await resolve("v:C1:1", { fetchImpl: f });
   assert.ok(r.expiresInSeconds >= 30 && r.expiresInSeconds <= 86400);
   assert.ok(Math.abs(r.expiresInSeconds - 3600) <= 5);
   resetSession();

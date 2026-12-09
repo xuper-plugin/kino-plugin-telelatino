@@ -68,7 +68,7 @@ test("exports_wired", async () => {
   assert.ok(Array.isArray(items));
   assert.equal(items.length, 1);
 
-  const r = await plugin.resolve({ type: "movie", contentId: "C1" });
+  const r = await plugin.resolve("v:C1:1");
   assert.equal(r.mime, "video/mp4");
   assert.match(r.url, /^http:\/\/goovdme\.x\/vod\/MC1_media\.ts\?/);
   resetSession();
@@ -77,6 +77,6 @@ test("exports_wired", async () => {
 test("error_mapping", async () => {
   resetSession();
   routes = { "v10/startPlayVOD": { returnCode: "aaa10001", errorMessage: "登录" } };
-  await assert.rejects(plugin.resolve({ type: "movie", contentId: "C1" }), (e) => e.code === "auth_required");
+  await assert.rejects(plugin.resolve("v:C1:1"), (e) => e.code === "auth_required");
   resetSession();
 });
