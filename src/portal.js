@@ -8,7 +8,22 @@ import {
   APK_VER,
   SPKG_VER,
   PORTAL_HOST,
+  PORTAL_HOST_SPARE,
 } from "./constants.js";
+
+// Failover de host como en Xuper (hostOrder): el que respondió último va primero. Comparten sesión.
+let _preferred = null;
+function hostOrder() {
+  const all = [PORTAL_HOST, PORTAL_HOST_SPARE];
+  return _preferred ? [_preferred, ...all.filter((h) => h !== _preferred)] : all;
+}
+export function _resetHosts() {
+  _preferred = null;
+}
+// Falla de transporte (red, HTML, 5xx, no descifrable): vale la pena otro host. Un returnCode del portal no.
+function isTransport(e) {
+  return !(e instanceof PortalError) || /^(http|decode)/.test(String(e.returnCode));
+}
 
 export class PortalError extends Error {
   constructor(returnCode, message, path) {
@@ -73,17 +88,29 @@ export function decodeResponse(rawText, keyD, status = 0) {
 export async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {}) {
   const f = fetchImpl || globalThis.kino?.fetch;
   if (typeof f !== "function") throw new PortalError("transport", "fetch no disponible", endpoint);
-  const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed, host });
-  const res = await f(url, { method: "POST", headers, body, cookies: false });
-  const status = Number(res?.status) || 0;
-  let text;
-  if (typeof res?.text === "function") text = await res.text();
-  else if (typeof res?.body === "string") text = res.body;
-  else if (res?.body instanceof Uint8Array) text = utf8Decode(res.body);
-  else text = "";
-  const ans = decodeResponse(text, sess.keyD, status);
-  if (String(ans.returnCode) !== "0") {
-    throw new PortalError(ans.returnCode, ans.errorMessage, endpoint);
+  let lastErr;
+  for (const h of host ? [host] : hostOrder()) {
+    let ans;
+    try {
+      const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed, host: h });
+      const res = await f(url, { method: "POST", headers, body, cookies: false });
+      const status = Number(res?.status) || 0;
+      let text;
+      if (typeof res?.text === "function") text = await res.text();
+      else if (typeof res?.body === "string") text = res.body;
+      else if (res?.body instanceof Uint8Array) text = utf8Decode(res.body);
+      else text = "";
+      ans = decodeResponse(text, sess.keyD, status);
+    } catch (e) {
+      if (!isTransport(e)) throw e;
+      lastErr = e;
+      continue;
+    }
+    if (!host) _preferred = h;
+    if (String(ans.returnCode) !== "0") {
+      throw new PortalError(ans.returnCode, ans.errorMessage, endpoint);
+    }
+    return ans;
   }
-  return ans;
+  throw lastErr;
 }

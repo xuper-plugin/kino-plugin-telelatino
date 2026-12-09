@@ -7,6 +7,26 @@ const E = "(?![\\p{L}\\p{N}_])";
 /** La etiqueta de temporada del portal ("T2", "Temp. 2", "Temporada 2", "S2"), con el número capturado. */
 export const SEASON_SOURCE = `(?:${B}T\\s?([0-9]{1,2})${E}|${B}Temp\\.?\\s?([0-9]{1,2})${E}|${B}Temporada\\s?([0-9]{1,2})${E}|${B}S([0-9]{1,2})${E})`;
 
+// Etiquetas de doblaje / calidad que el portal agrega ("español", "audio latino", "subtitulado", "HD", "1080p").
+const LANGUAGE = new RegExp(
+  `${B}(?:audio\\s+)?(?:espa[ñn]ol(?:\\s+latino)?|castellano|latino|latam|subtitulad[oa]|doblad[oa]|dual|sub(?:\\s+esp)?|hd|4k|\\d{3,4}p)${E}`,
+  "giu",
+);
+const SEASON = new RegExp(SEASON_SOURCE, "giu");
+const BRACKETS = /[([{][^)\]}]*[)\]}]/g;
+
+/** El nombre con el que TMDB conoce la serie: `"Dragón Ball Kai español T2"` -> `"Dragón Ball Kai"`; "" si no queda nada. */
+export function cleanSeriesTitle(title) {
+  if (typeof title !== "string") return "";
+  const t = title
+    .replace(BRACKETS, " ")
+    .replace(SEASON, " ")
+    .replace(LANGUAGE, " ")
+    .replace(/[\s_.:;,|/\\-]+/g, " ")
+    .trim();
+  return t.length >= 2 ? t : "";
+}
+
 const ENDS_IN_DIGIT = /[0-9]\s*$/;
 let tails = null;
 function tailRegexes() {

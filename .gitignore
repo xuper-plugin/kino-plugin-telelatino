@@ -5,3 +5,4 @@ contract.json
 .kino-secrets.json
 .kino-storage.json
 .kino-cookies.json
+.kino-shared.json

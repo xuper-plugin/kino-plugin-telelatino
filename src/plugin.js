@@ -36,6 +36,10 @@ export async function search(query) {
 export async function browse(ref, cursor) {
   return guard(() => catalog.browse(ref, cursor));
 }
+// Nunca lanza (null): la página de la película sigue con la búsqueda por título de Kino.
+export async function details(ref) {
+  return catalog.details(ref);
+}
 export async function episodes(ref) {
   return guard(() => vod.episodes(ref));
 }

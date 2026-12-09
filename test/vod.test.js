@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlaySources, pickCdn, buildCdnUrl, resolve, episodes } from "../src/vod.js";
+import { parsePlaySources, vodCdns, buildCdnUrl, resolve, episodes } from "../src/vod.js";
 import { resetSession } from "../src/auth.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 
@@ -36,18 +36,24 @@ test("parsePlaySources movieList vacío -> variants []", () => {
   assert.deepEqual(parsePlaySources(fixture([])).variants, []);
 });
 
-test("pickCdn prefiere google", () => {
-  const slb = {
-    cdn_list: [
-      { cdn_id: "vod_aws_slb", url_list: [{ url: "x" }] },
-      {
-        cdn_id: "vod_google_media_02",
-        tag: "",
-        url_list: [{ url: "main_addr=http://goovdme.x/&token=T&user_id=U" }],
-      },
-    ],
-  };
-  assert.equal(pickCdn(slb).cdn_id, "vod_google_media_02");
+// forma real de v15/getSlbInfo de TeleLatino (tokens recortados)
+const SLB = {
+  cdn_list: [
+    { cdn_id: "vod_Lt_mob_X", tag: "vod", main_addr: "pqgd.x.com", spared_addr: "cnbf.x.com",
+      url_list: [{ tag: "free", url: "sign_type=cs&main_addr=pqgd.x.com&spared_addr=cnbf.x.com&token=C" }] },
+    { cdn_id: "vod_aws_slb_ltmob01", tag: "vod", main_addr: "http://aws.x", spared_addr: "http://aws.x",
+      url_list: [{ tag: "short", url: "sign_type=aws&token=S" }, { tag: "free", url: "sign_type=aws&main_addr=http://aws.x&spared_addr=http://aws.x&token=A&user_id=U" }] },
+    { cdn_id: "vod_google_media_02", tag: "vod", main_addr: "http://goog.x", spared_addr: "http://goog2.x",
+      url_list: [{ tag: "free", url: "sign_type=goog&main_addr=http://goog.x&spared_addr=http://goog2.x&token=G&user_id=U" }] },
+    { cdn_id: "live_cf", tag: "live", main_addr: "http://live.x", url_list: [{ tag: "free", url: "sign_type=cfl&token=L" }] },
+  ],
+};
+
+test("vodCdns: solo vod con token en URL (sin 'cs' ni vivo), google primero, principal + respaldo sin repetir", () => {
+  const c = vodCdns(SLB);
+  assert.deepEqual(c.map((x) => x.host), ["goog.x", "goog2.x", "aws.x"]);
+  assert.equal(c[0].auth.token, "G"); // la entrada 'free'
+  assert.equal(c[2].auth.token, "A");
 });
 
 test("buildCdnUrl arma la URL del CDN", () => {
@@ -70,7 +76,8 @@ function makeFetch(startPlay) {
           cdn_list: [
             {
               cdn_id: "vod_google_media_02",
-              url_list: [{ url: "main_addr=http://goovdme.x/&token=T&user_id=U" }],
+              tag: "vod",
+              url_list: [{ tag: "free", url: "sign_type=goog&main_addr=http://goovdme.x/&token=T&user_id=U" }],
             },
           ],
         },
@@ -90,9 +97,32 @@ test("resolve camino feliz", async () => {
   resetSession();
   const r = await resolve("v:C1:1", { fetchImpl: makeFetch(fixture(MOVIE)) });
   assert.equal(r.mime, "video/mp4");
-  assert.match(r.url, /^http:\/\/goovdme\.x\/vod\/MC1_media\.ts\?/);
+  assert.match(r.url, /^http:\/\/goovdme\.x\/vod\/MC1_media\.mp4\?/);
   assert.equal(r.subtitles[0].lang, "es");
   assert.equal(r.expiresInSeconds, undefined); // sin expired en la URL
+  resetSession();
+});
+
+test("resolve arma url + alternatives: mejor pista en cada CDN/servidor, luego las demás pistas", async () => {
+  resetSession();
+  const tracks = [
+    { contentId: "M480", quality: "480p", encodeFormat: "h264", videoFormat: "mp4" },
+    { contentId: "M1080", quality: "1080p", encodeFormat: "h264", videoFormat: "mp4" },
+    { contentId: "M720", quality: "720p", encodeFormat: "h265", videoFormat: "mp4" },
+  ];
+  const play = { episodeList: [{ totalMovieList: [{ movieList: tracks }] }] };
+  const f = async (url) => {
+    const u = String(url);
+    const o = u.endsWith("/v8/login") ? { returnCode: "0", data: { userToken: "t", userId: "u" } }
+      : u.endsWith("/v10/startPlayVOD") ? { returnCode: "0", data: play }
+      : { returnCode: "0", data: SLB };
+    return { status: 200, headers: {}, text: async () => JSON.stringify(o) };
+  };
+  const r = await resolve("v:C1:1", { fetchImpl: f });
+  const all = [r, ...r.alternatives].map((x) => new URL(x.url).host + "/" + x.url.split("/vod/")[1].split("_")[0]);
+  assert.deepEqual(all.slice(0, 4), ["goog.x/M1080", "goog2.x/M1080", "aws.x/M1080", "goog.x/M720"]);
+  assert.ok(r.alternatives.length <= 8);
+  assert.ok([r, ...r.alternatives].every((x) => x.mime === "video/mp4" && x.url.includes("token=")));
   resetSession();
 });
 
@@ -111,7 +141,8 @@ test("resolve devuelve expiresInSeconds cuando hay expired", async () => {
           cdn_list: [
             {
               cdn_id: "vod_google_media_02",
-              url_list: [{ url: "main_addr=http://goovdme.x/&token=T&user_id=U&expired=" + exp }],
+              tag: "vod",
+              url_list: [{ tag: "free", url: "sign_type=goog&main_addr=http://goovdme.x/&token=T&user_id=U&expired=" + exp }],
             },
           ],
         },
@@ -120,7 +151,7 @@ test("resolve devuelve expiresInSeconds cuando hay expired", async () => {
   };
   const r = await resolve("v:C1:1", { fetchImpl: f });
   assert.ok(r.expiresInSeconds >= 30 && r.expiresInSeconds <= 86400);
-  assert.ok(Math.abs(r.expiresInSeconds - 3600) <= 5);
+  assert.ok(Math.abs(r.expiresInSeconds - 3300) <= 5); // 5 min de margen (Xuper): Kino re-resuelve antes de que venza el token
   resetSession();
 });
 

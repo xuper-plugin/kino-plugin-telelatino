@@ -7,10 +7,55 @@ import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 const PAGE_SIZE = 25;
 
 // El portal manda las imágenes en posterList[{fileUrl, fileType: poster|icon|stage}]; preferimos la vertical.
-function posterFrom(list) {
+export function posterFrom(list) {
   if (!Array.isArray(list)) return "";
   const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
   return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+}
+
+const IMDB_ID = /^tt\d{5,10}$/;
+
+/**
+ * La ficha de Kino (KinoSeriesInfo) desde el detalle del portal (v4/getItemData assetData): IMDb (`keyWords`, como Xuper,
+ * para que Kino fije el título correcto en TMDB), póster, fondo (stage), sinopsis, año, puntaje, géneros y duración.
+ */
+export function detailInfo(a) {
+  const x = a || {};
+  const out = {};
+  if (x.name) out.title = String(x.name);
+  const poster = posterFrom(x.posterList);
+  if (poster) out.poster = poster;
+  const stage = Array.isArray(x.posterList) && x.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  if (stage) out.backdrop = stage.fileUrl;
+  if (x.description) out.overview = String(x.description);
+  const year = String(x.releaseTime || "").slice(0, 4);
+  if (/^\d{4}$/.test(year)) out.year = year;
+  const rating = Number(x.score);
+  if (Number.isFinite(rating) && rating > 0 && rating <= 10) out.rating = rating;
+  const genres = String(x.tags || "").split(",").map((g) => g.trim()).filter((g) => g && g.length <= 30).slice(0, 5);
+  if (genres.length) out.genres = genres;
+  const hms = /^(\d+):(\d{2}):(\d{2})$/.exec(String(x.duration || ""));
+  const minutes = hms ? Number(hms[1]) * 60 + Number(hms[2]) : 0;
+  if (minutes >= 1 && minutes <= 1000) out.runtimeMinutes = minutes;
+  const imdb = String(x.keyWords || "").trim();
+  if (IMDB_ID.test(imdb)) out.ids = { imdb };
+  return out;
+}
+
+/** Ficha de una PELÍCULA para su página en Kino (export `details`, apiVersion 8). Best-effort: null ante cualquier falla. */
+export async function details(ref, { fetchImpl } = {}) {
+  try {
+    const d = decodeRef(ref);
+    if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null; // una serie lleva su ficha en episodes()
+    const ans = await withAuth(
+      (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
+      { fetchImpl },
+    );
+    const info = detailInfo(ans?.data?.assetData);
+    return Object.keys(info).length ? info : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 // Item = { id, ref, title, kind, poster, year, overview } (misma forma que vod.js)

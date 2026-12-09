@@ -63,3 +63,34 @@ test("call pasa cookies:false y header d;s manual", async () => {
   assert.equal(seen.headers.Cookie, `d=${sess.cookieD};s=${sess.cookieS}`);
   assert.equal("cookieT" in sess, false);
 });
+
+test("call cae al host de respaldo si el principal falla por red y lo recuerda", async () => {
+  const { _resetHosts } = await import("../src/portal.js");
+  _resetHosts();
+  const seen = [];
+  const f = async (url) => {
+    seen.push(new URL(url).host);
+    if (url.includes("dcs.oytlaz.com")) throw new Error("network");
+    return { status: 200, headers: {}, text: async () => enc({ returnCode: "0", data: { ok: 1 } }) };
+  };
+  const a = await call(sess, "x", {}, { fetchImpl: f });
+  assert.equal(a.data.ok, 1);
+  await call(sess, "x", {}, { fetchImpl: f });
+  assert.deepEqual(seen, ["dcs.oytlaz.com", "dcs.lhnab.com", "dcs.lhnab.com"]); // el segundo ya va directo al que funcionó
+  _resetHosts();
+});
+
+test("call cae al respaldo ante HTML/5xx, pero NO ante un error del portal", async () => {
+  const { _resetHosts } = await import("../src/portal.js");
+  _resetHosts();
+  let n = 0;
+  const html = async () => { n++; return { status: 502, headers: {}, text: async () => "<html>bad gateway</html>" }; };
+  await assert.rejects(call(sess, "x", {}, { fetchImpl: html }), PortalError);
+  assert.equal(n, 2); // probó los dos hosts
+  _resetHosts();
+  n = 0;
+  const portalErr = async () => { n++; return { status: 200, headers: {}, text: async () => enc({ returnCode: "aaa100", errorMessage: "x" }) }; };
+  await assert.rejects(call(sess, "x", {}, { fetchImpl: portalErr }), PortalError);
+  assert.equal(n, 1);
+  _resetHosts();
+});

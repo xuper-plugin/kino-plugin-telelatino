@@ -4,6 +4,9 @@ import { call, PortalError } from "./portal.js";
 import { withAuth } from "./auth.js";
 import { decodeRef, episodeRef, itemRef } from "./refs.js";
 import { displaySeriesTitle, isGenericEpisodeName } from "./titleClean.js";
+import { detailInfo, posterFrom } from "./catalog.js";
+import { enrich, rawDetail, isGenericTitle } from "./episodeEnrich.js";
+import { makeTmdb } from "./tmdb.js";
 
 const GETSLBINFO_BEAN = {
   hasPay: "0",
@@ -56,6 +59,8 @@ export function parsePlaySources(data) {
       variants.push({
         mediaCode: m.contentId,
         quality: m.quality || q.quality,
+        encodeFormat: m.encodeFormat || "",
+        videoFormat: m.videoFormat || "",
         license,
         token: parseQuery(license).token || "",
       });
@@ -76,22 +81,27 @@ export function parsePlaySources(data) {
   };
 }
 
-export function pickCdn(slbData, kind = "vod") {
+const bare = (addr) => String(addr || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+// CDNs de VOD de getSlbInfo con token en la URL (google, aws; "cs" pide otra firma y no sirve así), google primero,
+// cada uno en su servidor principal y su respaldo (spared_addr), como vodCdns de Xuper. -> [{ host, auth }]
+export function vodCdns(slbData) {
   const d = slbData || {};
-  const list = d.cdn_list || (d.data && d.data.cdn_list) || [];
-  const key = (c) => (String(c.cdn_id || "") + " " + String(c.tag || "")).toLowerCase();
-  const hasUrls = (c) => Array.isArray(c.url_list) && c.url_list.length > 0;
-  const ok = (c) => hasUrls(c) && !key(c).includes("slb") && !key(c).includes("cyx");
-  let c = list.find((x) => ok(x) && key(x).includes("google"));
-  if (c) return c;
-  c = list.find((x) => ok(x) && key(x).includes("media"));
-  if (c) return c;
-  c = list.find((x) => hasUrls(x) && !key(x).includes("slb"));
-  if (c) return c;
-  return list.find(hasUrls) || null;
+  const list = Array.isArray(d.cdn_list) ? d.cdn_list : [];
+  const out = [];
+  for (const cdn of list) {
+    if (!cdn || cdn.tag !== "vod" || !Array.isArray(cdn.url_list)) continue;
+    const entry = cdn.url_list.find((u) => u && u.tag === "free") || cdn.url_list[0];
+    const auth = parseQuery(entry && entry.url);
+    if (auth.sign_type === "cs" || !auth.token) continue;
+    for (const h of [bare(auth.main_addr || cdn.main_addr), bare(auth.spared_addr || cdn.spared_addr)]) {
+      if (h && !out.some((x) => x.host === h)) out.push({ host: h, auth, google: auth.sign_type === "goog" });
+    }
+  }
+  return out.filter((x) => x.google).concat(out.filter((x) => !x.google));
 }
 
-export function buildCdnUrl(mediaCode, auth, mainAddr, kind = "vod") {
+export function buildCdnUrl(mediaCode, auth, mainAddr, kind = "vod", ext = "ts") {
   const a = auth || {};
   const qs = {
     dev_id: a.dev_id || "",
@@ -106,19 +116,7 @@ export function buildCdnUrl(mediaCode, auth, mainAddr, kind = "vod") {
     client_ip: a.client_ip || "",
     token: a.token || "",
   };
-  return "http://" + mainAddr + "/" + kind + "/" + mediaCode + "_media.ts?" + urlencode(qs);
-}
-
-export function urlFromSlb(slbData, mediaCode, kind = "vod") {
-  const cdn = pickCdn(slbData, kind);
-  if (!cdn) throw new Error("getSlbInfo sin cdn_list");
-  const auth = parseQuery(cdn.url_list[0].url);
-  const mainAddr = String(auth.main_addr || cdn.main_addr || "")
-    .replace(/^https?:\/\//, "")
-    .replace(/\/+$/, "");
-  const url = buildCdnUrl(mediaCode, auth, mainAddr, kind);
-  const exp = Number(auth.expired);
-  return { url, expiresAt: Number.isFinite(exp) && exp > 0 ? exp : null };
+  return "http://" + mainAddr + "/" + kind + "/" + mediaCode + "_media." + ext + "?" + urlencode(qs);
 }
 
 async function getSlbInfo(sess, { fetchImpl } = {}) {
@@ -137,13 +135,18 @@ async function getSlbInfo(sess, { fetchImpl } = {}) {
   }
 }
 
-function pickVariant(variants) {
-  for (const q of ["1080p", "720p", "480p"]) {
-    const v = variants.find((x) => String(x.quality || "").toLowerCase() === q);
-    if (v) return v;
-  }
-  return variants[0];
+// Pistas, la preferida primero: más calidad, y a igual calidad h264/mp4 (mediaScore de Xuper: reproduce en más aparatos).
+const QUALITY = { "1080p": 0, "720p": 1, "480p": 2 };
+function rankVariants(variants) {
+  const score = (v) =>
+    (QUALITY[String(v.quality || "").toLowerCase()] ?? 3) * 10 +
+    (String(v.encodeFormat).toLowerCase() === "h265" ? 2 : 0) +
+    (v.videoFormat && String(v.videoFormat).toLowerCase() !== "mp4" ? 1 : 0);
+  return variants.map((v, i) => ({ v, i, s: score(v) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.v);
 }
+
+const MAX_ALTERNATIVES = 8; // contrato de Kino
+const AUTH_MARGIN_S = 300; // Kino re-resuelve 5 min antes de que venza el token (Xuper)
 
 export async function resolve(ref, { fetchImpl } = {}) {
   const d = decodeRef(ref);
@@ -166,13 +169,28 @@ export async function resolve(ref, { fetchImpl } = {}) {
       const data = (await call(sess, "v10/startPlayVOD", bean, { fetchImpl })).data || {};
       const ps = parsePlaySources(data);
       if (ps.variants.length === 0) throw new Error("VOD sin fuentes (premium/no elegible)");
-      const variant = pickVariant(ps.variants);
       const slb = (await getSlbInfo(sess, { fetchImpl })).data || {};
-      const { url, expiresAt } = urlFromSlb(slb, variant.mediaCode, "vod");
-      const out = { url, mime: "video/mp4", subtitles: ps.subtitles };
-      if (expiresAt) {
-        // expired = epoch en segundos
-        const left = Math.round(expiresAt - Date.now() / 1000);
+      const cdns = vodCdns(slb);
+      if (cdns.length === 0) throw new Error("getSlbInfo sin CDN de VOD utilizable");
+      // Como Xuper: la mejor pista en cada CDN/servidor, luego la siguiente pista. La 1a es `url`, el resto `alternatives`.
+      const copies = [];
+      for (const v of rankVariants(ps.variants)) {
+        if (!v.mediaCode) continue;
+        const ext = String(v.videoFormat).toLowerCase() === "ts" ? "ts" : "mp4";
+        for (const c of cdns) {
+          copies.push({
+            url: buildCdnUrl(v.mediaCode, c.auth, c.host, "vod", ext),
+            mime: ext === "ts" ? "video/mp2t" : "video/mp4",
+            label: [v.quality, c.host].filter(Boolean).join(" · "),
+          });
+        }
+      }
+      const [first, ...rest] = copies;
+      const out = { url: first.url, mime: first.mime, subtitles: ps.subtitles };
+      if (rest.length) out.alternatives = rest.slice(0, MAX_ALTERNATIVES);
+      const exp = Number(cdns[0].auth.expired);
+      if (Number.isFinite(exp) && exp > 0) {
+        const left = Math.round(exp - Date.now() / 1000) - AUTH_MARGIN_S;
         out.expiresInSeconds = Math.min(86400, Math.max(30, left));
       }
       return out;
@@ -199,15 +217,21 @@ function mapEpisodes(data, seriesId) {
     const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i + 1;
     const n = Number(raw) || i + 1; // Kino exige number entero >= 1
     const name = String(e.name || e.title || "");
-    episodes.push({
+    const ep = {
       season,
       number: n,
       ref: episodeRef(seriesId, n, e.contentId),
       title: name && !isGenericEpisodeName(name) ? name : "Capítulo " + n,
-    });
+    };
+    const still = posterFrom(e.posterList);
+    if (still) ep.still = still;
+    if (e.description) ep.overview = String(e.description);
+    episodes.push(ep);
   });
   const out = { episodes };
-  if (a.name) out.series = { title: displaySeriesTitle(String(a.name)) };
+  const { runtimeMinutes, ...series } = detailInfo(a); // la duración de una serie va por episodio
+  if (series.title) series.title = displaySeriesTitle(series.title); // "Lupin T1" -> "Lupin" (la temporada está en los chips)
+  if (Object.keys(series).length) out.series = series;
   if (sibs.length) {
     out.seasons = sibs.map((s) => ({
       id: s.id,
@@ -220,7 +244,38 @@ function mapEpisodes(data, seriesId) {
   return out;
 }
 
+const ENRICH_DEADLINE_MS = 15000; // TMDB termina a los 15 s, antes de los 20 s de Kino para episodes
+
+/**
+ * Imagen, nombre real, sinopsis, fecha y duración de cada capítulo desde TMDB (`kino.tmdb`, la llave de Kino), y los ids
+ * de la serie. Portado de enrichEpisodes de Xuper. Best-effort: si falla, la lista queda como la dio el portal.
+ */
+async function enrichEpisodes(answer, asset, seriesId, deadline) {
+  try {
+    const raw = rawDetail(asset, String(seriesId));
+    const { extra, series } = await enrich(raw, makeTmdb(), deadline);
+    for (const ep of answer.episodes) {
+      const t = extra.get(ep.number);
+      if (!t) continue;
+      if (t.title && isGenericTitle(ep.title)) ep.title = t.title; // el nombre de TMDB solo donde el portal numera
+      if (t.still && !ep.still) ep.still = t.still;
+      if (t.overview && !ep.overview) ep.overview = t.overview;
+      if (t.airDate) ep.airDate = t.airDate;
+      if (t.runtimeMinutes) ep.runtimeMinutes = t.runtimeMinutes;
+    }
+    if (series && series.tmdbId > 0) {
+      answer.series = answer.series || {};
+      answer.series.ids = { ...(answer.series.ids || {}), tmdb: series.tmdbId };
+      if (!answer.series.poster && series.poster) answer.series.poster = series.poster;
+      if (!answer.series.backdrop && series.backdrop) answer.series.backdrop = series.backdrop;
+    }
+  } catch (_) {
+    // el enriquecimiento nunca tumba la lista de capítulos
+  }
+}
+
 export async function episodes(ref, { fetchImpl } = {}) {
+  const deadline = Date.now() + ENRICH_DEADLINE_MS;
   const d = decodeRef(ref);
   const seriesId = d.kind === "episode" ? d.seriesContentId : d.contentId;
   return withAuth(
@@ -235,7 +290,10 @@ export async function episodes(ref, { fetchImpl } = {}) {
           { fetchImpl },
         );
         const out = mapEpisodes(ans.data, seriesId);
-        if (out.episodes.length) return out;
+        if (out.episodes.length) {
+          await enrichEpisodes(out, ans.data && ans.data.assetData, seriesId, deadline);
+          return out;
+        }
       }
       return { episodes: [] };
     },
