@@ -133,17 +133,16 @@ export async function browse(ref, cursor, { fetchImpl } = {}) {
 
 export async function home({ fetchImpl } = {}) {
   const cats = (await categories({ fetchImpl })).slice(0, 6);
-  const rows = [];
-  for (const cat of cats) {
+  const rows = await Promise.all(cats.map(async (cat, i) => {
     try {
       const ref = catRef(cat.id);
       const { items } = await browse(ref, null, { fetchImpl });
       // Kino descarta la fila si su id no cumple ^[A-Za-z0-9._~-]{1,128}$
-      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
-      if (items.length) rows.push({ id, title: cat.title, ref, items: items.slice(0, 20) });
+      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + i;
+      return items.length ? { id, title: cat.title, ref, items: items.slice(0, 20) } : null;
     } catch (_) {
-      continue; // una fila que falla no tumba el home
+      return null; // una fila que falla no tumba el home
     }
-  }
-  return rows;
+  }));
+  return rows.filter(Boolean);
 }

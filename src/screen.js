@@ -1,7 +1,8 @@
-// Pantalla del plugin: primero la cuenta (registro o login), antes que el catálogo.
-// Rutas: "main" (bienvenida o mi cuenta), "register" (correo → código+contraseña) y
-// "login" (correo+contraseña). Ambas escriben email/password con `config`.
-import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail } from "./auth.js";
+// Pantalla del plugin: sin cuenta (o con la prueba vencida) pide registro o login; con cuenta es el Home.
+// Rutas: "main" (bienvenida o Home), "register" (correo → código → contraseña), "login" (correo+contraseña)
+// y "settings" (cuenta, cambiar de cuenta, cerrar sesión). Registro y login escriben email/password con `config`.
+import { account, signIn, resetSession, sendEmailCode, validateCode, registerByEmail, membershipExpired } from "./auth.js";
+import { home } from "./catalog.js";
 import { PortalError } from "./portal.js";
 
 const EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
@@ -34,8 +35,11 @@ function fmtPortalDay(s) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
-function welcome() {
+function welcome(expired) {
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+    ...(expired ? [{ type: "MaterialBanner", role: "warning", title: "Tu prueba terminó", titleEn: "Your trial ended",
+      text: "Los 7 días de esta cuenta se acabaron. Crea una cuenta nueva o entra con otra.",
+      textEn: "This account's 7 days are over. Create a new account or sign in with another." }] : []),
     t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
     t("Para ver las películas y series necesitas una cuenta.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
     {
@@ -96,7 +100,7 @@ function registerPage(state) {
       children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
     }
     children.push({
-      type: "Form", key: "register", onSubmitted: "register", children: [
+      type: "Form", key: "register", onSubmitted: { event: "register", timeoutMs: 28000 }, children: [
         { type: "TextField", key: "password", obscureText: true, labelText: "Contraseña nueva", labelTextEn: "New password", required: true },
         { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contraseña", labelTextEn: "Confirm password", required: true },
         { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true },
@@ -116,7 +120,7 @@ function loginPage(state) {
     children.push({ type: "MaterialBanner", role: "error", title: "No se pudo entrar", titleEn: "Could not sign in", text: state.loginError });
   }
   children.push({
-    type: "Form", key: "login", onSubmitted: "login", children: [
+    type: "Form", key: "login", onSubmitted: { event: "login", timeoutMs: 28000 }, children: [
       { type: "TextField", key: "email", kind: "email", labelText: "Correo", labelTextEn: "Email", required: true,
         pattern: EMAIL_RE, errorText: "Revisa el correo", errorTextEn: "Check the email" },
       { type: "TextField", key: "password", obscureText: true, labelText: "Contraseña", labelTextEn: "Password", required: true },
@@ -138,13 +142,61 @@ function membership(a) {
   return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
 }
 
-function accountPage(a) {
+function homePage(state) {
+  const rows = Array.isArray(state.home) ? state.home : null;
+  const children = [];
+  if (state.homeError) {
+    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el catálogo", titleEn: "Could not load the catalog", text: state.homeError });
+    children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
+  } else if (!rows) {
+    for (let i = 0; i < 3; i++) children.push({ type: "Skeleton", key: "sk" + i, shape: "card" });
+  } else if (!rows.length) {
+    children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
+  } else {
+    const hero = rows.flatMap((r) => r.items).find((i) => i.poster);
+    if (hero) {
+      children.push({
+        type: "heroCard", key: "hero", title: hero.title, ...(hero.overview ? { text: hero.overview.slice(0, 300) } : {}),
+        image: hero.backdrop || hero.poster,
+        buttons: [{ type: "ElevatedButton", labelText: "Ver", labelTextEn: "Watch", onPressed: { go: { title: { ref: hero.ref, kind: hero.kind } } } }],
+      });
+    }
+    for (const r of rows) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
+  }
+  return {
+    type: "Scaffold",
+    appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [{ type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings" }] },
+    body: { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, children }] },
+  };
+}
+
+// Lo que la pantalla dibuja del catálogo, para no pasar el tope de 64 KB del estado.
+function slimHome(rows) {
+  const hero = rows.flatMap((r) => r.items).find((i) => i.poster);
+  return rows.map((r) => ({
+    id: r.id, title: r.title, ref: r.ref,
+    items: r.items.slice(0, 15).map((i) => ({
+      id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
+      ...(i === hero ? { backdrop: i.backdrop, overview: String(i.overview || "").slice(0, 300) } : {}),
+    })),
+  }));
+}
+
+async function loadHome() {
+  try {
+    return { home: slimHome(await home()), homeError: null };
+  } catch (e) {
+    return { home: null, homeError: errorText(e) };
+  }
+}
+
+function settingsPage(a) {
   const session = a.tokenExp
     ? [`Sesión iniciada el ${fmtDate(a.loginAt)}. Vale hasta el ${fmtDate(a.tokenExp)} y se renueva sola.`,
        `Signed in on ${fmtDate(a.loginAt)}. Valid until ${fmtDate(a.tokenExp)}, renewed on its own.`]
     : [`Sesión iniciada el ${fmtDate(a.loginAt)}. Se renueva sola si el portal la cierra.`,
        `Signed in on ${fmtDate(a.loginAt)}. Renewed on its own if the portal closes it.`];
-  return page(bar("Mi cuenta", "My account", closeBtn), [
+  return page(bar("Configuración", "Settings", backBtn), [
     {
       type: "Card", key: "account", children: [{ type: "Column", padding: 16, gap: 8, children: [
         { type: "ListTile", key: "who", leading: { type: "Icon", name: "person" }, title: a.email, subtitle: "Cuenta de TeleLatino", subtitleEn: "TeleLatino account" },
@@ -152,8 +204,7 @@ function accountPage(a) {
         t(session[0], session[1], { color: "muted" }),
       ] }],
     },
-    { type: "ElevatedButton", key: "catalog", icon: "movie", labelText: "Ver películas y series", labelTextEn: "Browse movies and series", onPressed: { close: true } },
-    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "toLogin" },
+    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "switchAccount" },
     { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesión", labelTextEn: "Sign out", onPressed: "logout" },
   ]);
 }
@@ -161,6 +212,7 @@ function accountPage(a) {
 export async function screen({ state, route }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
+  if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (!state.ready) {
     return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   }
@@ -170,7 +222,7 @@ export async function screen({ state, route }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  return state.account ? accountPage(state.account) : welcome();
+  return state.account ? homePage(state) : welcome(state.expired);
 }
 
 function errorText(e) {
@@ -184,11 +236,19 @@ function errorText(e) {
 
 async function load() {
   try {
-    return { state: { ready: true, loadError: null, account: await account() } };
+    const acc = await account();
+    if (!acc) return { state: { ready: true, loadError: null, account: null, expired: false, home: null, homeError: null } };
+    if (membershipExpired(acc)) return { state: { ready: true, loadError: null, account: null, expired: true, home: null, homeError: null } };
+    return { state: { ready: true, loadError: null, account: acc, expired: false, ...(await loadHome()) } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
+
+const signedOut = (toast, toastEn) => {
+  resetSession();
+  return { config: { email: null, password: null }, state: { account: null, home: null, homeError: null }, route: { pop: true }, toast, toastEn };
+};
 
 export async function screenEvent({ name, value }) {
   switch (name) {
@@ -227,7 +287,8 @@ export async function screenEvent({ name, value }) {
         const acc = await registerByEmail(password);
         return {
           config: { email: acc.email, password },
-          state: { ready: true, loadError: null, registerEmail: null, codeValidated: false, registerError: null, account: acc },
+          state: { ready: true, loadError: null, registerEmail: null, codeValidated: false, registerError: null, expired: false, account: acc,
+            ...(membershipExpired(acc) ? {} : await loadHome()) },
           route: { pop: true },
           toast: "Cuenta creada",
           toastEn: "Account created",
@@ -241,9 +302,13 @@ export async function screenEvent({ name, value }) {
       const password = String((value && value.password) || "");
       try {
         const acc = await signIn(email, password);
+        if (membershipExpired(acc)) {
+          resetSession(); // signIn ya la dejó en caché: no queda una sesión vencida activa
+          return { state: { loginError: "Esa cuenta ya no tiene días de prueba. Crea una cuenta nueva." } };
+        }
         return {
           config: { email, password },
-          state: { ready: true, loadError: null, loginError: null, account: acc },
+          state: { ready: true, loadError: null, loginError: null, expired: false, account: acc, ...(await loadHome()) },
           route: { pop: true },
           toast: "Sesión iniciada",
           toastEn: "Signed in",
@@ -253,8 +318,11 @@ export async function screenEvent({ name, value }) {
       }
     }
     case "logout":
-      resetSession();
-      return { config: { email: null, password: null }, state: { account: null }, toast: "Sesión cerrada", toastEn: "Signed out" };
+      return signedOut("Sesión cerrada", "Signed out");
+    case "switchAccount":
+      return signedOut("Entra con otra cuenta", "Sign in with another account");
+    case "toSettings":
+      return { route: { push: "settings" } };
     default:
       return null;
   }

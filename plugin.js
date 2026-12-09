@@ -3462,6 +3462,13 @@ function accountMeta(data, now = Date.now()) {
     memberUntil: until || ""
   };
 }
+function membershipExpired(meta, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
+  if (m) return now >= new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  const days = meta?.remainingDays;
+  if (typeof days === "number" && Number.isFinite(days) && meta.loginAt) return now >= meta.loginAt + days * 864e5;
+  return false;
+}
 async function login(sess, { fetchImpl, creds } = {}) {
   const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};
@@ -3638,7 +3645,7 @@ async function getSession({ fetchImpl } = {}) {
 }
 async function signIn(email, password, { fetchImpl } = {}) {
   const sess = await login(newSession(), { fetchImpl, creds: { email, password } });
-  _cached = null;
+  _cached = sess;
   saveStored(sess, email);
   return { email, ...sess.meta };
 }
@@ -3891,18 +3898,17 @@ async function browse(ref, cursor, { fetchImpl } = {}) {
 }
 async function home({ fetchImpl } = {}) {
   const cats = (await categories({ fetchImpl })).slice(0, 6);
-  const rows = [];
-  for (const cat of cats) {
+  const rows = await Promise.all(cats.map(async (cat, i2) => {
     try {
       const ref = catRef(cat.id);
       const { items } = await browse(ref, null, { fetchImpl });
-      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
-      if (items.length) rows.push({ id, title: cat.title, ref, items: items.slice(0, 20) });
+      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + i2;
+      return items.length ? { id, title: cat.title, ref, items: items.slice(0, 20) } : null;
     } catch (_) {
-      continue;
+      return null;
     }
-  }
-  return rows;
+  }));
+  return rows.filter(Boolean);
 }
 
 // src/seasonRuns.js
@@ -4456,8 +4462,16 @@ function fmtPortalDay(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
-function welcome() {
+function welcome(expired) {
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+    ...expired ? [{
+      type: "MaterialBanner",
+      role: "warning",
+      title: "Tu prueba termin\xF3",
+      titleEn: "Your trial ended",
+      text: "Los 7 d\xEDas de esta cuenta se acabaron. Crea una cuenta nueva o entra con otra.",
+      textEn: "This account's 7 days are over. Create a new account or sign in with another."
+    }] : [],
     t("Bienvenido a TeleLatino", "Welcome to TeleLatino", { style: "h2" }),
     t("Para ver las pel\xEDculas y series necesitas una cuenta.", "You need a TeleLatino account to watch movies and series.", { color: "muted" }),
     {
@@ -4539,7 +4553,7 @@ function registerPage(state) {
     children.push({
       type: "Form",
       key: "register",
-      onSubmitted: "register",
+      onSubmitted: { event: "register", timeoutMs: 28e3 },
       children: [
         { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a nueva", labelTextEn: "New password", required: true },
         { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contrase\xF1a", labelTextEn: "Confirm password", required: true },
@@ -4560,7 +4574,7 @@ function loginPage(state) {
   children.push({
     type: "Form",
     key: "login",
-    onSubmitted: "login",
+    onSubmitted: { event: "login", timeoutMs: 28e3 },
     children: [
       {
         type: "TextField",
@@ -4596,7 +4610,61 @@ function membership(a) {
   const en = `Active membership: ${a.remainingDays} day${a.remainingDays === 1 ? "" : "s"} left${until ? ` (until ${until})` : ""}`;
   return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
 }
-function accountPage(a) {
+function homePage(state) {
+  const rows = Array.isArray(state.home) ? state.home : null;
+  const children = [];
+  if (state.homeError) {
+    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el cat\xE1logo", titleEn: "Could not load the catalog", text: state.homeError });
+    children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
+  } else if (!rows) {
+    for (let i2 = 0; i2 < 3; i2++) children.push({ type: "Skeleton", key: "sk" + i2, shape: "card" });
+  } else if (!rows.length) {
+    children.push(t("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
+  } else {
+    const hero = rows.flatMap((r) => r.items).find((i2) => i2.poster);
+    if (hero) {
+      children.push({
+        type: "heroCard",
+        key: "hero",
+        title: hero.title,
+        ...hero.overview ? { text: hero.overview.slice(0, 300) } : {},
+        image: hero.backdrop || hero.poster,
+        buttons: [{ type: "ElevatedButton", labelText: "Ver", labelTextEn: "Watch", onPressed: { go: { title: { ref: hero.ref, kind: hero.kind } } } }]
+      });
+    }
+    for (const r of rows) children.push({ type: "titleRail", key: "row-" + r.id, title: r.title, items: r.items, ref: r.ref });
+  }
+  return {
+    type: "Scaffold",
+    appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [{ type: "IconButton", icon: "settings", labelText: "Configuraci\xF3n", labelTextEn: "Settings", onPressed: "toSettings" }] },
+    body: { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, children }] }
+  };
+}
+function slimHome(rows) {
+  const hero = rows.flatMap((r) => r.items).find((i2) => i2.poster);
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    ref: r.ref,
+    items: r.items.slice(0, 15).map((i2) => ({
+      id: i2.id,
+      ref: i2.ref,
+      title: i2.title,
+      kind: i2.kind,
+      poster: i2.poster,
+      year: i2.year,
+      ...i2 === hero ? { backdrop: i2.backdrop, overview: String(i2.overview || "").slice(0, 300) } : {}
+    }))
+  }));
+}
+async function loadHome() {
+  try {
+    return { home: slimHome(await home()), homeError: null };
+  } catch (e) {
+    return { home: null, homeError: errorText(e) };
+  }
+}
+function settingsPage(a) {
   const session = a.tokenExp ? [
     `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Vale hasta el ${fmtDate(a.tokenExp)} y se renueva sola.`,
     `Signed in on ${fmtDate(a.loginAt)}. Valid until ${fmtDate(a.tokenExp)}, renewed on its own.`
@@ -4604,7 +4672,7 @@ function accountPage(a) {
     `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Se renueva sola si el portal la cierra.`,
     `Signed in on ${fmtDate(a.loginAt)}. Renewed on its own if the portal closes it.`
   ];
-  return page(bar("Mi cuenta", "My account", closeBtn), [
+  return page(bar("Configuraci\xF3n", "Settings", backBtn), [
     {
       type: "Card",
       key: "account",
@@ -4614,14 +4682,14 @@ function accountPage(a) {
         t(session[0], session[1], { color: "muted" })
       ] }]
     },
-    { type: "ElevatedButton", key: "catalog", icon: "movie", labelText: "Ver pel\xEDculas y series", labelTextEn: "Browse movies and series", onPressed: { close: true } },
-    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "toLogin" },
+    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "switchAccount" },
     { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesi\xF3n", labelTextEn: "Sign out", onPressed: "logout" }
   ]);
 }
 async function screen({ state, route }) {
   if (route && route.name === "register") return registerPage(state);
   if (route && route.name === "login") return loginPage(state);
+  if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (!state.ready) {
     return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   }
@@ -4631,7 +4699,7 @@ async function screen({ state, route }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  return state.account ? accountPage(state.account) : welcome();
+  return state.account ? homePage(state) : welcome(state.expired);
 }
 function errorText(e) {
   if (e instanceof PortalError) {
@@ -4642,11 +4710,18 @@ function errorText(e) {
 }
 async function load() {
   try {
-    return { state: { ready: true, loadError: null, account: await account() } };
+    const acc = await account();
+    if (!acc) return { state: { ready: true, loadError: null, account: null, expired: false, home: null, homeError: null } };
+    if (membershipExpired(acc)) return { state: { ready: true, loadError: null, account: null, expired: true, home: null, homeError: null } };
+    return { state: { ready: true, loadError: null, account: acc, expired: false, ...await loadHome() } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
+var signedOut = (toast, toastEn) => {
+  resetSession();
+  return { config: { email: null, password: null }, state: { account: null, home: null, homeError: null }, route: { pop: true }, toast, toastEn };
+};
 async function screenEvent({ name, value }) {
   switch (name) {
     case "open":
@@ -4684,7 +4759,16 @@ async function screenEvent({ name, value }) {
         const acc = await registerByEmail(password);
         return {
           config: { email: acc.email, password },
-          state: { ready: true, loadError: null, registerEmail: null, codeValidated: false, registerError: null, account: acc },
+          state: {
+            ready: true,
+            loadError: null,
+            registerEmail: null,
+            codeValidated: false,
+            registerError: null,
+            expired: false,
+            account: acc,
+            ...membershipExpired(acc) ? {} : await loadHome()
+          },
           route: { pop: true },
           toast: "Cuenta creada",
           toastEn: "Account created"
@@ -4698,9 +4782,13 @@ async function screenEvent({ name, value }) {
       const password = String(value && value.password || "");
       try {
         const acc = await signIn(email, password);
+        if (membershipExpired(acc)) {
+          resetSession();
+          return { state: { loginError: "Esa cuenta ya no tiene d\xEDas de prueba. Crea una cuenta nueva." } };
+        }
         return {
           config: { email, password },
-          state: { ready: true, loadError: null, loginError: null, account: acc },
+          state: { ready: true, loadError: null, loginError: null, expired: false, account: acc, ...await loadHome() },
           route: { pop: true },
           toast: "Sesi\xF3n iniciada",
           toastEn: "Signed in"
@@ -4710,8 +4798,11 @@ async function screenEvent({ name, value }) {
       }
     }
     case "logout":
-      resetSession();
-      return { config: { email: null, password: null }, state: { account: null }, toast: "Sesi\xF3n cerrada", toastEn: "Signed out" };
+      return signedOut("Sesi\xF3n cerrada", "Signed out");
+    case "switchAccount":
+      return signedOut("Entra con otra cuenta", "Sign in with another account");
+    case "toSettings":
+      return { route: { push: "settings" } };
     default:
       return null;
   }

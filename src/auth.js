@@ -106,6 +106,16 @@ export function accountMeta(data, now = Date.now()) {
   };
 }
 
+// ¿Se acabó la membresía (prueba de 7 días)? Sin datos no bloquea.
+export function membershipExpired(meta, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
+  // shortcut: zona horaria del portal desconocida, se toma como local; error de horas, no de días
+  if (m) return now >= new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  const days = meta?.remainingDays;
+  if (typeof days === "number" && Number.isFinite(days) && meta.loginAt) return now >= meta.loginAt + days * 86400000;
+  return false;
+}
+
 export async function login(sess, { fetchImpl, creds } = {}) {
   const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
   const data = ans.data || {};
@@ -303,7 +313,7 @@ export async function getSession({ fetchImpl } = {}) {
 // Login desde la pantalla, con lo que la persona escribió (todavía no está en kino.config).
 export async function signIn(email, password, { fetchImpl } = {}) {
   const sess = await login(newSession(), { fetchImpl, creds: { email, password } });
-  _cached = null; // el siguiente getSession lee esta sesión ya con el correo nuevo en config
+  _cached = sess; // el catálogo del mismo evento corre antes de que el correo nuevo esté en config
   saveStored(sess, email);
   return { email, ...sess.meta };
 }

@@ -8,14 +8,20 @@ const IAT = Math.floor(Date.now() / 1000);
 const JWT = `h.${b64url({ iat: IAT, exp: IAT + 12 * 3600 })}.s`;
 
 const cfg = {};
+let catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg", description: "Una sinopsis" }];
 const _store = new Map();
 let loginAns = { returnCode: "0", data: { userToken: "tok", userId: "u1", jwtToken: JWT, remainingDays: 5,
-  authInfoList: [{ status: "1", invalidTime: "2026-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] } };
+  authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] } };
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   config: { get: (k) => cfg[k] },
   storage: { get: (k) => _store.get(k) ?? null, set: (k, v) => void _store.set(k, v), remove: (k) => void _store.delete(k) },
-  fetch: async () => enc(loginAns),
+  fetch: async (url) => {
+    const u = String(url);
+    if (u.endsWith("/v3/filterGenre")) return enc({ returnCode: "0", data: { tags: ["Action", "Drama"] } });
+    if (u.endsWith("/searchResourceOrPerson")) return enc({ returnCode: "0", data: { resourceResult: { list: catalogList } } });
+    return enc(loginAns);
+  },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
 };
 
@@ -26,7 +32,7 @@ test("accountMeta: exp del JWT y fin de la membresía activa", () => {
   const m = accountMeta(loginAns.data, 5);
   assert.equal(m.tokenExp, (IAT + 12 * 3600) * 1000);
   assert.equal(m.remainingDays, 5);
-  assert.equal(m.memberUntil, "2026-12-13 18:11:20");
+  assert.equal(m.memberUntil, "2030-12-13 18:11:20");
   assert.equal(accountMeta({}, 5).tokenExp, 0);
 });
 
@@ -38,17 +44,64 @@ test("sin cuenta: open carga sin cuenta y la pantalla es la bienvenida", async (
   assert.match(tree, /toLogin/);
 });
 
-test("login correcto guarda email/password con config y vuelve a mi cuenta", async () => {
+test("login correcto guarda config, carga el catálogo y main dibuja el Home", async () => {
   const ans = await screenEvent({ name: "login", value: { email: " a@b.co ", password: "pw" }, state: {} });
   assert.deepEqual(ans.config, { email: "a@b.co", password: "pw" });
   assert.deepEqual(ans.route, { pop: true });
   assert.equal(ans.state.account.remainingDays, 5);
+  assert.equal(ans.state.homeError, null);
+  assert.equal(ans.state.home.length, 2);
+  const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
+  assert.match(tree, /titleRail/);
+  assert.match(tree, /toSettings/);
   // Kino reinicia el runtime con la config nueva: account() reusa la sesión guardada sin otro login.
   Object.assign(cfg, ans.config);
   loginAns = { returnCode: "aaa001", errorMessage: "no debería llamarse" };
   const open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.account.email, "a@b.co");
-  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /quedan 5 días \(hasta el 13\/12\/2026\)/);
+  assert.equal(open.state.home.length, 2);
+  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /titleRail/);
+  // Configuración: membresía, cambiar de cuenta y cerrar sesión.
+  assert.deepEqual((await screenEvent({ name: "toSettings", state: open.state })).route, { push: "settings" });
+  const set = JSON.stringify(await screen({ state: open.state, route: { name: "settings" } }));
+  assert.match(set, /quedan 5 días \(hasta el 13\/12\/2030\)/);
+  assert.match(set, /Cerrar sesión/);
+  assert.match(set, /switchAccount/);
+});
+
+test("cuenta vencida: open deja la bienvenida con el aviso", async () => {
+  Object.assign(cfg, { email: "a@b.co", password: "pw" });
+  const { resetSession } = await import("../src/auth.js");
+  resetSession();
+  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 0,
+    authInfoList: [{ status: "1", invalidTime: "2020-01-01 00:00:00" }] } };
+  const open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.account, null);
+  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /Tu prueba terminó/);
+  const ans = await screenEvent({ name: "login", value: { email: "a@b.co", password: "pw" }, state: {} });
+  assert.equal(ans.config, undefined);
+  assert.match(ans.state.loginError, /ya no tiene días de prueba/);
+});
+
+test("el estado con 6 filas x 15 ítems cabe en el tope de 64 KB", async () => {
+  Object.assign(cfg, { email: "a@b.co", password: "pw" });
+  const { resetSession } = await import("../src/auth.js");
+  resetSession();
+  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 5,
+    authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }] } };
+  catalogList = Array.from({ length: 25 }, (_, i) => ({
+    contentId: "C" + i, name: "Una película con un título bastante largo " + i, seriesFlag: 0, releaseTime: "2022-01-04",
+    description: "x".repeat(900),
+    posterList: [{ fileUrl: "http://img.example.com/" + "p".repeat(150) + i + ".jpg", fileType: "poster" },
+      { fileUrl: "http://img.example.com/" + "s".repeat(150) + i + ".jpg", fileType: "stage" }],
+  }));
+  const open = await screenEvent({ name: "open", state: {} });
+  const rows = open.state.home;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].items.length, 15);
+  const big = { ...open.state, home: Array.from({ length: 6 }, (_, i) => ({ ...rows[0], id: "R" + i })) };
+  assert.ok(JSON.stringify(big).length < 60000, String(JSON.stringify(big).length));
+  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
 });
 
 test("login fallido deja el error en el formulario y no escribe config", async () => {
@@ -58,10 +111,15 @@ test("login fallido deja el error en el formulario y no escribe config", async (
   assert.equal(ans.state.loginError, "Correo o contraseña incorrectos.");
 });
 
-test("cerrar sesión vacía las credenciales", async () => {
-  const ans = await screenEvent({ name: "logout", state: {} });
-  assert.deepEqual(ans.config, { email: null, password: null });
-  assert.equal(ans.state.account, null);
+test("cerrar sesión y cambiar de cuenta vacían las credenciales y vuelven a la bienvenida", async () => {
+  for (const [name, toast] of [["logout", "Sesión cerrada"], ["switchAccount", "Entra con otra cuenta"]]) {
+    const ans = await screenEvent({ name, state: {} });
+    assert.deepEqual(ans.config, { email: null, password: null });
+    assert.equal(ans.state.account, null);
+    assert.deepEqual(ans.route, { pop: true });
+    assert.equal(ans.toast, toast);
+    assert.match(JSON.stringify(await screen({ state: { ready: true, ...ans.state }, route: { name: "main" } })), /toRegister/);
+  }
 });
 
 test("token vencido: la sesión guardada se renueva con un login automático", async () => {

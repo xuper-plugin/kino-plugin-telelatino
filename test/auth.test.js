@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail } from "../src/auth.js";
+import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, validateCode, registerByEmail, membershipExpired } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
 import { PWD_SALT } from "../src/constants.js";
 import { PortalError } from "../src/portal.js";
@@ -178,4 +178,16 @@ test("withAuth no reintenta errores ajenos a la sesión", async () => {
     ),
   );
   assert.equal(n, 1);
+});
+
+test("membershipExpired: memberUntil, fallback loginAt+remainingDays y sin datos", () => {
+  const now = new Date(2030, 5, 1, 12, 0, 0).getTime();
+  assert.equal(membershipExpired({ memberUntil: "2030-05-31 23:59:59" }, now), true);
+  assert.equal(membershipExpired({ memberUntil: "2030-06-01 12:00:00" }, now), true);
+  assert.equal(membershipExpired({ memberUntil: "2030-06-02 00:00:00", remainingDays: 0, loginAt: 1 }, now), false);
+  assert.equal(membershipExpired({ remainingDays: 3, loginAt: now - 4 * 86400000 }, now), true);
+  assert.equal(membershipExpired({ remainingDays: 3, loginAt: now - 2 * 86400000 }, now), false);
+  assert.equal(membershipExpired({ remainingDays: 0, loginAt: now }, now), true);
+  assert.equal(membershipExpired({}, now), false);
+  assert.equal(membershipExpired({ remainingDays: null, memberUntil: "" }, now), false);
 });
