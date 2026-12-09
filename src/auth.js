@@ -105,25 +105,80 @@ export async function login(sess, { fetchImpl, creds } = {}) {
   return sess;
 }
 
-export async function sendEmailCode(email, { fetchImpl } = {}) {
-  await call(newSession(), "v2/sendEmailVerifyCode", { email }, { authed: false, fetchImpl });
+// Registrar = vincular correo+contraseña a una cuenta anónima del dispositivo (bind
+// sobre la sesión viva; el userId no cambia). El portal asigna sn/userId y el token
+// anónimo hace de userToken para el bind. Device fields salen de DEVICE (constants.js).
+async function anonSession({ fetchImpl } = {}) {
+  const sess = newSession();
+  const tok = await call(sess, "v3/snToken", { loginType: "3", sn: "" }, { authed: false, fetchImpl });
+  const d = tok.data || {};
+  sess.sn = d.sn || "";
+  sess.userId = d.userId || "";
+  sess.userToken = d.userToken || d.snToken || "";
+  const act = (await call(sess, "v8/active", { loginType: "3" }, { fetchImpl })).data || {};
+  if (act.userToken) sess.userToken = act.userToken;
+  if (act.userId) sess.userId = act.userId;
+  if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión anónima");
+  return sess;
 }
 
-export async function registerByEmail(email, code, password, { fetchImpl } = {}) {
-  const sess = newSession();
-  const ans = await call(sess, "v2/bindEmail", {
-    email,
-    verifyCode: code,
-    password: md5Hex(password + PWD_SALT),
-  }, { authed: false, fetchImpl });
-  const data = ans.data || {};
-  if (!data.userToken) throw new Error("El portal no devolvió sesión tras el registro");
-  sess.userToken = data.userToken;
-  sess.userId = data.userId || "";
-  sess.meta = accountMeta(data);
-  _cached = null;
-  saveStored(sess, email);
-  return { email, ...sess.meta };
+// La sesión anónima vive entre "enviar código" y "crear cuenta": se persiste por el
+// scalar (reconstruye keyD) + sn/userId/userToken + correo al que se envió el código.
+const REG_KEY = "tl:reg";
+function saveReg(sess, email) {
+  const st = store();
+  if (!st) return;
+  try {
+    st.set(REG_KEY, JSON.stringify({
+      scalar: bytesToHex(sess.scalar), sn: sess.sn,
+      userId: sess.userId, userToken: sess.userToken, email,
+    }));
+  } catch (_) {
+    // sin storage: el registro no sobrevive a recargar la pantalla
+  }
+}
+function loadReg() {
+  const st = store();
+  if (!st) return null;
+  try {
+    const o = JSON.parse(st.get(REG_KEY) || "null");
+    if (!o || !o.scalar || !o.userToken) return null;
+    const sess = sessionFromScalar(hexToBytes(o.scalar));
+    sess.sn = o.sn || "";
+    sess.userId = o.userId || "";
+    sess.userToken = o.userToken;
+    return { sess, email: o.email || "" };
+  } catch (_) {
+    return null;
+  }
+}
+function clearReg() {
+  const st = store();
+  if (st && typeof st.remove === "function") {
+    try {
+      st.remove(REG_KEY);
+    } catch (_) {
+      // ignorar
+    }
+  }
+}
+
+export async function sendEmailCode(email, { fetchImpl } = {}) {
+  const sess = await anonSession({ fetchImpl });
+  await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
+  saveReg(sess, email);
+}
+
+export async function registerByEmail(code, password, { fetchImpl } = {}) {
+  const reg = loadReg();
+  if (!reg) throw authError("Pide el código de verificación otra vez");
+  const { sess, email } = reg;
+  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
+  // password: mismo hash salado que v8/login, para que el re-login automático funcione.
+  await call(sess, "v2/bindEmail", { email, type: "1", password: md5Hex(password + PWD_SALT) }, { fetchImpl });
+  clearReg();
+  // La cuenta anónima ya tiene correo: entrar con email+password deja la sesión definitiva.
+  return signIn(email, password, { fetchImpl });
 }
 
 function store() {

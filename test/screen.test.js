@@ -34,7 +34,7 @@ test("sin cuenta: open carga sin cuenta y la pantalla es la bienvenida", async (
   const ans = await screenEvent({ name: "open", state: {} });
   assert.equal(ans.state.account, null);
   const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
-  assert.match(tree, /Crea tu cuenta/);
+  assert.match(tree, /toRegister/);
   assert.match(tree, /toLogin/);
 });
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginBean, withAuth, resetSession, getSession, credentials } from "../src/auth.js";
+import { loginBean, withAuth, resetSession, getSession, credentials, sendEmailCode, registerByEmail } from "../src/auth.js";
 import { md5Hex } from "../src/crypto.js";
 import { PortalError } from "../src/portal.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
@@ -116,6 +116,47 @@ test("withAuth propaga si el reintento también falla", async () => {
     PortalError,
   );
   assert.equal(n, 2);
+});
+
+test("registro: sesión anónima → código → validar → bind → login, en orden", async () => {
+  const prev = globalThis.kino;
+  const map = new Map();
+  const seen = [];
+  const route = (url) => {
+    const ep = String(url).split("/api/portalCore/")[1] || url;
+    seen.push(ep);
+    if (ep === "v3/snToken") return { returnCode: "0", data: { sn: "SN1", userId: "anon9", snToken: "anontok" } };
+    if (ep === "v8/login") return { returnCode: "0", data: { userToken: "sess1", userId: "anon9", remainingDays: 7 } };
+    return { returnCode: "0", data: {} };
+  };
+  const fetchImpl = async (url) => ({ status: 200, headers: {}, text: async () => JSON.stringify(route(url)) });
+  globalThis.kino = kinoWith({
+    storage: { get: (k) => (map.has(k) ? map.get(k) : null), set: (k, v) => void map.set(k, v), remove: (k) => void map.delete(k) },
+  });
+  try {
+    resetSession();
+    await sendEmailCode("nuevo@correo.com", { fetchImpl });
+    assert.deepEqual(seen, ["v3/snToken", "v8/active", "v2/sendEmailVerifyCode"]);
+    assert.ok(map.has("tl:reg"), "la sesión anónima queda guardada entre pasos");
+    const acc = await registerByEmail("123456", "miClave", { fetchImpl });
+    assert.deepEqual(seen.slice(3), ["v2/validateVerifyCode", "v2/bindEmail", "v8/login"]);
+    assert.equal(acc.email, "nuevo@correo.com");
+    assert.equal(acc.remainingDays, 7);
+    assert.ok(!map.has("tl:reg"), "el estado de registro se limpia tras crear la cuenta");
+  } finally {
+    resetSession();
+    globalThis.kino = prev;
+  }
+});
+
+test("registro sin pedir código antes falla con auth_required", async () => {
+  const prev = globalThis.kino;
+  globalThis.kino = kinoWith({ storage: { get: () => null, set: () => {}, remove: () => {} } });
+  try {
+    await assert.rejects(registerByEmail("000", "x", { fetchImpl: fakeFetch() }), (e) => e.code === "auth_required");
+  } finally {
+    globalThis.kino = prev;
+  }
 });
 
 test("withAuth no reintenta errores ajenos a la sesión", async () => {

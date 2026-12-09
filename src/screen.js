@@ -1,5 +1,6 @@
-// Pantalla del plugin: primero la cuenta (registro en la app oficial + login), antes que el catálogo.
-// Rutas: "main" (bienvenida o mi cuenta) y "login" (formulario). El login escribe email/password con `config`.
+// Pantalla del plugin: primero la cuenta (registro o login), antes que el catálogo.
+// Rutas: "main" (bienvenida o mi cuenta), "register" (correo → código+contraseña) y
+// "login" (correo+contraseña). Ambas escriben email/password con `config`.
 import { account, signIn, resetSession, sendEmailCode, registerByEmail } from "./auth.js";
 import { PortalError } from "./portal.js";
 
@@ -81,7 +82,6 @@ function registerPage(state) {
     }
     children.push({
       type: "Form", key: "register", onSubmitted: "register", children: [
-        { type: "TextField", key: "email", kind: "email", labelText: "Correo", labelTextEn: "Email", initialValue: state.registerEmail, required: true },
         { type: "TextField", key: "code", keyboardType: "number", labelText: "Código de verificación", labelTextEn: "Verification code", required: true },
         { type: "TextField", key: "password", obscureText: true, labelText: "Contraseña nueva", labelTextEn: "New password", required: true },
         { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contraseña", labelTextEn: "Confirm password", required: true },
@@ -198,13 +198,12 @@ export async function screenEvent({ name, value }) {
       }
     }
     case "register": {
-      const email = String((value && value.email) || "").trim();
       const code = String((value && value.code) || "").trim();
       const password = String((value && value.password) || "");
       const confirm = String((value && value.confirm) || "");
       if (password !== confirm) return { state: { registerError: "Las contraseñas no coinciden." } };
       try {
-        const acc = await registerByEmail(email, code, password);
+        const acc = await registerByEmail(code, password);
         return {
           config: { email: acc.email, password },
           state: { ready: true, loadError: null, registerEmail: null, registerError: null, account: acc },
