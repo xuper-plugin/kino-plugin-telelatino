@@ -31,6 +31,20 @@ function fakeFetch(routes) {
 
 const searchAns = (list) => ({ returnCode: "0", data: { resourceResult: { list } } });
 
+test("sin cuenta configurada, home/search/browse devuelven vacío sin tocar la red", async () => {
+  // Kino llama estas capacidades al calentar su Inicio apenas se instala, antes de que la persona entre.
+  const real = globalThis.kino.config.get;
+  globalThis.kino.config.get = () => undefined;
+  const boom = async () => { throw new Error("no debería llamar red sin cuenta"); };
+  try {
+    assert.deepEqual(await home({ fetchImpl: boom }), []);
+    assert.deepEqual(await search("x", { fetchImpl: boom }), []);
+    assert.deepEqual(await browse("cat:Action", null, { fetchImpl: boom }), { items: [] });
+  } finally {
+    globalThis.kino.config.get = real;
+  }
+});
+
 test("mapResource película", () => {
   const it = mapResource({ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" });
   assert.equal(it.id, "C1");

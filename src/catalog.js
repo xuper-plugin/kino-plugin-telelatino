@@ -1,6 +1,6 @@
 // Catálogo de TeleLatino: búsqueda, categorías, browse y home.
 import { call } from "./portal.js";
-import { withAuth } from "./auth.js";
+import { withAuth, hasSession } from "./auth.js";
 import { itemRef, catRef, decodeRef } from "./refs.js";
 import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 
@@ -113,10 +113,12 @@ async function searchPage(value, page, fetchImpl) {
 }
 
 export async function search(query, { fetchImpl } = {}) {
+  if (!hasSession()) return []; // Kino busca en todos los plugins aunque este no tenga cuenta
   return (await searchPage(query, 1, fetchImpl)).items;
 }
 
 export async function categories({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
   const ans = await withAuth(
     (sess) => call(sess, "v3/filterGenre", { language: "en" }, { fetchImpl }),
     { fetchImpl },
@@ -126,6 +128,7 @@ export async function categories({ fetchImpl } = {}) {
 }
 
 export async function browse(ref, cursor, { fetchImpl } = {}) {
+  if (!hasSession()) return { items: [] };
   const d = decodeRef(ref);
   // best-effort: la fila es una categoría; buscamos por el nombre del género.
   const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;

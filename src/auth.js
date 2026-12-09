@@ -32,6 +32,16 @@ function log(...args) {
   }
 }
 
+// ¿Hay forma de autenticarse? Credenciales en config, o una sesión ya viva (login recién hecho en el
+// mismo evento: _cached) o guardada. Kino llama home/search al calentar su Inicio apenas se instala,
+// aún sin cuenta: ahí esto es falso y esas capacidades devuelven vacío en vez de lanzar error.
+export function hasSession() {
+  if (cfg("email") && cfg("password")) return true;
+  if (_cached && !stale(_cached)) return true;
+  const s = loadStored();
+  return !!(s && !stale(s));
+}
+
 export function credentials() {
   const email = cfg("email");
   const password = cfg("password");

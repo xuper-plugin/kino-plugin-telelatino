@@ -3399,6 +3399,12 @@ function log(...args) {
   } catch (_) {
   }
 }
+function hasSession() {
+  if (cfg("email") && cfg("password")) return true;
+  if (_cached && !stale(_cached)) return true;
+  const s = loadStored();
+  return !!(s && !stale(s));
+}
 function credentials() {
   const email = cfg("email");
   const password = cfg("password");
@@ -3889,9 +3895,11 @@ async function searchPage(value, page2, fetchImpl) {
   return { items: extractList(list), full: list.length === PAGE_SIZE };
 }
 async function search(query, { fetchImpl } = {}) {
+  if (!hasSession()) return [];
   return (await searchPage(query, 1, fetchImpl)).items;
 }
 async function categories({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
   const ans = await withAuth(
     (sess) => call(sess, "v3/filterGenre", { language: "en" }, { fetchImpl }),
     { fetchImpl }
@@ -3900,6 +3908,7 @@ async function categories({ fetchImpl } = {}) {
   return Array.isArray(tags) ? tags.map((t2) => ({ id: t2, title: t2 })) : [];
 }
 async function browse(ref, cursor, { fetchImpl } = {}) {
+  if (!hasSession()) return { items: [] };
   const d = decodeRef(ref);
   const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
   const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
