@@ -440,8 +440,8 @@ function aoutput(out, instance) {
     throw new RangeError('"output" expected length >= ' + min);
   }
 }
-function createView(arr) {
-  return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+function createView(arr2) {
+  return new DataView(arr2.buffer, arr2.byteOffset, arr2.byteLength);
 }
 var hasHexBuiltin = /* @__PURE__ */ (() => (
   // @ts-ignore
@@ -2950,8 +2950,8 @@ var VOD_SECTIONS = ["magispro_Recommend", "magispro_moviestv", "magispro_seriest
 var FEATURED_CODES = ["latinotvod_featured01", "latinotvod_featured02", "latinotvod_featured03", "latinotvod_featured04", "latinotvod_featured05"];
 
 // src/crypto.js
-function utf8Encode(str2) {
-  const s = String(str2 == null ? "" : str2);
+function utf8Encode(str3) {
+  const s = String(str3 == null ? "" : str3);
   const out = [];
   for (let i2 = 0; i2 < s.length; i2++) {
     let c = s.charCodeAt(i2);
@@ -3051,8 +3051,8 @@ function customB64Encode(bytes) {
   }
   return out;
 }
-function customB64Decode(str2) {
-  let s = str2;
+function customB64Decode(str3) {
+  let s = str3;
   while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
   if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   const out = new Uint8Array(Math.floor(s.length * 6 / 8));
@@ -3871,8 +3871,8 @@ function safeDecode(s) {
     return String(s);
   }
 }
-function parseQuery(str2) {
-  let s = String(str2 == null ? "" : str2);
+function parseQuery(str3) {
+  let s = String(str3 == null ? "" : str3);
   const q = s.indexOf("?");
   if (q >= 0) s = s.slice(q + 1);
   const out = {};
@@ -4025,12 +4025,12 @@ async function resolve(ref, { fetchImpl } = {}) {
 function mapEpisodes(data, seriesId) {
   const d = data || {};
   const a = d.assetData || {};
-  const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
+  const arr2 = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
   const sibs = (Array.isArray(a.sameSeasonSeriesList) ? a.sameSeasonSeriesList : []).map((s) => ({ id: String(s && s.contentId || ""), number: Number(s && s.seasonNumber) })).filter((s) => /^[A-Za-z0-9._~-]{1,128}$/.test(s.id) && Number.isInteger(s.number) && s.number >= 1).sort((x2, y) => x2.number - y.number);
   const own = sibs.find((s) => s.id === String(seriesId));
   const season = own ? own.number : 1;
   const episodes3 = [];
-  (Array.isArray(arr) ? arr : []).forEach((e, i2) => {
+  (Array.isArray(arr2) ? arr2 : []).forEach((e, i2) => {
     if (!e || typeof e !== "object") return;
     const raw = e.seriesNumber ?? e.episodeNumber ?? e.episode ?? e.number ?? i2 + 1;
     const n = Number(raw) || i2 + 1;
@@ -4612,11 +4612,11 @@ var SALT = Uint8Array.of(
   192
 );
 function sign_o3(token, ms) {
-  const str2 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
-  const length = str2.length + SALT.length;
+  const str3 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
+  const length = str3.length + SALT.length;
   const padded = new Uint8Array(Math.ceil((length + 9) / 64) * 64);
-  for (let i2 = 0; i2 < str2.length; i2++) padded[i2] = str2.charCodeAt(i2) & 255;
-  padded.set(SALT, str2.length);
+  for (let i2 = 0; i2 < str3.length; i2++) padded[i2] = str3.charCodeAt(i2) & 255;
+  padded.set(SALT, str3.length);
   padded[length] = 128;
   const dv = new DataView(padded.buffer);
   dv.setUint32(padded.length - 8, length * 8 >>> 0, true);
@@ -5009,12 +5009,66 @@ async function screenEvent({ name, value, arg, state = {} }) {
   }
 }
 
+// src/football.js
+var arr = (x2) => Array.isArray(x2) ? x2 : [];
+var str2 = (x2) => x2 == null ? "" : String(x2);
+var team = (t2) => ({ name: str2(t2 && t2.teamName), alias: str2(t2 && t2.teamAlias), logo: https(str2(t2 && t2.teamLogo)) });
+var get = (sess, path, fetchImpl) => callGet(sess, path, { fetchImpl }).then((r) => r && r.data || {});
+function parseMatch(list, channelCode) {
+  const g = arr(list).find((x2) => x2 && arr(x2.channelInfoList).some((c) => c && c.channelCode === channelCode));
+  if (!g) return null;
+  return {
+    gameId: str2(g.gameId),
+    teamA: team(g.team_a),
+    teamB: team(g.team_b),
+    league: str2(g.matchName),
+    score: str2(g.score),
+    state: str2(g.gameState),
+    logo: https(str2(g.matchLogo))
+  };
+}
+function matchByChannelCode(channelCode, { fetchImpl } = {}) {
+  return withAuth(async (sess) => {
+    const d = await get(sess, "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en", fetchImpl);
+    return parseMatch(d.teamList, channelCode);
+  }, { fetchImpl });
+}
+var KINDS = { 1: "goal", 2: "yellow", 3: "red", 4: "sub" };
+var minOf = (t2) => {
+  const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(str2(t2));
+  return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 0;
+};
+function parseTimeline(data) {
+  const out = [];
+  for (const side2 of ["a", "b"]) {
+    for (const e of arr(data && data["team_" + side2] && data["team_" + side2].teamEvent)) {
+      const name = str2(e && e.eventName).trim();
+      if (!name) continue;
+      const n = name.toLowerCase();
+      const kind = KINDS[str2(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
+      const text2 = name.replace(/\s+(Goal|Yellow Card|Red Card|Substitution)$/i, "");
+      out.push({ min: minOf(e.eventTime), time: str2(e.eventTime), team: side2, kind, text: text2 });
+    }
+  }
+  return out.sort((x2, y) => x2.min - y.min);
+}
+var player = (p) => ({ name: str2(p && p.name), number: str2(p && p.number) });
+var side = (t2) => ({
+  squad: str2(t2 && t2.squad),
+  goalkeeper: t2 && t2.goalkeeper && t2.goalkeeper.name ? player(t2.goalkeeper) : null,
+  players: arr(t2 && t2.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
+});
+var parseLineUps = (data) => ({ a: side(data && data.team_a), b: side(data && data.team_b) });
+var timeline = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseTimeline(await get(sess, "epg/v2/getTeamEvent?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
+var lineUps = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseLineUps(await get(sess, "epg/v2/getLineUps?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
+
 // src/panel.js
 var keyOf = (i2) => `t-${i2.id}-${i2.kind === "series" ? 0 : 1}`;
 var KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
 async function panel(context = {}) {
   const d = decodeRef(context.ref);
   const title = context.title || "TeleLatino";
+  if (context.kind === "live") return livePanel(d.channelCode, title, context.tab);
   if (d.kind === "episode" && d.seriesContentId) {
     return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
   }
@@ -5048,6 +5102,64 @@ async function panelAction(event) {
   } catch (_) {
   }
   return { message: "No se pudo abrir este t\xEDtulo" };
+}
+var TABS = [
+  { id: "resumen", label: "Resumen", labelEn: "Summary" },
+  { id: "crono", label: "Cronolog\xEDa", labelEn: "Timeline" },
+  { id: "form", label: "Alineaciones", labelEn: "Line-ups" }
+];
+var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
+var STATE = { in: ["\u{1F534} En vivo", "\u{1F534} Live"], pre: ["Por comenzar", "Upcoming"], post: ["Finalizado", "Full time"] };
+var logoEl = (u, alt) => String(u).startsWith("https://") ? [{ type: "image", url: u, aspect: "1:1", alt }] : [];
+var tname = (t2) => t2.name || t2.alias || "?";
+function header(m) {
+  const [es, en] = STATE[m.state] || ["", ""];
+  const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
+  const sc = `${tname(m.teamA)}   ${score}   ${tname(m.teamB)}`;
+  const la = logoEl(m.teamA.logo, m.teamA.name), lb = logoEl(m.teamB.logo, m.teamB.name);
+  return [
+    { type: "section", title: m.league || "F\xFAtbol", titleEn: m.league || "Football", text: es, textEn: en },
+    ...la.length && lb.length ? [{ type: "row", stackOnNarrow: false, align: "center", children: [
+      { type: "col", children: la },
+      { type: "col", weight: 3, children: [{ type: "status", text: sc }] },
+      { type: "col", children: lb }
+    ] }] : [{ type: "status", text: sc }]
+  ];
+}
+var evLine = (m, e) => `${ICON[e.kind]} ${e.time} ${e.text} (${e.team === "a" ? m.teamA.alias || m.teamA.name : m.teamB.alias || m.teamB.name})`;
+var lines = (a) => ({ type: "text", text: a.join("\n") });
+function lineupEls(m, lu) {
+  const out = [];
+  for (const k of ["a", "b"]) {
+    const t2 = lu[k];
+    const list = [...t2.goalkeeper ? [t2.goalkeeper] : [], ...t2.players.filter((p) => !(t2.goalkeeper && p.name === t2.goalkeeper.name))];
+    if (!list.length) continue;
+    const title = tname(k === "a" ? m.teamA : m.teamB) + (t2.squad ? "  " + t2.squad : "");
+    out.push({ type: "section", title, titleEn: title }, lines(list.map((p) => `${(p.number || "").padStart(2)}  ${p.name}`)));
+  }
+  return out;
+}
+async function livePanel(channelCode, title, tabWanted) {
+  const base = { title, titleEn: title };
+  let m = null;
+  try {
+    m = channelCode ? await matchByChannelCode(channelCode) : null;
+  } catch (_) {
+  }
+  if (!m) return { ...base, elements: [] };
+  const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "resumen";
+  let body = [];
+  try {
+    if (tab === "form") body = lineupEls(m, await lineUps(m.gameId));
+    else {
+      const tl = await timeline(m.gameId);
+      const evs = tab === "crono" ? tl : tl.filter((e) => e.kind === "goal");
+      if (evs.length) body = [{ type: "section", title: tab === "crono" ? "Cronolog\xEDa" : "Goles", titleEn: tab === "crono" ? "Timeline" : "Goals" }, lines(evs.map((e) => evLine(m, e)))];
+    }
+  } catch (_) {
+  }
+  if (!body.length) body = [{ type: "status", text: "Sin datos por ahora", textEn: "No data yet" }];
+  return { ...base, tabs: TABS, tab, ...m.state === "in" ? { refreshMs: 15e3 } : {}, elements: [...header(m), ...body] };
 }
 
 // src/plugin.js

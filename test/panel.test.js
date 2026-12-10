@@ -10,7 +10,7 @@ globalThis.kino = {
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
   fetch: async (url) => {
     const ep = epOf(url);
-    const body = trialRoute(ep, 1) || routes[ep] || { returnCode: "1", errorMessage: "no route " + ep };
+    const body = trialRoute(ep, 1) || routes[ep] || routes[ep.split("?")[0]] || { returnCode: "1", errorMessage: "no route " + ep };
     return { status: 200, headers: {}, text: async () => JSON.stringify(body) };
   },
 };
@@ -49,6 +49,48 @@ test("panelAction de un relacionado abre el título por IMDb (go.titleByIds)", a
   routes["v4/getItemData"] = { returnCode: "0", data: { assetData: { contentId: "R1", name: "x" } } };
   assert.ok((await panelAction({ key: "t-R1-1" })).message); // sin IMDb no hay a dónde ir
   assert.equal(await panelAction({ key: "otra" }), null);
+});
+
+const okEpg = (data) => ({ returnCode: "0", data });
+function footballRoutes(state = "in") {
+  routes["epg/v4/getNearestMatch"] = okEpg({ teamList: [{ gameId: 7, matchName: "Liga", gameState: state, score: "1-0",
+    team_a: { teamName: "Alfa", teamAlias: "ALF", teamLogo: "http://x/a.png" }, team_b: { teamName: "Beta" },
+    channelInfoList: [{ channelCode: "cyx_match_7_720p" }] }] });
+  routes["epg/v2/getTeamEvent"] = okEpg({
+    team_a: { teamEvent: [{ eventName: "Pepe Goal", eventTime: "50'", eventType: "1" }] },
+    team_b: { teamEvent: [{ eventName: "Juan Yellow Card", eventTime: "10'", eventType: "2" }] } });
+  routes["epg/v2/getLineUps"] = okEpg({ team_a: { squad: "4-4-2", goalkeeper: { name: "Arq", number: "1" }, playerList: [[{ name: "Dos", number: "2" }]] }, team_b: {} });
+}
+
+test("live: marcador, pestañas y goles; refresh solo en juego", async () => {
+  footballRoutes("in");
+  const p = await panel({ kind: "live", ref: "live:cyx_match_7_720p", title: "Match 7" });
+  assert.deepEqual(p.tabs.map((t) => t.id), ["resumen", "crono", "form"]);
+  assert.equal(p.tab, "resumen");
+  assert.equal(p.refreshMs, 15000);
+  assert.ok(p.elements.some((e) => e.type === "status" && /Alfa\s+1\s+-\s+0\s+Beta/.test(e.text)));
+  assert.ok(JSON.stringify(p.elements).includes("⚽ 50' Pepe (ALF)"));
+  assert.ok(!JSON.stringify(p.elements).includes("Juan"));
+  footballRoutes("post");
+  assert.equal((await panel({ kind: "live", ref: "live:cyx_match_7_720p" })).refreshMs, undefined);
+});
+
+test("live: crono ordena por minuto y form lista arquero primero", async () => {
+  footballRoutes("in");
+  const c = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "crono" });
+  const txt = c.elements.find((e) => e.type === "text").text;
+  assert.ok(txt.indexOf("🟨 10'") < txt.indexOf("⚽ 50'"));
+  const f = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "form" });
+  const names = f.elements.filter((e) => e.type === "text")[0].text;
+  assert.ok(names.indexOf("Arq") < names.indexOf("Dos"));
+  assert.ok(f.elements.some((e) => e.type === "section" && e.title === "Alfa  4-4-2"));
+});
+
+test("live: canal sin partido -> panel mínimo sin error", async () => {
+  footballRoutes("in");
+  const p = await panel({ kind: "live", ref: "live:otro", title: "Canal" });
+  assert.deepEqual(p.elements, []);
+  assert.equal(p.title, "Canal");
 });
 
 test("sin sesión el panel no rompe", async () => {
