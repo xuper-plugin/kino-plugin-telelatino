@@ -45,7 +45,7 @@ test("mapResource película", () => {
   assert.equal(it.id, "C1");
   assert.equal(it.title, "Peli");
   assert.equal(it.kind, "movie");
-  assert.equal(it.poster, "http://p/1.jpg");
+  assert.equal(it.poster, "https://p/1.jpg");
   assert.equal(it.ref, "v:C1:1"); // ref string opaco (type 1 = película)
 });
 
@@ -58,15 +58,15 @@ test("mapResource toma póster de posterList y año de releaseTime (forma real d
       { fileUrl: "http://p/poster.jpg", fileType: "poster" },
     ],
   });
-  assert.equal(it.poster, "http://p/poster.jpg");
+  assert.equal(it.poster, "https://p/poster.jpg");
   assert.equal(it.year, "2022");
-  assert.equal(it.backdrop, "http://p/stage.jpg");
+  assert.equal(it.backdrop, "https://p/stage.jpg");
   assert.equal(it.score, undefined);
   assert.equal(mapResource({ contentId: "X", score: "8.4" }).score, 8.4);
   assert.equal(mapResource({ contentId: "X", score: "0" }).score, undefined);
   assert.equal(mapResource({ contentId: "X", score: 11 }).score, undefined);
   assert.equal(mapResource({ contentId: "X" }).backdrop, "");
-  assert.equal(mapResource({ contentId: "X", posterList: [{ fileUrl: "http://p/i.jpg", fileType: "icon" }] }).poster, "http://p/i.jpg");
+  assert.equal(mapResource({ contentId: "X", posterList: [{ fileUrl: "http://p/i.jpg", fileType: "icon" }] }).poster, "https://p/i.jpg"); // http del portal → https
 });
 
 test("search muestra una entrada por serie (temporada más baja) con el nombre sin 'T1'", async () => {
@@ -220,7 +220,7 @@ test("featured: banner preferido en backdrop, máx 5, [] si falla", async () => 
 });
 
 test("home antepone fila 'En vivo ahora' (kind:live, sin ref) cuando hay partidos, y la omite si no", async () => {
-  const games = [{ gameName: "A vs B", gameState: "in", matchLogo: "https://img/m.png", channelInfoList: [{ channelCode: "CH1" }] }];
+  const games = [{ gameName: "A vs B", gameState: "in", matchLogo: "http://img/m.png", channelInfoList: [{ channelCode: "CH1" }] }]; // http del portal → poster https
   const f = async (url) => {
     const ep = epOf(url);
     let payload = trialRoute(ep, 1);

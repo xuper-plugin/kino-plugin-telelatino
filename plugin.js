@@ -4222,7 +4222,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const title = String(g.gameName || ch && ch.channelName || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    const img = String(g.matchLogo || g.team_a && g.team_a.teamLogo || g.team_b && g.team_b.teamLogo || "");
+    const img = https(g.matchLogo || g.team_a && g.team_a.teamLogo || g.team_b && g.team_b.teamLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
     items.push({ id: code, title, ref: liveRef(code), ...art });
   }
@@ -4237,10 +4237,11 @@ function liveNow({ fetchImpl } = {}) {
 
 // src/catalog.js
 var PAGE_SIZE2 = 25;
+var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
 function posterFrom(list) {
   if (!Array.isArray(list)) return "";
   const by = (t2) => list.find((p) => p && p.fileType === t2 && p.fileUrl);
-  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+  return https((by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl);
 }
 var IMDB_ID2 = /^tt\d{5,10}$/;
 function detailInfo(a) {
@@ -4250,7 +4251,7 @@ function detailInfo(a) {
   const poster = posterFrom(x2.posterList);
   if (poster) out.poster = poster;
   const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  if (stage) out.backdrop = stage.fileUrl;
+  if (stage) out.backdrop = https(stage.fileUrl);
   if (x2.description) out.overview = String(x2.description);
   const year = String(x2.releaseTime || "").slice(0, 4);
   if (/^\d{4}$/.test(year)) out.year = year;
@@ -4292,10 +4293,10 @@ function mapResource(r) {
     ref: itemRef(id, kind === "series" ? "0" : "1"),
     title: x2.name || x2.title || "",
     kind,
-    poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList),
+    poster: https(x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList)),
     year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
     overview: x2.description || x2.intro || "",
-    backdrop: stage ? stage.fileUrl : "",
+    backdrop: stage ? https(stage.fileUrl) : "",
     ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
   };
 }
@@ -4429,7 +4430,7 @@ async function featured({ fetchImpl } = {}) {
     return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x2) => {
       const it = mapResource(x2);
       const banner = (x2.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
-      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
+      return { ...it, backdrop: https(banner ? banner.fileUrl : it.backdrop || it.poster) };
     }).filter((i2) => i2.id).slice(0, 5);
   } catch (_) {
     return [];

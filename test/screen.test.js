@@ -91,12 +91,12 @@ test("featured: usa los destacados reales (banner) y, si no hay, deriva del Home
   let open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.featured.length, 1);
   assert.equal(open.state.featured[0].id, "F1");
-  assert.equal(open.state.featured[0].backdrop, "http://p/bf.jpg");
+  assert.equal(open.state.featured[0].backdrop, "https://p/bf.jpg");
   featAns = [];
   resetSession();
   open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.featured[0].id, "C1"); // derivado de la primera fila
-  assert.equal(open.state.featured[0].backdrop, "http://p/sC1.jpg");
+  assert.equal(open.state.featured[0].backdrop, "https://p/sC1.jpg");
 });
 
 // Estado a mano para el Home D: 2 filas, 2 destacados.
@@ -143,7 +143,7 @@ test("openGenre abre la pantalla de la categoría (titleGrid)", async () => {
 
 test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin imagen solo el texto", async () => {
   const st = homeState();
-  st.home[0].img = "http://p/b1.jpg";
+  st.home[0].img = "https://p/b1.jpg";
   const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } })));
   const kids = tree.body.children[0].children;
   const cards = kids.find((n) => n.type === "GridView").children;
@@ -152,7 +152,7 @@ test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin 
   const stack = cards[0].children[0];
   assert.equal(stack.type, "Stack");
   assert.deepEqual(stack.children.map((n) => n.type), ["Image", "Column", "Text"]);
-  assert.equal(stack.children[0].url, "http://p/b1.jpg");
+  assert.equal(stack.children[0].url, "https://p/b1.jpg");
   assert.equal(has(cards[0], "Row"), false);
   assert.deepEqual(cards[1].children[0].children.map((n) => n.type), ["Text"]); // sin imagen
   assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
@@ -198,7 +198,7 @@ test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/
   try {
     // open: imágenes del portal (rápido, sin TMDB) y pide el tic de fondo
     const open = (await screenEvent({ name: "open", state: {} })).state;
-    assert.equal(open.home[0].items[0].poster, "http://p/C1.jpg");
+    assert.equal(open.home[0].items[0].poster, "https://p/C1.jpg");
     assert.equal(open.enrichPending, true);
     const tree = await screen({ state: open, route: { name: "main" }, caps: [], insets: {} });
     assert.deepEqual(tree.every, { ms: 1500, event: "enrich" });
@@ -207,7 +207,7 @@ test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/
     assert.equal(st.enrichPending, false);
     const items = Object.fromEntries(st.home[0].items.map((i) => [i.id, i]));
     assert.equal(items.C1.poster, "https://image.tmdb.org/t/p/w342/p.jpg");
-    assert.equal(items.N1.poster, "http://p/N1.jpg");
+    assert.equal(items.N1.poster, "https://p/N1.jpg");
     assert.equal(st.home[0].img, "https://image.tmdb.org/t/p/w780/b.jpg");
     assert.equal(st.featured[0].backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");
     assert.ok(log.some(([p, q]) => p === "/search/tv" && q.first_air_date_year === "2022"));
@@ -219,8 +219,8 @@ test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/
 
 test("open sin kino.tmdb: todo cae a la imagen del portal", async () => {
   const st = (await screenEvent({ name: "open", state: {} })).state;
-  assert.equal(st.home[0].items[0].poster, "http://p/C1.jpg");
-  assert.equal(st.home[0].img, "http://p/sC1.jpg");
+  assert.equal(st.home[0].items[0].poster, "https://p/C1.jpg");
+  assert.equal(st.home[0].img, "https://p/sC1.jpg");
 });
 
 test("enrichArt: tope MAX=40 y respeta el deadline", async () => {

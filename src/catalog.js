@@ -8,11 +8,14 @@ import { liveNow } from "./live.js";
 
 const PAGE_SIZE = 25;
 
+// El portal sirve las imágenes como http://; Kino solo carga https (el mismo host responde por https). Las subimos a https.
+export const https = (u) => (typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : (u || ""));
+
 // El portal manda las imágenes en posterList[{fileUrl, fileType: poster|icon|stage}]; preferimos la vertical.
 export function posterFrom(list) {
   if (!Array.isArray(list)) return "";
   const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
-  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+  return https((by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl);
 }
 
 const IMDB_ID = /^tt\d{5,10}$/;
@@ -28,7 +31,7 @@ export function detailInfo(a) {
   const poster = posterFrom(x.posterList);
   if (poster) out.poster = poster;
   const stage = Array.isArray(x.posterList) && x.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  if (stage) out.backdrop = stage.fileUrl;
+  if (stage) out.backdrop = https(stage.fileUrl);
   if (x.description) out.overview = String(x.description);
   const year = String(x.releaseTime || "").slice(0, 4);
   if (/^\d{4}$/.test(year)) out.year = year;
@@ -76,10 +79,10 @@ export function mapResource(r) {
     ref: itemRef(id, kind === "series" ? "0" : "1"),
     title: x.name || x.title || "",
     kind,
-    poster: x.imgUrl || x.posterUrl || x.cover || x.verticalImg || posterFrom(x.posterList),
+    poster: https(x.imgUrl || x.posterUrl || x.cover || x.verticalImg || posterFrom(x.posterList)),
     year: x.year || x.releaseYear || String(x.releaseTime || "").slice(0, 4),
     overview: x.description || x.intro || "",
-    backdrop: stage ? stage.fileUrl : "",
+    backdrop: stage ? https(stage.fileUrl) : "",
     ...(Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}),
   };
 }
@@ -215,7 +218,7 @@ export async function featured({ fetchImpl } = {}) {
     return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x) => {
       const it = mapResource(x);
       const banner = (x.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
-      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
+      return { ...it, backdrop: https(banner ? banner.fileUrl : it.backdrop || it.poster) };
     }).filter((i) => i.id).slice(0, 5);
   } catch (_) {
     return [];

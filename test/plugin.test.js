@@ -95,8 +95,8 @@ test("details: ficha de película con IMDb (como Xuper) y null ante cualquier fa
   routes = { "v4/getItemData": { returnCode: "0", data: { assetData: MOVIE_ASSET } } };
   const d = await plugin.details("v:M1:1");
   assert.deepEqual(d.ids, { imdb: "tt13186306" });
-  assert.equal(d.poster, "http://p/poster.jpg");
-  assert.equal(d.backdrop, "http://p/stage.jpg");
+  assert.equal(d.poster, "https://p/poster.jpg");
+  assert.equal(d.backdrop, "https://p/stage.jpg");
   assert.equal(d.year, "2025");
   assert.equal(d.rating, 5);
   assert.equal(d.runtimeMinutes, 145);
@@ -130,7 +130,7 @@ test("episodes: la serie lleva su ficha con IMDb y TMDB completa capítulos (kin
   assert.equal(r.series.title, "Tropa Acción");
   assert.equal(r.series.ids.imdb, "tt15527308");
   assert.equal(r.series.ids.tmdb, 42);
-  assert.equal(r.series.poster, "http://p/sp.jpg");
+  assert.equal(r.series.poster, "https://p/sp.jpg");
   assert.equal(r.episodes[0].title, "El inicio"); // nombre real de TMDB
   assert.equal(r.episodes[1].title, "Capítulo 2"); // TMDB solo numera: queda el nuestro
   assert.equal(r.episodes[0].still, "https://image.tmdb.org/t/p/w300/a.jpg");
