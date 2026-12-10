@@ -26,25 +26,7 @@ function fmtPortalDay(s) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
 
-const logoHero = {
-  type: "Card", key: "hero", radius: "large", background: "surface", children: [
-    { type: "Column", padding: 24, gap: 12, crossAxisAlignment: "center", children: [
-      { type: "Image", key: "heroLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
-      t("TeleLatino TV", "TeleLatino TV", { style: "h2", bold: true }),
-    ] },
-  ],
-};
 
-function expiredView() {
-  return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
-    logoHero,
-    { type: "MaterialBanner", role: "warning", title: "Tu prueba terminó", titleEn: "Your trial ended",
-      text: "Los 3 días de esta sesión se acabaron.", textEn: "This session's 3 days are over." },
-    { type: "Button", key: "renew", variant: "primary", icon: "refresh", labelText: "Renovar prueba", labelTextEn: "Renew trial",
-      onPressed: { event: "renewTrial", timeoutMs: 15000 } },
-    t("Se crea una sesión nueva con 3 días más.", "A new session with 3 more days is created.", { style: "caption", color: "muted", textAlign: "center" }),
-  ]);
-}
 
 // ── Home helpers ──
 
@@ -188,7 +170,6 @@ async function loadHome() {
 function settingsPage(a) {
   const until = fmtPortalDay(a.memberUntil);
   const days = a.remainingDays;
-  const expired = days != null && days <= 0;
   const membershipCard = days != null && days > 0
     ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
         { type: "Column", padding: 16, gap: 12, children: [
@@ -217,10 +198,6 @@ function settingsPage(a) {
     ] },
     membershipCard,
   ];
-  if (expired) {
-    children.push({ type: "Button", variant: "primary", key: "renew", icon: "refresh",
-      labelText: "Renovar prueba", labelTextEn: "Renew trial", onPressed: { event: "renewTrial", timeoutMs: 15000 } });
-  }
   children.push(t("TeleLatino TV · plugin de Kino", "TeleLatino TV · Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar("Configuración", "Settings", backBtn), children);
 }
@@ -242,7 +219,6 @@ export async function screen({ state, route, caps, insets, device }) {
     ]);
   }
   if (!state.welcomed) return paywallView({ device });
-  if (state.expired) return expiredView();
   return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : paywallView({ device });
 }
 
@@ -254,10 +230,13 @@ function errorText(e) {
 async function load() {
   const welcomed = isWelcomed();
   try {
-    const sess = await getSession();
-    if (!sess) return { state: { ready: true, welcomed, account: null, expired: false } };
-    if (membershipExpired(sess.meta)) return { state: { ready: true, welcomed, account: null, expired: true } };
-    return { state: { ready: true, welcomed, account: sess.meta, expired: false, ...(await loadHome()) } };
+    let sess = await getSession();
+    if (!sess) return { state: { ready: true, welcomed, account: null } };
+    if (membershipExpired(sess.meta)) {
+      resetSession();
+      sess = await activate();
+    }
+    return { state: { ready: true, welcomed, account: sess.meta, ...(await loadHome()) } };
   } catch (e) {
     return { state: { ready: true, welcomed, account: null, loadError: errorText(e) } };
   }
@@ -276,20 +255,9 @@ export async function screenEvent({ name, value, arg, state = {} }) {
       markWelcomed();
       try {
         const sess = await activate();
-        return { state: { ready: true, welcomed: true, loadError: null, expired: false, account: sess.meta, ...(await loadHome()) },
-          toast: "Prueba activada · 3 días", toastEn: "Trial activated · 3 days" };
+        return { state: { ready: true, welcomed: true, loadError: null, account: sess.meta, ...(await loadHome()) } };
       } catch (e) {
         return { state: { ready: true, welcomed: true, loadError: errorText(e), account: null } };
-      }
-    }
-    case "renewTrial": {
-      resetSession();
-      try {
-        const sess = await activate();
-        return { state: { ready: true, loadError: null, expired: false, account: sess.meta, ...(await loadHome()) },
-          toast: "Prueba renovada · 3 días", toastEn: "Trial renewed · 3 days" };
-      } catch (e) {
-        return { state: { loadError: errorText(e) } };
       }
     }
     case "back":

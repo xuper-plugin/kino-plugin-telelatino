@@ -193,7 +193,10 @@ function isExpired(e) {
 
 export async function withAuth(fn, { fetchImpl } = {}) {
   let sess = await getSession({ fetchImpl });
-  if (!sess) sess = await activate({ fetchImpl });
+  if (!sess || membershipExpired(sess.meta)) {
+    resetSession();
+    sess = await activate({ fetchImpl });
+  }
   try {
     return await fn(sess);
   } catch (e) {
