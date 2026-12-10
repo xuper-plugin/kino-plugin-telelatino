@@ -3,11 +3,7 @@
 import { x25519 as x25519Curve } from "@noble/curves/ed25519.js";
 import { md5 as md5Hash } from "@noble/hashes/legacy.js";
 import { cbc, ecb } from "@noble/ciphers/aes.js";
-import {
-  EDC005_HEX,
-  B64_ALPHABET,
-  PORTAL_COOKIE_HEADERS,
-} from "./constants.js";
+import { needConsts } from "./consts.js";
 
 // QuickJS (el runtime de Kino) NO trae TextEncoder/TextDecoder: utf8 a mano.
 export function utf8Encode(str) {
@@ -67,7 +63,6 @@ export function bytesToHex(b) {
   return s;
 }
 
-const EDC005 = hexToBytes(EDC005_HEX);
 const COOKIE_S_MAGIC = new Uint8Array([0x6f, 0x31]);
 
 export function md5(bytes) {
@@ -105,15 +100,26 @@ function concat(...arrs) {
 
 // key_d = MD5( X25519(scalar, EDC005) || EDC005 || field164 )
 export function deriveKeyD(scalar) {
+  const EDC005 = hexToBytes(needConsts().edc005);
   const shared = x25519(scalar, EDC005);
   return md5Hash(concat(shared, EDC005, x25519Base(scalar)));
 }
 
 // ── custom base64 (6 bits por carácter, sin padding, alfabeto permutado) ──
-const REV = {};
-for (let i = 0; i < B64_ALPHABET.length; i++) REV[B64_ALPHABET[i]] = i;
+let _rev = null;
+let _revFor = "";
+function rev() {
+  const A = needConsts().b64;
+  if (_revFor !== A) {
+    _rev = {};
+    for (let i = 0; i < A.length; i++) _rev[A[i]] = i;
+    _revFor = A;
+  }
+  return _rev;
+}
 
 export function customB64Encode(bytes) {
+  const B64_ALPHABET = needConsts().b64;
   let out = "";
   let i = 0;
   for (; i + 2 < bytes.length; i += 3) {
@@ -142,6 +148,7 @@ export function customB64Decode(str) {
   let s = str;
   while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
   if (s.length % 4 === 1) throw new Error("custom_b64: longitud inválida");
+  const REV = rev();
   const out = new Uint8Array(Math.floor((s.length * 6) / 8));
   let acc = 0;
   let bits = 0;
@@ -202,7 +209,7 @@ export function mintCookieS(f164) {
 }
 
 export function mintCookieD(scalar) {
-  return contentEncrypt(utf8(PORTAL_COOKIE_HEADERS), deriveKeyD(scalar));
+  return contentEncrypt(utf8(needConsts().cookieHeaders), deriveKeyD(scalar));
 }
 
 export function randomScalar() {

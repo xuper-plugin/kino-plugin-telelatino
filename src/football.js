@@ -2,7 +2,7 @@
 import { withAuth } from "./auth.js";
 import { https } from "./catalog.js";
 import { callGet } from "./portal.js";
-import { APK } from "./constants.js";
+import { needConsts } from "./consts.js";
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 const str = (x) => (x == null ? "" : String(x));
@@ -20,7 +20,7 @@ export function parseMatch(list, channelCode) {
 
 export function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   return withAuth(async (sess) => {
-    const d = await get(sess, "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en", fetchImpl);
+    const d = await get(sess, "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en", fetchImpl);
     return parseMatch(d.teamList, channelCode);
   }, { fetchImpl });
 }

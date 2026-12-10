@@ -8,6 +8,7 @@ import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO } from "./paywall.js";
+import { refreshConsts } from "./consts.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -394,6 +395,7 @@ export async function screen({ state, route, caps, insets }) {
     if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: 3 }]);
   }
+  if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
     return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
@@ -405,6 +407,18 @@ export async function screen({ state, route, caps, insets }) {
   const tree = homePage(state, Array.isArray(caps) ? caps : [], insets || {});
   if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
   return tree;
+}
+
+const CONSTS_MSG = {
+  not_member: ["TeleLatino TV solo funciona para miembros del grupo de Kino en Telegram.", "TeleLatino TV only works for members of Kino's Telegram group."],
+  not_available: ["Valida tu Telegram en Kino para activar TeleLatino TV.", "Validate your Telegram in Kino to activate TeleLatino TV."],
+};
+function constsPage(code) {
+  const m = CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
+  return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+    { type: "MaterialBanner", role: "warning", title: "TeleLatino TV no está activo", titleEn: "TeleLatino TV is not active", text: m[0], textEn: m[1] },
+    { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
+  ]);
 }
 
 function errorText(e) {
@@ -438,8 +452,12 @@ async function enrichTick() {
 export async function screenEvent({ name, value, arg, state = {}, route }) {
   switch (name) {
     case "open":
-    case "retry":
-      return load();
+    case "retry": {
+      const r = await refreshConsts();
+      if (!r.ok) return { state: { ready: true, account: null, constsError: r.code || "unavailable" } };
+      const out = await load();
+      return { ...out, state: { ...out.state, constsError: null } };
+    }
     case "enrich":
       return enrichTick();
     case "pwKofi":

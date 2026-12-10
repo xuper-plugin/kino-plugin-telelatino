@@ -4,12 +4,13 @@ import { parsePlaySources, vodCdns, buildCdnUrl, resolve, episodes } from "../sr
 import { resetSession } from "../src/auth.js";
 import { trialRoute, epOf } from "./trial-route.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { withConsts, C } from "./helpers/consts.js";
 
 // Shim de Kino autocontenido (crypto para la sesión + config = formulario de Ajustes).
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
-};
+});
 
 const fixture = (movieList) => ({
   name: "Peli",
@@ -61,7 +62,7 @@ test("buildCdnUrl arma la URL del CDN", () => {
   assert.ok(u.startsWith("http://goovdme.x/vod/MC1_media.ts?"));
   assert.ok(u.includes("media_code=MC1"));
   assert.ok(u.includes("token=T"));
-  assert.ok(u.includes("app_id=com.spanish.latinotvod"));
+  assert.ok(u.includes("app_id=" + C.apk));
 });
 
 function makeFetch(startPlay) {

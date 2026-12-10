@@ -1,11 +1,17 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.9.20",
+  "version": "0.10.0",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
-  "theme": { "accent": "#FF7A45", "onAccent": "#1A0E07", "background": "#0D0E13", "surface": "#171922", "highlight": "#F4F1EC" },
+  "theme": {
+    "accent": "#FF7A45",
+    "onAccent": "#1A0E07",
+    "background": "#0D0E13",
+    "surface": "#171922",
+    "highlight": "#F4F1EC"
+  },
   "description": "Películas y series de TeleLatino TV. Entra con un toque y disfruta 3 días de prueba gratis.",
   "discoverable": true,
   "capabilities": [
@@ -16,7 +22,9 @@
     "resolve",
     "download",
     "screen",
-    "channels"
+    "channels",
+    "identity",
+    "vault"
   ],
   "categories": [
     "movies",
@@ -25,13 +33,29 @@
   ],
   "hosts": [
     "dcs.xifhzu.com",
-    "dcs.dfhlnb.com", "www.thesportsdb.com", "r2.thesportsdb.com", "*.p27i1en9.com", "joqotx.p27i1en9.com"
+    "dcs.dfhlnb.com",
+    "www.thesportsdb.com",
+    "r2.thesportsdb.com",
+    "*.p27i1en9.com",
+    "joqotx.p27i1en9.com"
   ],
   "streamHosts": "any",
   "settings": [
-    { "key": "parental", "label": "Control parental (+18)", "labelEn": "Parental control (+18)", "type": "toggle", "default": true, "hint": "Actívalo para bloquear el contenido para adultos", "hintEn": "On blocks adult content" }
+    {
+      "key": "parental",
+      "label": "Control parental (+18)",
+      "labelEn": "Parental control (+18)",
+      "type": "toggle",
+      "default": true,
+      "hint": "Actívalo para bloquear el contenido para adultos",
+      "hintEn": "On blocks adult content"
+    }
   ],
-  "panel": { "label": "TeleLatino", "labelEn": "TeleLatino", "icon": "movie" },
+  "panel": {
+    "label": "TeleLatino",
+    "labelEn": "TeleLatino",
+    "icon": "movie"
+  },
   "screen": {
     "label": "TeleLatino",
     "labelEn": "TeleLatino",
@@ -46,5 +70,16 @@
       "labelEn": "Open TeleLatino"
     },
     "settingsIn": "screen"
+  },
+  "secrets": {
+    "constKey": {
+      "seal": "kino-sealed:v1:_9sKU3EHcSNg8alLrA7-6V9hYq6wwKu0WmMlJVpoLgY2Mpu8xu5u8aVyZolkChuUaaLhvoMUrYGT1BOXyo_4PVZ9ppXEC3hsZRkRLp2gamGP_tROJ0ZyxeM4wr4",
+      "use": "cipher-key",
+      "encoding": "hex"
+    }
+  },
+  "signature": {
+    "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
+    "value": "be5d82542b7e63d2da0488e85c7ab16dcab007d596ec415eb1e0aeca81e1b67d57375e6dbf5ef543884660b47c2b47548c8c3a0f8b0a90c54f34862ebd179106"
   }
 }

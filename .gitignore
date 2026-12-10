@@ -7,3 +7,5 @@ contract.json
 .kino-cookies.json
 .kino-shared.json
 .claude/
+.kino-vault.json
+.kino-vault-blob.json

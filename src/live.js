@@ -5,10 +5,10 @@
 import { hasSession, withAuth } from "./auth.js";
 import { posterFrom, https } from "./catalog.js";
 import { call, callGet, PortalError } from "./portal.js";
-import { APK } from "./constants.js";
+import { needConsts } from "./consts.js";
 import { decodeRef, liveRef } from "./refs.js";
 import { badgesFor } from "./teamLogos.js";
-import { GETSLBINFO_BEAN, parseQuery } from "./vod.js";
+import { getSlbBean, parseQuery } from "./vod.js";
 
 const DEFAULT_COLUMN = 78830; // "ChannelList" (telelatino/tele.py)
 const ID_RE = /^[A-Za-z0-9._~-]{1,128}$/; // itemIdPattern de Kino
@@ -77,7 +77,7 @@ export async function resolve(ref, { fetchImpl } = {}) {
     const src = addrs.find((e) => e && e.playCode && e.license);
     if (!src) throw new Error("startPlayLive sin señal (playCode + license)");
     const slb = (await call(sess, "v15/getSlbInfo",
-      { ...GETSLBINFO_BEAN, liveCodeList: [channelCode], mediaCodeList: [] }, { fetchImpl })).data || {};
+      { ...getSlbBean(), liveCodeList: [channelCode], mediaCodeList: [] }, { fetchImpl })).data || {};
     for (const cdn of Array.isArray(slb.cdn_list) ? slb.cdn_list : []) {
       if (!cdn || cdn.tag !== "live" || !Array.isArray(cdn.url_list)) continue;
       const host = String(cdn.main_addr || "").replace(/^https?:\/\//i, "").replace(/\/+$/, "").split("/")[0];
@@ -91,7 +91,7 @@ export async function resolve(ref, { fetchImpl } = {}) {
           url: "http://" + host + "/live/" + src.playCode + ".m3u8",
           mime: "application/vnd.apple.mpegurl",
           signing: "request",
-          signContext: JSON.stringify({ token: auth.token, authBase }),
+          signContext: JSON.stringify({ token: auth.token, authBase, o3: needConsts().o3 }),
           headers: {
             "Content-License": src.license,
             App: "com.global.latinomob",
@@ -108,7 +108,7 @@ export async function resolve(ref, { fetchImpl } = {}) {
 
 // Partidos en juego (EPG): GET epg/v4/getNearestMatch; un canal por partido ("in", o "pre" si no hay ninguno en juego).
 async function epgItems(sess, { fetchImpl } = {}) {
-  const q = "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en";
+  const q = "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en";
   const list = (await callGet(sess, q, { fetchImpl })).data?.teamList;
   const games = Array.isArray(list) ? list : [];
   const live = games.filter((g) => g && g.gameState === "in");

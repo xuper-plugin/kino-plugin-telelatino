@@ -1,5 +1,5 @@
 // Resolve de VOD (película/episodio -> URL MP4 reproducible) y listado de episodios.
-import { APK, APK_VER } from "./constants.js";
+import { needConsts } from "./consts.js";
 import { call, PortalError } from "./portal.js";
 import { withAuth } from "./auth.js";
 import { decodeRef, episodeRef, itemRef } from "./refs.js";
@@ -8,17 +8,17 @@ import { detailInfo, posterFrom } from "./catalog.js";
 import { enrich, rawDetail, isGenericTitle } from "./episodeEnrich.js";
 import { makeTmdb } from "./tmdb.js";
 
-export const GETSLBINFO_BEAN = {
+export const getSlbBean = () => ({
   hasPay: "0",
   userIdentity: "1",
   type: "merge",
-  appVer: APK_VER,
+  appVer: needConsts().apkVer,
   lang: "en",
   encMediaSupported: 1,
   appParams: "",
   pipFlag: "0",
   deviceTag: "",
-};
+});
 
 function safeDecode(s) {
   try {
@@ -102,6 +102,7 @@ export function vodCdns(slbData) {
 }
 
 export function buildCdnUrl(mediaCode, auth, mainAddr, kind = "vod", ext = "ts") {
+  const { apk: APK, apkVer: APK_VER } = needConsts();
   const a = auth || {};
   const qs = {
     dev_id: a.dev_id || "",
@@ -121,13 +122,13 @@ export function buildCdnUrl(mediaCode, auth, mainAddr, kind = "vod", ext = "ts")
 
 async function getSlbInfo(sess, { fetchImpl } = {}) {
   try {
-    return await call(sess, "v15/getSlbInfo", GETSLBINFO_BEAN, { fetchImpl });
+    return await call(sess, "v15/getSlbInfo", getSlbBean(), { fetchImpl });
   } catch (e) {
     if (e instanceof PortalError && (String(e.returnCode) === "1" || String(e.message).includes("参数"))) {
       return await call(
         sess,
         "v15/getSlbInfo",
-        { ...GETSLBINFO_BEAN, mediaCodeList: [], liveCodeList: [] },
+        { ...getSlbBean(), mediaCodeList: [], liveCodeList: [] },
         { fetchImpl },
       );
     }

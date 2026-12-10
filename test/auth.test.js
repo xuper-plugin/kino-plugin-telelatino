@@ -4,13 +4,14 @@ import { withAuth, resetSession, getSession, activate, hasSession, membershipExp
 import { PortalError } from "../src/portal.js";
 import { fakeFetch, epOf, trialRoute } from "./trial-route.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { withConsts } from "./helpers/consts.js";
 
 const kinoWith = (extra) => ({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
   ...extra,
 });
-globalThis.kino = kinoWith();
+globalThis.kino = withConsts(kinoWith());
 
 const mapStorage = (map, { keepOnRemove = false } = {}) => ({
   get: (k) => (map.has(k) ? map.get(k) : null),
@@ -34,7 +35,7 @@ test("activate: trial anónimo en orden snToken → active → getFree → getAu
 test("getSession persiste en kino.storage y reconstruye sin re-activar", async () => {
   const prev = globalThis.kino;
   const map = new Map();
-  globalThis.kino = kinoWith({ storage: mapStorage(map) });
+  globalThis.kino = withConsts(kinoWith({ storage: mapStorage(map) }));
   try {
     resetSession();
     assert.equal(await getSession({ fetchImpl: fakeFetch() }), null); // sin sesión no activa solo
@@ -103,7 +104,7 @@ test("getSession usa heartbeat cuando la sesión guardada está vencida", async 
   const prev = globalThis.kino;
   const map = new Map();
   // remove: no-op para que resetSession solo limpie _cached sin borrar del mapa
-  globalThis.kino = kinoWith({ storage: mapStorage(map, { keepOnRemove: true }) });
+  globalThis.kino = withConsts(kinoWith({ storage: mapStorage(map, { keepOnRemove: true }) }));
   try {
     resetSession();
     await activate({ fetchImpl: fakeFetch() });

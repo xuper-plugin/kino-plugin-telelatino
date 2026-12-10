@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 import { resetSession, activate } from "../src/auth.js";
 import { trialRoute, epOf, fakeFetch as trialFetch } from "./trial-route.js";
+import { withConsts } from "./helpers/consts.js";
 
 let routes = {};
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
   fetch: async (url) => {
@@ -13,7 +14,7 @@ globalThis.kino = {
     const body = trialRoute(ep, 1) || routes[ep] || routes[ep.split("?")[0]] || { returnCode: "1", errorMessage: "no route " + ep };
     return { status: 200, headers: {}, text: async () => JSON.stringify(body) };
   },
-};
+});
 const { panel, panelAction } = await import("../src/plugin.js");
 
 beforeEach(async () => { resetSession(); routes = {}; await activate({ fetchImpl: trialFetch() }); });

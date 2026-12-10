@@ -12,6 +12,10 @@ export function episodeRef(seriesContentId, episodeNumber, episodeContentId) {
 export function catRef(name) {
   return `cat:${name}`;
 }
+// Shelf curado del Home paginable por su columnId (getShelveData). name solo para fallback/legibilidad.
+export function shelfRef(columnId, name) {
+  return `shelf:${columnId == null ? "" : columnId}:${name == null ? "" : name}`;
+}
 export function liveRef(channelCode) {
   return `live:${channelCode}`;
 }
@@ -54,6 +58,10 @@ export function decodeRef(ref) {
   if (kind === "e") {
     const [seriesContentId = "", episodeNumber = "", episodeContentId = ""] = rest.split(":");
     return { kind: "episode", seriesContentId, episodeNumber, episodeContentId };
+  }
+  if (kind === "shelf") {
+    const j = rest.indexOf(":");
+    return { kind: "shelf", columnId: j < 0 ? rest : rest.slice(0, j), name: j < 0 ? "" : rest.slice(j + 1) };
   }
   if (kind === "cat") return { kind: "category", name: rest };
   if (kind === "live") return { kind: "live", channelCode: rest };

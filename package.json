@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/plugin.js --bundle --format=esm --target=es2020 --outfile=plugin.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "vault:blob": "node scripts/vault-blob.mjs"
   },
   "dependencies": {
     "@noble/ciphers": "*",

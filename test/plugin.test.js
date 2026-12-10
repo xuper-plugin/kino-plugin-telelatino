@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 import { resetSession, activate } from "../src/auth.js";
 import { trialRoute, epOf } from "./trial-route.js";
+import { withConsts } from "./helpers/consts.js";
 
 const enc = (o) => ({ status: 200, headers: {}, text: async () => JSON.stringify(o) });
 
 // Shim del contrato real de Kino: randomBytes -> hex, storage síncrono, sin set-cookie.
 const _store = new Map();
 let routes = {};
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   storage: {
     get: (k) => (_store.has(k) ? _store.get(k) : null),
@@ -25,7 +26,7 @@ globalThis.kino = {
     return enc(key ? routes[key] : { returnCode: "1", errorMessage: "no route " + u });
   },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
-};
+});
 
 const plugin = await import("../src/plugin.js");
 

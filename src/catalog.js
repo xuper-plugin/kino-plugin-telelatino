@@ -1,7 +1,7 @@
 // Catálogo de TeleLatino: búsqueda, categorías, browse y home.
 import { call } from "./portal.js";
 import { withAuth, hasSession } from "./auth.js";
-import { itemRef, catRef, decodeRef } from "./refs.js";
+import { itemRef, catRef, shelfRef, decodeRef } from "./refs.js";
 import { VOD_SECTIONS, FEATURED_CODES } from "./constants.js";
 import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 import { liveNow } from "./live.js";
@@ -133,15 +133,31 @@ export async function categories({ fetchImpl } = {}) {
   return Array.isArray(tags) ? tags.map((t) => ({ id: t, title: t })) : [];
 }
 
+// Pagina el shelf curado por su columnId (getShelveData), igual que las categorías +18. Devuelve el shelf completo (miles), no una búsqueda.
+async function shelveData(columnId, page, fetchImpl) {
+  const ans = await withAuth(
+    (sess) => call(sess, "v3/getShelveData", { columnId: Number(columnId), columnType: "2", encryptVersion: 0, pageNum: page, pageSize: PAGE_SIZE }, { fetchImpl }),
+    { fetchImpl },
+  );
+  const d = ans?.data || {};
+  const list = Array.isArray(d.assetList) ? d.assetList : [];
+  const items = list.map(mapResource).filter((i) => i.id)
+    .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it));
+  return { items, full: list.length === PAGE_SIZE };
+}
+
 export async function browse(ref, cursor, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
   const d = decodeRef(ref);
-  // best-effort: la fila es una categoría; buscamos por el nombre del género.
-  const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
   const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
+  if (d.kind === "shelf" && d.columnId) { // shelf del Home: listado real paginado
+    const { items, full } = await shelveData(d.columnId, page, fetchImpl);
+    return full ? { items, next: String(page + 1) } : { items };
+  }
+  // fallback (filas por tag de homeByGenres, o refs viejos): búsqueda por texto.
+  const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
   const { items, full } = await searchPage(genre, page, fetchImpl);
-  const next = full ? String(page + 1) : undefined;
-  return next ? { items, next } : { items };
+  return full ? { items, next: String(page + 1) } : { items };
 }
 
 // Nombres de género del portal (en inglés) a español, para mostrar; el id/ref sigue siendo el inglés que consulta el portal.
@@ -197,7 +213,7 @@ export async function home({ fetchImpl } = {}) {
     seen.add(name);
     // Kino descarta la fila si su id no cumple ^[A-Za-z0-9._~-]{1,128}$
     const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
-    rows.push({ id, title: name, titleEn: name, ref: catRef(name), items });
+    rows.push({ id, title: name, titleEn: name, ref: shelfRef(fila.columnId, name), items });
     if (rows.length >= 12) break;
   }
   const vodRows = rows.length ? rows : await homeByGenres({ fetchImpl });

@@ -1,8 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { withConsts, C } from "./helpers/consts.js";
 import { sessionFromScalar } from "../src/session.js";
 import { contentEncrypt, contentDecrypt, hexToBytes } from "../src/crypto.js";
 import { buildRequestBody, decodeResponse, call, PortalError } from "../src/portal.js";
+
+globalThis.kino = withConsts({});
 
 const sess = sessionFromScalar(hexToBytes("4a5f3c2b1908d7e6f5c4b3a2918077665544332211000f1e2d3c4b5a69788796"));
 sess.userToken = "tok123";
@@ -12,14 +15,14 @@ const fakeFetch = (o) => async () => ({ status: 200, headers: {}, text: async ()
 test("buildRequestBody cifra device + bean y arma headers", () => {
   const r = buildRequestBody(sess, "v8/login", { foo: "bar" }, { authed: true });
   const body = JSON.parse(new TextDecoder().decode(contentDecrypt(r.body, sess.keyD)));
-  assert.equal(body.appId, "com.spanish.latinotvod");
-  assert.equal(body.apkVersion, "54608");
-  assert.equal(body.portalCode, "latinotvod");
+  assert.equal(body.appId, C.apk);
+  assert.equal(body.apkVersion, C.device.apkVersion);
+  assert.equal(body.portalCode, C.device.portalCode);
   assert.equal(body.loginType, "3");
   assert.equal(body.userToken, "tok123");
   assert.equal(body.foo, "bar");
-  assert.equal(r.headers.apkVer, "54608");
-  assert.equal(r.headers.apk, "com.spanish.latinotvod");
+  assert.equal(r.headers.apkVer, C.apkVer);
+  assert.equal(r.headers.apk, C.apk);
   assert.match(r.headers.Cookie, /d=/);
   assert.match(r.headers.Cookie, /s=/);
   assert.match(r.url, /\/api\/portalCore\/v8\/login$/);

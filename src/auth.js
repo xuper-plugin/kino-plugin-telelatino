@@ -1,6 +1,6 @@
 // Auth anónima: sesión de device (v3/snToken → v8/active) + trial gratuito (v2/getFree).
 // No pide credenciales; cada "Ingresar" crea un device nuevo con 3 días de trial.
-import { PWD_SALT, PORTAL_CODE } from "./constants.js";
+import { needConsts, hasConsts } from "./consts.js";
 import { md5Hex, hexToBytes, bytesToHex, utf8Decode } from "./crypto.js";
 import { call, PortalError } from "./portal.js";
 import { newSession, sessionFromScalar } from "./session.js";
@@ -49,6 +49,7 @@ function stale(sess, now = Date.now()) {
 }
 
 export function hasSession() {
+  if (!hasConsts()) return false;
   if (_cached && !stale(_cached)) return true;
   const s = loadStored();
   return !!(s && !stale(s));
@@ -130,7 +131,7 @@ async function anonSession({ fetchImpl } = {}) {
   const tokData = (await call(sess, "v3/snToken", fp, { authed: false, fetchImpl })).data || {};
   const snTok = tokData.snToken;
   if (!snTok) throw new Error("TeleLatino no devolvió snToken");
-  const sn = (tokData.sn || md5Hex(snTok + PWD_SALT)).toLowerCase();
+  const sn = (tokData.sn || md5Hex(snTok + needConsts().salt)).toLowerCase();
   sess.sn = sn;
   const act = (await call(sess, "v8/active", {
     snToken: snTok, authVersion: "", authCode: "", preCode: "", macAddr: randMac(),
@@ -168,7 +169,7 @@ export async function getSession({ fetchImpl } = {}) {
 export async function activate({ fetchImpl } = {}) {
   const sess = await anonSession({ fetchImpl });
   if (canActivateTrial(sess.meta)) {
-    await call(sess, "v2/getFree", { portalCode: PORTAL_CODE }, { fetchImpl });
+    await call(sess, "v2/getFree", { portalCode: needConsts().portalCode }, { fetchImpl });
     const auth = (await call(sess, "v9/getAuthInfo", { type: "1", lang: "en" }, { fetchImpl })).data || {};
     sess.meta = { ...sess.meta, ...accountMeta(auth) };
     log("activate: trial ok", { days: sess.meta.remainingDays });

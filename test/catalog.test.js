@@ -4,12 +4,13 @@ import { mapResource, search, categories, browse, home, featured } from "../src/
 import { resetSession, activate } from "../src/auth.js";
 import { trialRoute, epOf, fakeFetch as trialFetch } from "./trial-route.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { withConsts } from "./helpers/consts.js";
 
 // Shim de Kino autocontenido (crypto para la sesión). Auth = trial anónimo.
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
-};
+});
 
 // Cada test parte con sesión de trial activa (si no, el gate hasSession devuelve vacío).
 beforeEach(async () => { resetSession(); await activate({ fetchImpl: trialFetch() }); });
@@ -167,6 +168,15 @@ test("browse: next (string) según tamaño de página", async () => {
   assert.equal(r2.next, undefined);
 });
 
+test("browse: un shelf ref pagina por getShelveData (listado real del género, no búsqueda)", async () => {
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ contentId: "C" + i, name: "N" + i, seriesFlag: 0 }));
+  const r1 = await browse("shelf:85208:2026", null, { fetchImpl: fakeFetch({ "v3/getShelveData": { returnCode: "0", data: { assetList: mk(25) } } }) });
+  assert.equal(r1.items.length, 25);
+  assert.equal(r1.next, "2"); // página llena -> hay más
+  const r2 = await browse("shelf:85208:2026", "2", { fetchImpl: fakeFetch({ "v3/getShelveData": { returnCode: "0", data: { assetList: mk(3) } } }) });
+  assert.equal(r2.next, undefined);
+});
+
 test("home cae a géneros si getNextColumns viene vacío", async () => {
   const f = fakeFetch({
     getNextColumns: { returnCode: "0", data: { recommendList: [] } },
@@ -190,8 +200,8 @@ const asset = (id, extra = {}) => ({ contentId: id, name: "Peli " + id, type: "1
 test("home arma filas con el catálogo real (getNextColumns), dedupe por nombre y series sin T1", async () => {
   const f = fakeFetch({
     getNextColumns: { returnCode: "0", data: { recommendList: [
-      { name: "2026 Películas", code: "c1", assetList: [asset("A"), asset("B"), { name: "sin id" }] },
-      { name: "Series & más", code: "c2", assetList: [asset("S1", { name: "Lupin T1", type: "0" })] },
+      { name: "2026 Películas", code: "c1", columnId: 85208, assetList: [asset("A"), asset("B"), { name: "sin id" }] },
+      { name: "Series & más", code: "c2", columnId: 85209, assetList: [asset("S1", { name: "Lupin T1", type: "0" })] },
       { name: "Vacía", code: "c3", assetList: [] },
     ] } },
   });
@@ -200,7 +210,7 @@ test("home arma filas con el catálogo real (getNextColumns), dedupe por nombre 
   assert.deepEqual(rows.map((r) => r.id), ["2026_Pel_culas", "Series___m_s"]);
   assert.deepEqual(rows.map((r) => r.title), ["2026 Películas", "Series & más"]);
   assert.deepEqual(rows[0].items.map((i) => i.id), ["A", "B"]);
-  assert.equal(rows[0].ref, "cat:2026 Películas");
+  assert.equal(rows[0].ref, "shelf:85208:2026 Películas"); // ref paginable por columnId
   assert.equal(rows[1].items[0].kind, "series");
   assert.equal(rows[1].items[0].title, "Lupin");
 });

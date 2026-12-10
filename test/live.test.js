@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 import { resetSession, activate } from "../src/auth.js";
 import { trialRoute, epOf, fakeFetch as trialFetch } from "./trial-route.js";
+import { withConsts } from "./helpers/consts.js";
 
 let seen = [];
 let games = [];
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
   fetch: async (url, opts) => {
@@ -18,7 +19,7 @@ globalThis.kino = {
         : { returnCode: "1", errorMessage: "no route " + ep });
     return { status: 200, headers: {}, text: async () => JSON.stringify(body) };
   },
-};
+});
 const { liveCategories, liveChannels } = await import("../src/plugin.js");
 
 beforeEach(async () => { resetSession(); seen = []; games = []; await activate({ fetchImpl: trialFetch() }); seen = []; });
@@ -60,4 +61,27 @@ test("sin sesión epg-now devuelve vacío sin red", async () => {
   seen = [];
   assert.deepEqual(await liveChannels({ categoryId: "epg-now" }), { items: [] });
   assert.deepEqual(seen, []);
+});
+
+test("resolve en vivo mete las tablas o3 del vault en el signContext (y sign() las usa)", async () => {
+  const { resolve } = await import("../src/live.js");
+  const { sign } = await import("../src/sign-o3.js");
+  const { C } = await import("./helpers/consts.js");
+  const prevFetch = globalThis.kino.fetch;
+  const auth = "http://cdn.example/live?token=abc123&sign_type=cfl&app_ver=1";
+  globalThis.kino.fetch = async (url, opts) => {
+    const ep = epOf(url);
+    if (ep === "v4/startPlayLive") return { status: 200, headers: {}, text: async () => JSON.stringify({ returnCode: "0", data: { liveAddressList: [{ playCode: "PC", license: "LIC" }] } }) };
+    if (ep === "v15/getSlbInfo") return { status: 200, headers: {}, text: async () => JSON.stringify({ returnCode: "0", data: { cdn_list: [{ tag: "live", main_addr: "cdn.example", url_list: [{ url: auth }] }] } }) };
+    return prevFetch(url, opts);
+  };
+  try {
+    const r = await resolve("live:CH1");
+    const ctx = JSON.parse(r.signContext);
+    assert.deepEqual(ctx.o3, C.o3);
+    assert.ok(r.signContext.length < 4096);
+    assert.match(sign({ context: r.signContext }).headers["Content-Auth"], /sign2=[0-9a-f]{32}$/);
+  } finally {
+    globalThis.kino.fetch = prevFetch;
+  }
 });

@@ -2,14 +2,8 @@
 import { gunzipSync } from "fflate";
 import { contentEncrypt, contentDecrypt, utf8Encode, utf8Decode } from "./crypto.js";
 import { cookieHeader } from "./session.js";
-import {
-  DEVICE,
-  APK,
-  APK_VER,
-  SPKG_VER,
-  PORTAL_HOST,
-  PORTAL_HOST_SPARE,
-} from "./constants.js";
+import { PORTAL_HOST, PORTAL_HOST_SPARE } from "./constants.js";
+import { needConsts } from "./consts.js";
 
 // Failover de host como en Xuper (hostOrder): el que respondió último va primero. Comparten sesión.
 let _preferred = null;
@@ -35,7 +29,8 @@ export class PortalError extends Error {
 }
 
 export function buildRequestBody(sess, endpoint, bean, { authed = true, host } = {}) {
-  const deviceBody = { ...DEVICE, sn: sess.sn || "", deviceToken: "", reserve1: "" };
+  const C = needConsts();
+  const deviceBody = { ...C.device, sn: sess.sn || "", deviceToken: "", reserve1: "" };
   const body = {
     ...deviceBody,
     ...(authed ? { userId: sess.userId || "", userToken: sess.userToken } : {}),
@@ -45,9 +40,9 @@ export function buildRequestBody(sess, endpoint, bean, { authed = true, host } =
   return {
     url: "https://" + (host || PORTAL_HOST) + "/api/portalCore/" + endpoint,
     headers: {
-      apk: APK,
-      apkVer: APK_VER,
-      spkgVer: SPKG_VER,
+      apk: C.apk,
+      apkVer: C.apkVer,
+      spkgVer: C.spkgVer,
       "Content-type": "application/json;charset=utf-8",
       "Cache-Control": "no-store",
       Cookie: cookieHeader(sess),

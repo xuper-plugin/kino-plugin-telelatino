@@ -2,6 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 import { trialRoute, epOf } from "./trial-route.js";
+import { withConsts } from "./helpers/consts.js";
 
 const enc = (o) => ({ status: 200, headers: {}, text: async () => JSON.stringify(o) });
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -18,7 +19,7 @@ let rowsAns = ROWS;
 let featAns = [];
 let failTrial = false;
 const _store = new Map();
-globalThis.kino = {
+globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
   storage: { get: (k) => _store.get(k) ?? null, set: (k, v) => void _store.set(k, v), remove: (k) => void _store.delete(k) },
   fetch: async (url) => {
@@ -32,7 +33,7 @@ globalThis.kino = {
     return enc({ returnCode: "1", errorMessage: "no route " + ep });
   },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
-};
+});
 
 const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
@@ -323,4 +324,21 @@ test("openAdultCat: arg string empuja la ruta con ese id (no objeto)", async () 
   assert.equal(r.route.push, "adultos-cat");
   assert.equal(r.route.params.id, "4030"); // arg objeto daría "[object Object]"
   assert.equal(await screenEvent({ name: "openAdultCat", arg: "", state: {} }), null);
+});
+
+test("open sin constantes (vault no disponible) muestra la página de activación con retry", async () => {
+  const { _resetConsts } = await import("../src/consts.js");
+  const prev = globalThis.kino;
+  globalThis.kino = { ...prev, storage: { get: () => null, set() {}, remove() {} }, vault: { get: async () => { throw Object.assign(new Error("x"), { code: "not_member" }); } } };
+  _resetConsts();
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.equal(ans.state.constsError, "not_member");
+    const tree = JSON.stringify(await screen({ state: ans.state, route: null, caps: [], insets: {} }));
+    assert.match(tree, /miembros del grupo de Kino/);
+    assert.match(tree, /"onPressed":"retry"/);
+  } finally {
+    globalThis.kino = prev;
+    _resetConsts();
+  }
 });
