@@ -4222,7 +4222,9 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const title = String(g.gameName || ch && ch.channelName || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    items.push({ id: code, title, ref: liveRef(code) });
+    const img = String(g.matchLogo || g.team_a && g.team_a.teamLogo || g.team_b && g.team_b.teamLogo || "");
+    const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
+    items.push({ id: code, title, ref: liveRef(code), ...art });
   }
   return items;
 }
