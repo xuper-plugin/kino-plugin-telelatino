@@ -183,12 +183,12 @@ export async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.n
   }
 }
 
-async function loadHome(deadline = Date.now() + 11000) {
+async function loadHome(deadline = Date.now() + 15000, enrich = true) {
   try {
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
     const feat = feat0.map((i) => ({ ...i }));
-    await enrichArt(rows, feat, undefined, deadline).catch(() => {});
+    if (enrich) await enrichArt(rows, feat, undefined, deadline).catch(() => {});
     const s = slimHome(rows);
     return { ...s, ...(feat.length ? { featured: feat } : {}), homeError: null };
   }
@@ -246,7 +246,10 @@ export async function screen({ state, route, caps, insets }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  const tree = homePage(state, Array.isArray(caps) ? caps : [], insets || {});
+  if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
+  return tree;
 }
 
 function errorText(e) {
@@ -262,10 +265,19 @@ async function load() {
       resetSession();
       sess = await activate();
     }
-    return { state: { ready: true, account: sess.meta, ...(await loadHome(deadline)) } };
+    // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
+    const home = await loadHome(deadline, false);
+    return { state: { ready: true, account: sess.meta, ...home, enrichPending: Array.isArray(home.home) && home.home.length > 0 } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
+}
+
+// Tic de fondo (una vez): re-carga el home CON enriquecido TMDB y reemplaza el estado por imágenes livianas, sin bloquear el primer dibujado.
+async function enrichTick() {
+  const r = await loadHome(Date.now() + 15000, true);
+  if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
+  return { state: { ...r, enrichPending: false } };
 }
 
 export async function screenEvent({ name, value, arg, state = {} }) {
@@ -273,6 +285,8 @@ export async function screenEvent({ name, value, arg, state = {} }) {
     case "open":
     case "retry":
       return load();
+    case "enrich":
+      return enrichTick();
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":

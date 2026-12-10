@@ -4889,12 +4889,12 @@ async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 
     }));
   }
 }
-async function loadHome(deadline = Date.now() + 11e3) {
+async function loadHome(deadline = Date.now() + 15e3, enrich2 = true) {
   try {
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
     const feat = feat0.map((i2) => ({ ...i2 }));
-    await enrichArt(rows, feat, void 0, deadline).catch(() => {
+    if (enrich2) await enrichArt(rows, feat, void 0, deadline).catch(() => {
     });
     const s = slimHome(rows);
     return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null };
@@ -4956,7 +4956,10 @@ async function screen({ state, route, caps, insets }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  const tree = homePage(state, Array.isArray(caps) ? caps : [], insets || {});
+  if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
+  return tree;
 }
 function errorText(e) {
   if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
@@ -4970,16 +4973,24 @@ async function load() {
       resetSession();
       sess = await activate();
     }
-    return { state: { ready: true, account: sess.meta, ...await loadHome(deadline) } };
+    const home3 = await loadHome(deadline, false);
+    return { state: { ready: true, account: sess.meta, ...home3, enrichPending: Array.isArray(home3.home) && home3.home.length > 0 } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
+}
+async function enrichTick() {
+  const r = await loadHome(Date.now() + 15e3, true);
+  if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
+  return { state: { ...r, enrichPending: false } };
 }
 async function screenEvent({ name, value, arg, state = {} }) {
   switch (name) {
     case "open":
     case "retry":
       return load();
+    case "enrich":
+      return enrichTick();
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":

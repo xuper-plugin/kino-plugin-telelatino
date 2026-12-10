@@ -191,12 +191,20 @@ const tmdbFake = (log) => async (path, params) => {
   return { results: [{ id: 7, [tv ? "name" : "title"]: q, poster_path: "/p.jpg", backdrop_path: "/b.jpg", popularity: 5 }] };
 };
 
-test("open con TMDB: poster w342, backdrop w780 y hero w1280; sin match conserva el portal", async () => {
+test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/w1280) y apaga el timer", async () => {
   const log = [];
   globalThis.kino.tmdb = tmdbFake(log);
   rowsAns = [{ name: "Fila", code: "c1", assetList: [asset("C1"), asset("S1", { type: "0", name: "Novela T1" }), asset("N1", { name: "Sin match" })] }];
   try {
-    const st = (await screenEvent({ name: "open", state: {} })).state;
+    // open: imágenes del portal (rápido, sin TMDB) y pide el tic de fondo
+    const open = (await screenEvent({ name: "open", state: {} })).state;
+    assert.equal(open.home[0].items[0].poster, "http://p/C1.jpg");
+    assert.equal(open.enrichPending, true);
+    const tree = await screen({ state: open, route: { name: "main" }, caps: [], insets: {} });
+    assert.deepEqual(tree.every, { ms: 1500, event: "enrich" });
+    // tic enrich: TMDB con tamaños por superficie, y apaga enrichPending
+    const st = (await screenEvent({ name: "enrich", state: open })).state;
+    assert.equal(st.enrichPending, false);
     const items = Object.fromEntries(st.home[0].items.map((i) => [i.id, i]));
     assert.equal(items.C1.poster, "https://image.tmdb.org/t/p/w342/p.jpg");
     assert.equal(items.N1.poster, "http://p/N1.jpg");
@@ -204,6 +212,8 @@ test("open con TMDB: poster w342, backdrop w780 y hero w1280; sin match conserva
     assert.equal(st.featured[0].backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");
     assert.ok(log.some(([p, q]) => p === "/search/tv" && q.first_air_date_year === "2022"));
     assert.ok(log.some(([p, q]) => p === "/search/movie" && q.year === "2022"));
+    // ya enriquecido: screen() no vuelve a pedir el tic
+    assert.equal((await screen({ state: st, route: { name: "main" }, caps: [], insets: {} })).every, undefined);
   } finally { delete globalThis.kino.tmdb; }
 });
 
