@@ -4321,9 +4321,17 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const title = String(g.gameName || ch && ch.channelName || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    const img = https(bg[g.team_a?.teamName] || bg[g.team_b?.teamName] || g.team_b && g.team_b.teamLogo || g.team_a && g.team_a.teamLogo || g.matchLogo || "");
+    const nameA = String(g.team_a && g.team_a.teamName || ""), nameB = String(g.team_b && g.team_b.teamName || "");
+    const crestA = https(bg[nameA] || g.team_a && g.team_a.teamLogo || "");
+    const crestB = https(bg[nameB] || g.team_b && g.team_b.teamLogo || "");
+    const img = crestB || crestA || https(g.matchLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
-    items.push({ id: code, title, ref: liveRef(code), ...art });
+    const teams = {};
+    if (nameA) teams.teamA = nameA;
+    if (nameB) teams.teamB = nameB;
+    if (crestA) teams.crestA = crestA;
+    if (crestB) teams.crestB = crestB;
+    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
   }
   return items;
 }
@@ -4914,6 +4922,30 @@ function genreTiles(rows) {
   };
   return [heading("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
 }
+var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
+function footballSection(row) {
+  const logo = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
+  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 6, children: [
+    logo(crest, name),
+    t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
+  ] });
+  const card = (m) => ({
+    type: "Card",
+    key: "live-" + m.id,
+    radius: "large",
+    background: "surfaceVariant",
+    onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
+    children: [{ type: "Row", align: "center", padding: 12, gap: 4, children: [
+      teamCol(m.crestA, m.teamA),
+      t("vs", "vs", { color: "muted", bold: true }),
+      teamCol(m.crestB, m.teamB)
+    ] }]
+  });
+  return [
+    heading(row.title, row.titleEn || row.title),
+    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card) }
+  ];
+}
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
@@ -5016,10 +5048,11 @@ function homePage(state, caps = [], insets = {}) {
   } else if (!rows.length) {
     children.push(t("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
   } else {
+    const railOrLive = (r, size) => isLiveRow(r) ? footballSection(r) : [titleRail(r, size)];
     children.push(...genreTiles(rows));
-    children.push(titleRail(rows[0], "large"));
+    children.push(...railOrLive(rows[0], "large"));
     children.push(...top10Rows(state.top10), ...picksRow(state.picks));
-    for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
+    for (const r of rows.slice(1)) children.push(...railOrLive(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
   return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, settings] }, body };
@@ -5066,7 +5099,15 @@ function slimHome(rows) {
       titleEn: r.titleEn || r.title,
       ref: r.ref,
       img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
-      items: r.items.slice(0, 15).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, year: i2.year }))
+      items: r.items.slice(0, 15).map((i2) => ({
+        id: i2.id,
+        ref: i2.ref,
+        title: i2.title,
+        kind: i2.kind,
+        poster: i2.poster,
+        year: i2.year,
+        ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB } : {}
+      }))
     }))
   };
 }

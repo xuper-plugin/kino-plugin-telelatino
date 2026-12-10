@@ -127,9 +127,17 @@ async function epgItems(sess, { fetchImpl } = {}) {
     // El Home usa "poster" y la pestaña En Vivo usa "logo". http→https.
     // shortcut: el CDN de matchLogo suele estar caído (NXDOMAIN ~13/14 partidos) y no podemos testear el host desde el sandbox;
     // preferimos el escudo de equipo (más fresco, team_b el que más resuelve) y dejamos matchLogo de último. Revisar si el portal estabiliza su CDN.
-    const img = https(bg[g.team_a?.teamName] || bg[g.team_b?.teamName] || (g.team_b && g.team_b.teamLogo) || (g.team_a && g.team_a.teamLogo) || g.matchLogo || "");
+    const nameA = String((g.team_a && g.team_a.teamName) || ""), nameB = String((g.team_b && g.team_b.teamName) || "");
+    const crestA = https(bg[nameA] || (g.team_a && g.team_a.teamLogo) || "");
+    const crestB = https(bg[nameB] || (g.team_b && g.team_b.teamLogo) || "");
+    const img = crestB || crestA || https(g.matchLogo || ""); // una sola imagen para la tarjeta nativa; matchLogo de último (CDN caído)
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
-    items.push({ id: code, title, ref: liveRef(code), ...art });
+    const teams = {}; // solo campos con valor: el tab En Vivo no los usa; el home (escudo-vs-escudo) sí cuando están
+    if (nameA) teams.teamA = nameA;
+    if (nameB) teams.teamB = nameB;
+    if (crestA) teams.crestA = crestA;
+    if (crestB) teams.crestB = crestB;
+    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
   }
   return items;
 }

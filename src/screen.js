@@ -58,6 +58,23 @@ function genreTiles(rows) {
   return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
 }
 
+const isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
+
+// Fila de partidos en vivo con tarjetas propias (escudo vs escudo + nombres); go.play reproduce el canal al tocar.
+function footballSection(row) {
+  const logo = (u, alt) => String(u).startsWith("https://")
+    ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt }
+    : { type: "Column", w: 48, h: 48, children: [] }; // hueco aunque el escudo no cargue
+  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 6, children: [
+    logo(crest, name), t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" }) ] });
+  const card = (m) => ({ type: "Card", key: "live-" + m.id, radius: "large", background: "surfaceVariant",
+    onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
+    children: [{ type: "Row", align: "center", padding: 12, gap: 4, children: [
+      teamCol(m.crestA, m.teamA), t("vs", "vs", { color: "muted", bold: true }), teamCol(m.crestB, m.teamB) ] }] });
+  return [heading(row.title, row.titleEn || row.title),
+    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card) }];
+}
+
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
@@ -130,10 +147,11 @@ function homePage(state, caps = [], insets = {}) {
   } else if (!rows.length) {
     children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
   } else {
+    const railOrLive = (r, size) => isLiveRow(r) ? footballSection(r) : [titleRail(r, size)];
     children.push(...genreTiles(rows));
-    children.push(titleRail(rows[0], "large"));
+    children.push(...railOrLive(rows[0], "large"));
     children.push(...top10Rows(state.top10), ...picksRow(state.picks));
-    for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
+    for (const r of rows.slice(1)) children.push(...railOrLive(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
   return immersive
@@ -169,7 +187,8 @@ export function slimHome(rows) {
     home: rows.map((r) => ({
       id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
       img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
-      items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year })),
+      items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
+        ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB } : {}) })),
     })),
   };
 }

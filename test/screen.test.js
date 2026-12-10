@@ -160,6 +160,20 @@ test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin 
   assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
 });
 
+test("fila en vivo: tarjetas escudo-vs-escudo con go.play y nombres (no titleRail)", async () => {
+  const live = { id: "en-vivo-ahora", title: "⚽ En vivo ahora", titleEn: "⚽ Live now", ref: "", items: [
+    { id: "ch1", ref: "live:ch1", title: "Alfa vs Beta", kind: "live", teamA: "Alfa", teamB: "Beta", crestA: "https://c/a.png", crestB: "https://c/b.png" } ] };
+  const st = homeState({ home: [live, { id: "A", title: "Acción", ref: "g:A", items: [item(1)] }] });
+  const kids = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } }))).body.children[0].children;
+  const grid = kids.find((n) => n.key === "live-grid");
+  assert.ok(grid, "live-grid presente");
+  const card = JSON.stringify(grid.children[0]);
+  assert.match(card, /"play":\{"ref":"live:ch1","kind":"live"/); // go.play reproduce el canal
+  assert.match(card, /Alfa/); assert.match(card, /Beta/); // nombres debajo
+  assert.match(card, /c\/a\.png/); assert.match(card, /c\/b\.png/); // ambos escudos
+  assert.equal(kids.some((n) => n.type === "titleRail" && n.key === "row-en-vivo-ahora"), false); // no como titleRail
+});
+
 const rich = (n, score, extra) => ({ ...item(n), score, backdrop: "http://p/b" + n + ".jpg", ...extra });
 test("slimHome: top10 por score sin repetir y picks sin featured, con backdrop", async () => {
   const { slimHome } = await import("../src/screen.js");
