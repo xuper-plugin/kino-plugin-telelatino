@@ -485,21 +485,16 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult":
     case "adultUnlock": {
-      if (name === "toAdult") {
-        // DIAGNÓSTICO temporal: ver qué devuelve config.get("parental") en el device para armar el condicional.
-        const cfg = globalThis.kino && globalThis.kino.config;
-        let raw; try { raw = cfg && cfg.get ? cfg.get("parental") : "no get()"; } catch (e) { raw = "ERR:" + e; }
-        let all; try { all = cfg && cfg.all ? JSON.stringify(cfg.all()) : "no all()"; } catch (e) { all = "ERR:" + e; }
-        const dbg = "parental=" + JSON.stringify(raw) + " (" + typeof raw + "), all=" + all + ", flag=" + adultUnlocked() + ", parentalOn=" + parentalOn();
-        try { globalThis.kino && globalThis.kino.log && globalThis.kino.log("tltv+18 DBG " + dbg); } catch (_) {}
-        return { dialog: {
-          title: "DBG +18", titleEn: "DBG +18",
-          body: dbg, bodyEn: dbg,
-          buttons: [
-            { label: "Entrar", labelEn: "Enter", event: "adultUnlock", variant: "primary" },
-            { label: "Cancelar", labelEn: "Cancel", variant: "text" },
-          ] } };
-      }
+      // El toggle de Ajustes no propaga a config.get en el device (bug/quirk de Kino), así que el gate usa un flag propio en storage (sí persiste).
+      if (name === "toAdult" && parentalOn()) return { dialog: {
+        title: "Contenido para adultos", titleEn: "Adult content",
+        body: "Está bloqueado. ¿Desbloquear el +18 en este dispositivo y entrar?",
+        bodyEn: "It's blocked. Unlock +18 on this device and enter?",
+        buttons: [
+          { label: "Desbloquear y entrar", labelEn: "Unlock and enter", event: "adultUnlock", variant: "primary" },
+          { label: "Cancelar", labelEn: "Cancel", variant: "text" },
+        ] } };
+      if (name === "adultUnlock") setAdultUnlocked();
       if (state.adultCats) return { route: { push: "adultos" } };
       try { return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
       catch (e) { return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } }; }
