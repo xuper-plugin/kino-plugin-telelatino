@@ -277,17 +277,22 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
 });
 
 test("toAdult: parental activo -> dialog con botón de desactivar; adultUnlock apaga el setting y entra", async () => {
+  let flag = null;
   globalThis.kino.config = { get: () => true };
+  globalThis.kino.storage = { get: (k) => (k === "tltv:adultOk" ? flag : null), set: (k, v) => { if (k === "tltv:adultOk") flag = v; } };
   const r = await screenEvent({ name: "toAdult", state: {} });
   assert.ok(r.dialog && !r.route);
   assert.match(r.dialog.body, /control parental/i);
   assert.ok(r.dialog.buttons.some((b) => b.event === "adultUnlock")); // botón que desactiva y entra
   const u = await screenEvent({ name: "adultUnlock", state: { adultCats: [] } });
   assert.deepEqual(u, { config: { parental: false }, route: { push: "adultos" } }); // escribe el setting en false y entra
+  assert.equal(flag, "1"); // persiste el desbloqueo en storage
+  const r3 = await screenEvent({ name: "toAdult", state: { adultCats: [] } }); // con el flag puesto, ya no hay modal
+  assert.deepEqual(r3, { route: { push: "adultos" } });
   globalThis.kino.config = { get: () => false };
   const r2 = await screenEvent({ name: "toAdult", state: { adultCats: [] } });
   assert.deepEqual(r2, { route: { push: "adultos" } });
-  delete globalThis.kino.config;
+  delete globalThis.kino.config; delete globalThis.kino.storage;
 });
 
 test("adultSearch: parcha adultSearchItems; vacio no rompe", async () => {

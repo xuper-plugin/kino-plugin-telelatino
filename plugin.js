@@ -5254,8 +5254,24 @@ function adultCatPage(state, id) {
   else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: 3 });
   return page(bar(cat.name, cat.name, backBtn), body);
 }
+var ADULT_FLAG = "tltv:adultOk";
+var adultUnlocked = () => {
+  try {
+    const s = globalThis.kino?.storage;
+    return !!(s && typeof s.get === "function" && s.get(ADULT_FLAG));
+  } catch (_) {
+    return false;
+  }
+};
+var setAdultUnlocked = () => {
+  try {
+    globalThis.kino?.storage?.set?.(ADULT_FLAG, "1");
+  } catch (_) {
+  }
+};
 var parentalOn = () => {
   try {
+    if (adultUnlocked()) return false;
     return globalThis.kino?.config?.get("parental") !== false;
   } catch (_) {
     return true;
@@ -5359,6 +5375,7 @@ async function screenEvent({ name, value, arg, state = {} }) {
           { label: "Cancelar", labelEn: "Cancel", variant: "text" }
         ]
       } };
+      if (name === "adultUnlock") setAdultUnlocked();
       const unlock = name === "adultUnlock" ? { config: { parental: false } } : {};
       if (state.adultCats) return { ...unlock, route: { push: "adultos" } };
       try {
@@ -5380,7 +5397,7 @@ async function screenEvent({ name, value, arg, state = {} }) {
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
       const a = arg ?? value ?? {};
-      if (!a.id || parentalOn()) return null;
+      if (!a.id) return null;
       const route = { push: "adultos-cat", params: { id: String(a.id) } };
       try {
         return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } };

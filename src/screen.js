@@ -335,9 +335,12 @@ function adultCatPage(state, id) {
   return page(bar(cat.name, cat.name, backBtn), body);
 }
 
-// Control parental: activo salvo que el ajuste valga exactamente false.
+// +18 bloqueado salvo que el usuario lo haya desbloqueado (flag persistente en storage, fiable) o el ajuste valga false.
+const ADULT_FLAG = "tltv:adultOk";
+const adultUnlocked = () => { try { const s = globalThis.kino?.storage; return !!(s && typeof s.get === "function" && s.get(ADULT_FLAG)); } catch (_) { return false; } };
+const setAdultUnlocked = () => { try { globalThis.kino?.storage?.set?.(ADULT_FLAG, "1"); } catch (_) {} };
 const parentalOn = () => {
-  try { return globalThis.kino?.config?.get("parental") !== false; } catch (_) { return true; }
+  try { if (adultUnlocked()) return false; return globalThis.kino?.config?.get("parental") !== false; } catch (_) { return true; }
 };
 
 // ── Routing ──
@@ -442,7 +445,8 @@ export async function screenEvent({ name, value, arg, state = {} }) {
           { label: "Desactivar y entrar", labelEn: "Turn off and enter", event: "adultUnlock", variant: "primary" },
           { label: "Cancelar", labelEn: "Cancel", variant: "text" },
         ] } };
-      // adultUnlock apaga nuestro propio setting desde el código (write confiable), evitando que el usuario tenga que hallar el toggle.
+      // adultUnlock desbloquea desde el código: flag persistente en storage (fiable) + config (best-effort), evitando que el usuario busque el toggle.
+      if (name === "adultUnlock") setAdultUnlocked();
       const unlock = name === "adultUnlock" ? { config: { parental: false } } : {};
       if (state.adultCats) return { ...unlock, route: { push: "adultos" } };
       try { return { ...unlock, route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
@@ -458,7 +462,7 @@ export async function screenEvent({ name, value, arg, state = {} }) {
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
       const a = arg ?? value ?? {};
-      if (!a.id || parentalOn()) return null;
+      if (!a.id) return null; // el gate va solo en la entrada (toAdult); adentro los clicks no re-chequean
       const route = { push: "adultos-cat", params: { id: String(a.id) } };
       try { return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } }; }
       catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }
