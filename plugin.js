@@ -5175,6 +5175,11 @@ function parseMatch(list, channelCode) {
 function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   return withAuth(async (sess) => {
     const d = await get(sess, "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en", fetchImpl);
+    try {
+      const codes = (Array.isArray(d.teamList) ? d.teamList : []).flatMap((x2) => (Array.isArray(x2 && x2.channelInfoList) ? x2.channelInfoList : []).map((c) => c && c.channelCode)).filter(Boolean);
+      console.log("DBGmatch want=" + channelCode + " games=" + (Array.isArray(d.teamList) ? d.teamList.length : "nil") + " has=" + codes.includes(channelCode) + " sample=" + codes.slice(0, 4).join(","));
+    } catch (_) {
+    }
     return parseMatch(d.teamList, channelCode);
   }, { fetchImpl });
 }
@@ -5213,6 +5218,10 @@ var KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
 async function panel(context = {}) {
   const d = decodeRef(context.ref);
   const title = context.title || "TeleLatino";
+  try {
+    console.log("DBGpanel kind=" + context.kind + " ref=" + JSON.stringify(context.ref) + " code=" + d.channelCode);
+  } catch (_) {
+  }
   if (context.kind === "live") return livePanel(d.channelCode, title, context.tab);
   if (d.kind === "episode" && d.seriesContentId) {
     return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
@@ -5232,7 +5241,7 @@ async function panel(context = {}) {
     }));
     return { title, titleEn: title, elements: [head, ...cards] };
   }
-  return { title, titleEn: title, elements: [] };
+  return { title, titleEn: title, elements: [{ type: "status", text: "DBG2 kind=" + context.kind + " ref=" + String(context.ref).slice(0, 40) }] };
 }
 async function panelAction(event) {
   const m = KEY_RE.exec(String(event && event.key || ""));
@@ -5289,9 +5298,13 @@ async function livePanel(channelCode, title, tabWanted) {
   let m = null;
   try {
     m = channelCode ? await matchByChannelCode(channelCode) : null;
-  } catch (_) {
+  } catch (e) {
+    try {
+      console.log("DBGlive error " + e);
+    } catch (_) {
+    }
   }
-  if (!m) return { ...base, elements: [] };
+  if (!m) return { ...base, elements: [{ type: "status", text: "DBG live code=" + (channelCode || "?") }] };
   const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "resumen";
   let body = [];
   try {

@@ -11,6 +11,7 @@ const KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
 export async function panel(context = {}) {
   const d = decodeRef(context.ref);
   const title = context.title || "TeleLatino";
+  try { console.log("DBGpanel kind=" + context.kind + " ref=" + JSON.stringify(context.ref) + " code=" + d.channelCode); } catch (_) {}
   if (context.kind === "live") return livePanel(d.channelCode, title, context.tab);
   if (d.kind === "episode" && d.seriesContentId) {
     return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
@@ -29,7 +30,7 @@ export async function panel(context = {}) {
     }));
     return { title, titleEn: title, elements: [head, ...cards] };
   }
-  return { title, titleEn: title, elements: [] };
+  return { title, titleEn: title, elements: [{ type: "status", text: "DBG2 kind=" + context.kind + " ref=" + String(context.ref).slice(0, 40) }] };
 }
 
 // El kit solo admite go.titleByIds/screen/url desde un panel (no go.title): resolvemos el IMDb del título y lo abrimos por id.
@@ -90,8 +91,8 @@ function lineupEls(m, lu) {
 async function livePanel(channelCode, title, tabWanted) {
   const base = { title, titleEn: title };
   let m = null;
-  try { m = channelCode ? await matchByChannelCode(channelCode) : null; } catch (_) {}
-  if (!m) return { ...base, elements: [] };
+  try { m = channelCode ? await matchByChannelCode(channelCode) : null; } catch (e) { try { console.log("DBGlive error " + e); } catch (_) {} }
+  if (!m) return { ...base, elements: [{ type: "status", text: "DBG live code=" + (channelCode || "?") }] };
   const tab = TABS.some((t) => t.id === tabWanted) ? tabWanted : "resumen";
   let body = [];
   try {

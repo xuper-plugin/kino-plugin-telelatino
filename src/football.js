@@ -21,6 +21,10 @@ export function parseMatch(list, channelCode) {
 export function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   return withAuth(async (sess) => {
     const d = await get(sess, "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en", fetchImpl);
+    try {
+      const codes = (Array.isArray(d.teamList) ? d.teamList : []).flatMap((x) => (Array.isArray(x && x.channelInfoList) ? x.channelInfoList : []).map((c) => c && c.channelCode)).filter(Boolean);
+      console.log("DBGmatch want=" + channelCode + " games=" + (Array.isArray(d.teamList) ? d.teamList.length : "nil") + " has=" + codes.includes(channelCode) + " sample=" + codes.slice(0, 4).join(","));
+    } catch (_) {}
     return parseMatch(d.teamList, channelCode);
   }, { fetchImpl });
 }
