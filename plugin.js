@@ -1677,7 +1677,7 @@ function edwards(params, extraOpts = {}) {
       throw new Error("EdwardsPoint expected");
   }
   const _Point = class _Point {
-    constructor(X, Y, Z, T2) {
+    constructor(X, Y, Z, T) {
       __publicField(this, "X");
       __publicField(this, "Y");
       __publicField(this, "Z");
@@ -1685,7 +1685,7 @@ function edwards(params, extraOpts = {}) {
       this.X = acoord("x", X);
       this.Y = acoord("y", Y);
       this.Z = acoord("z", Z, true);
-      this.T = acoord("t", T2);
+      this.T = acoord("t", T);
       Object.freeze(this);
     }
     static CURVE() {
@@ -1752,7 +1752,7 @@ function edwards(params, extraOpts = {}) {
       const { a, d } = CURVE;
       if (p.is0())
         throw new RangeError("bad point: ZERO");
-      const { X, Y, Z, T: T2 } = p;
+      const { X, Y, Z, T } = p;
       const X2 = Fp.sqr(X);
       const Y2 = Fp.sqr(Y);
       const Z2 = Fp.sqr(Z);
@@ -1763,7 +1763,7 @@ function edwards(params, extraOpts = {}) {
       if (!Fp.eql(left, right))
         throw new RangeError("bad point: equation left != right (1)");
       const XY = Fp.mul(X, Y);
-      const ZT = Fp.mul(Z, T2);
+      const ZT = Fp.mul(Z, T);
       if (!Fp.eql(XY, ZT))
         throw new RangeError("bad point: equation left != right (2)");
     }
@@ -4222,82 +4222,6 @@ var LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAADcCAYAAAAbWs+BAA
 // src/paywall.js
 var KOFI = "https://ko-fi.com/xuperplugins";
 var CAFECITO = "https://cafecito.app/xuperpluginx";
-var isWelcomed = () => {
-  try {
-    return !!kino.storage.get("welcomed");
-  } catch {
-    return false;
-  }
-};
-var markWelcomed = () => {
-  try {
-    kino.storage.set("welcomed", JSON.stringify({ at: Date.now() }));
-  } catch {
-  }
-};
-var T = {
-  es: {
-    title: "Bienvenido a TeleLatino",
-    body: "Este plugin conecta tu cuenta de TeleLatino con Kino: lo mantenemos y lo arreglamos cada vez que el servicio cambia, para que tus pel\xEDculas y series sigan cargando.",
-    pitch: "Apoyar es voluntario: si TeleLatino te sirve, con lo que quieras, desde 1 d\xF3lar, nos ayudas a mantenerlo vivo para ti y para todos.",
-    support: "\xBFQuieres apoyar?",
-    kofi: "\u2615 Apoyar en Ko-fi",
-    cafecito: "\u2615 Apoyar en Cafecito",
-    scan: "O escanea el c\xF3digo con tu celular:",
-    enter: "Ingresar",
-    enterHint: "Puedes entrar ahora, apoyes o no."
-  },
-  en: {
-    title: "Welcome to TeleLatino",
-    body: "This plugin connects your TeleLatino account to Kino: we maintain it and fix it every time the service changes, so your movies and series keep loading.",
-    pitch: "Support is voluntary: if TeleLatino is useful to you, any amount from 1 dollar helps keep it alive for you and everyone.",
-    support: "Want to support?",
-    kofi: "\u2615 Support on Ko-fi",
-    cafecito: "\u2615 Support on Cafecito",
-    scan: "Or scan the code with your phone:",
-    enter: "Enter",
-    enterHint: "You can come in now, whether you support or not."
-  }
-};
-function paywallView(ctx) {
-  const tv = ctx && ctx.device === "tv";
-  const children = [
-    { type: "Image", key: "pwLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
-    { type: "Card", key: "pwSupportCard", variant: "outlined", children: [{ type: "Column", key: "pwSupportIn", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
-      { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
-      { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-      { type: "ElevatedButton", key: "pwKofi", labelText: T.es.kofi, labelTextEn: T.en.kofi, onPressed: "pwKofi" },
-      { type: "ElevatedButton", key: "pwCafecito", labelText: T.es.cafecito, labelTextEn: T.en.cafecito, onPressed: "pwCafecito" },
-      ...tv ? [
-        { type: "Text", key: "pwScan", style: "caption", color: "muted", textAlign: "center", text: T.es.scan, textEn: T.en.scan },
-        { type: "Row", key: "pwQrs", mainAxisAlignment: "center", gap: 24, children: [
-          { type: "Column", key: "pwQrK", crossAxisAlignment: "center", gap: 4, children: [
-            { type: "QrImage", key: "pwQr", value: KOFI, size: "medium" },
-            { type: "Text", key: "pwUrl", style: "caption", color: "muted", text: "Ko-fi" }
-          ] },
-          { type: "Column", key: "pwQrC", crossAxisAlignment: "center", gap: 4, children: [
-            { type: "QrImage", key: "pwQr2", value: CAFECITO, size: "medium" },
-            { type: "Text", key: "pwUrl2", style: "caption", color: "muted", text: "Cafecito" }
-          ] }
-        ] }
-      ] : []
-    ] }] },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, labelText: T.es.enter, labelTextEn: T.en.enter, onPressed: "pwEnter" },
-    { type: "Text", key: "pwEnterHint", style: "caption", color: "muted", textAlign: "center", text: T.es.enterHint, textEn: T.en.enterHint }
-  ];
-  return {
-    type: "Scaffold",
-    appBar: {
-      type: "AppBar",
-      title: "TeleLatino",
-      titleEn: "TeleLatino",
-      mergeWithKinoBar: true,
-      dense: true,
-      leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } }
-    },
-    body: { type: "SingleChildScrollView", key: "paywall", children: [{ type: "Column", key: "pwCol", crossAxisAlignment: "center", padding: 24, gap: 16, children }] }
-  };
-}
 
 // src/screen.js
 var t = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
@@ -4548,7 +4472,7 @@ function settingsPage(a) {
   children.push(t("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar("Configuraci\xF3n", "Settings", backBtn), children);
 }
-async function screen({ state, route, caps, insets, device }) {
+async function screen({ state, route, caps, insets }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
@@ -4564,25 +4488,22 @@ async function screen({ state, route, caps, insets, device }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  if (!state.welcomed) return paywallView({ device });
-  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : paywallView({ device });
+  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
 }
 function errorText(e) {
   if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
 }
 async function load() {
-  const welcomed = isWelcomed();
   try {
     let sess = await getSession();
-    if (!sess) return { state: { ready: true, welcomed, account: null } };
-    if (membershipExpired(sess.meta)) {
+    if (!sess || membershipExpired(sess.meta)) {
       resetSession();
       sess = await activate();
     }
-    return { state: { ready: true, welcomed, account: sess.meta, ...await loadHome() } };
+    return { state: { ready: true, account: sess.meta, ...await loadHome() } };
   } catch (e) {
-    return { state: { ready: true, welcomed, account: null, loadError: errorText(e) } };
+    return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
 async function screenEvent({ name, value, arg, state = {} }) {
@@ -4594,15 +4515,6 @@ async function screenEvent({ name, value, arg, state = {} }) {
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
       return { go: { url: { href: CAFECITO, title: "TeleLatino" } } };
-    case "pwEnter": {
-      markWelcomed();
-      try {
-        const sess = await activate();
-        return { state: { ready: true, welcomed: true, loadError: null, account: sess.meta, ...await loadHome() } };
-      } catch (e) {
-        return { state: { ready: true, welcomed: true, loadError: errorText(e), account: null } };
-      }
-    }
     case "back":
       return { route: { pop: true } };
     case "openGenre":

@@ -4,7 +4,7 @@ import { getSession, activate, resetSession, membershipExpired, daysLeft } from 
 import { home } from "./catalog.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
-import { paywallView, isWelcomed, markWelcomed, KOFI, CAFECITO } from "./paywall.js";
+import { KOFI, CAFECITO } from "./paywall.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -204,7 +204,7 @@ function settingsPage(a) {
 
 // ── Routing ──
 
-export async function screen({ state, route, caps, insets, device }) {
+export async function screen({ state, route, caps, insets }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
@@ -218,8 +218,7 @@ export async function screen({ state, route, caps, insets, device }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  if (!state.welcomed) return paywallView({ device });
-  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : paywallView({ device });
+  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
 }
 
 function errorText(e) {
@@ -228,17 +227,15 @@ function errorText(e) {
 }
 
 async function load() {
-  const welcomed = isWelcomed();
   try {
     let sess = await getSession();
-    if (!sess) return { state: { ready: true, welcomed, account: null } };
-    if (membershipExpired(sess.meta)) {
+    if (!sess || membershipExpired(sess.meta)) {
       resetSession();
       sess = await activate();
     }
-    return { state: { ready: true, welcomed, account: sess.meta, ...(await loadHome()) } };
+    return { state: { ready: true, account: sess.meta, ...(await loadHome()) } };
   } catch (e) {
-    return { state: { ready: true, welcomed, account: null, loadError: errorText(e) } };
+    return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
 
@@ -251,15 +248,6 @@ export async function screenEvent({ name, value, arg, state = {} }) {
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
       return { go: { url: { href: CAFECITO, title: "TeleLatino" } } };
-    case "pwEnter": {
-      markWelcomed();
-      try {
-        const sess = await activate();
-        return { state: { ready: true, welcomed: true, loadError: null, account: sess.meta, ...(await loadHome()) } };
-      } catch (e) {
-        return { state: { ready: true, welcomed: true, loadError: errorText(e), account: null } };
-      }
-    }
     case "back":
       return { route: { pop: true } };
     case "openGenre":
