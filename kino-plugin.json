@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -15,11 +15,13 @@
     "episodes",
     "resolve",
     "download",
-    "screen"
+    "screen",
+    "channels"
   ],
   "categories": [
     "movies",
-    "series"
+    "series",
+    "live"
   ],
   "hosts": [
     "dcs.xifhzu.com",

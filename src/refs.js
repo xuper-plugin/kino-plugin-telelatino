@@ -12,6 +12,9 @@ export function episodeRef(seriesContentId, episodeNumber, episodeContentId) {
 export function catRef(name) {
   return `cat:${name}`;
 }
+export function liveRef(channelCode) {
+  return `live:${channelCode}`;
+}
 
 export function decodeRef(ref) {
   const s = String(ref == null ? "" : ref);
@@ -27,5 +30,6 @@ export function decodeRef(ref) {
     return { kind: "episode", seriesContentId, episodeNumber, episodeContentId };
   }
   if (kind === "cat") return { kind: "category", name: rest };
+  if (kind === "live") return { kind: "live", channelCode: rest };
   return { kind: "unknown", raw: s };
 }

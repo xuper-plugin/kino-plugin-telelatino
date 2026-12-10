@@ -8,7 +8,7 @@ import { detailInfo, posterFrom } from "./catalog.js";
 import { enrich, rawDetail, isGenericTitle } from "./episodeEnrich.js";
 import { makeTmdb } from "./tmdb.js";
 
-const GETSLBINFO_BEAN = {
+export const GETSLBINFO_BEAN = {
   hasPay: "0",
   userIdentity: "1",
   type: "merge",
@@ -28,7 +28,7 @@ function safeDecode(s) {
   }
 }
 
-function parseQuery(str) {
+export function parseQuery(str) {
   let s = String(str == null ? "" : str);
   const q = s.indexOf("?");
   if (q >= 0) s = s.slice(q + 1);
