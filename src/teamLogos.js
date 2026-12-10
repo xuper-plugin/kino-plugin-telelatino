@@ -1,6 +1,6 @@
 // Escudos estables de TheSportsDB por nombre de equipo, cacheados en kino.storage ("tltv:badges"). Nunca lanza.
 const KEY = "tltv:badges";
-const LIMIT = 6;
+const LIMIT = 1; // secuencial: la key gratis "123" devuelve 429 ante un burst; 1-por-vez + cache evita gatillarlo
 
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;

@@ -65,7 +65,7 @@ function footballSection(row) {
   const logo = (u, alt) => String(u).startsWith("https://")
     ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt }
     : { type: "Column", w: 48, h: 48, children: [] }; // hueco aunque el escudo no cargue
-  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 6, children: [
+  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name), t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" }) ] });
   const card = (m) => ({ type: "Card", key: "live-" + m.id, radius: "large", background: "surfaceVariant",
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },

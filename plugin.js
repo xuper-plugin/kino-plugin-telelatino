@@ -3594,7 +3594,7 @@ function isGenericEpisodeName(name) {
 
 // src/teamLogos.js
 var KEY = "tltv:badges";
-var LIMIT = 6;
+var LIMIT = 1;
 function store2() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
@@ -4925,7 +4925,7 @@ function genreTiles(rows) {
 var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function footballSection(row) {
   const logo = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
-  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 6, children: [
+  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name),
     t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
   ] });
