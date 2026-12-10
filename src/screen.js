@@ -472,6 +472,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       const row = (Array.isArray(state.home) ? state.home : []).find((r) => r.id === id);
       if (!row || !row.ref) return { route }; // sin ref (p.ej. la fila en vivo): cae a los ítems cacheados
       try { const { items, next } = await browse(row.ref);
+        await enrichArt([{ items }], [], undefined, Date.now() + 6000).catch(() => {}); // pósters TMDB encima del portal
         return { route, state: { catId: id, catItems: items, catNext: next || null, catError: null } }; }
       catch (e) { return { route, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } }; }
     }
@@ -481,6 +482,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       try { const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i) => i.id));
         const fresh = items.filter((i) => !seen.has(i.id)); // el browse por nombre puede repetir entre páginas
+        await enrichArt([{ items: fresh }], [], undefined, Date.now() + 6000).catch(() => {}); // pósters TMDB encima del portal
         return { state: { catItems: [...(state.catItems || []), ...fresh], catNext: next || null } }; }
       catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
     }

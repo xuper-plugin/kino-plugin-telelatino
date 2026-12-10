@@ -5410,6 +5410,8 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       if (!row || !row.ref) return { route: route2 };
       try {
         const { items, next } = await browse(row.ref);
+        await enrichArt([{ items }], [], void 0, Date.now() + 6e3).catch(() => {
+        });
         return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null } };
       } catch (e) {
         return { route: route2, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } };
@@ -5422,6 +5424,8 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i2) => i2.id));
         const fresh = items.filter((i2) => !seen.has(i2.id));
+        await enrichArt([{ items: fresh }], [], void 0, Date.now() + 6e3).catch(() => {
+        });
         return { state: { catItems: [...state.catItems || [], ...fresh], catNext: next || null } };
       } catch (_) {
         return { state: { catNext: null } };
