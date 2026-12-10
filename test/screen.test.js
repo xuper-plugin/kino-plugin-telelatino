@@ -280,7 +280,7 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
     const st = { ...open, ...a.state };
     const tree = JSON.stringify(await screen({ state: st, route: { name: "filtrar" } }));
     for (const x of ["titleGrid", "pickFacet", "setSection", "Género", "https://p/5.jpg"]) assert.ok(tree.includes(x), x);
-    const b = await screenEvent({ name: "setFilter", arg: { facet: "audio", value: "spa" }, state: st });
+    const b = await screenEvent({ name: "setFilter", arg: "spa", state: st, route: { name: "filterPick", params: { facet: "audio" } } });
     assert.deepEqual(b.route, { pop: true });
     assert.equal(b.state.filter.audio, "spa");
     assert.equal(b.state.filter.columnId, 3723);

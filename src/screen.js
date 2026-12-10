@@ -279,7 +279,7 @@ function filterPage(state) {
   if (state.filterError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo filtrar", titleEn: "Could not filter", text: state.filterError });
   body.push({ type: "SingleChildScrollView", key: "fsections", direction: "horizontal", gap: 8, children: sections.map((s) => ({
     type: s.id === filter.columnId ? "ElevatedButton" : "TextButton", key: "sec-" + s.id, labelText: s.name, labelTextEn: s.name,
-    onPressed: { event: "setSection", arg: s.id } })) });
+    onPressed: { event: "setSection", arg: String(s.id) } })) });
   if (facets) {
     body.push({ type: "GridView", key: "ffacets", columns: 2, gap: 8, children: FACETS.map((f) => ({
       type: "Card", key: "facet-" + f.id, radius: "large", background: "surfaceVariant", onTap: { event: "pickFacet", arg: f.id },
@@ -307,7 +307,7 @@ function filterPickPage(state, facetId) {
   const opt = (v) => {
     const label = facetLabel(f, facets, v);
     return { type: "Card", key: "opt-" + (v || "all"), radius: "large", background: v === cur ? "primary" : "surfaceVariant",
-      onTap: { event: "setFilter", arg: { facet: f.id, value: v } }, children: [{ type: "Column", padding: 12, children: [t(label, label, { bold: v === cur, maxLines: 1 })] }] };
+      onTap: { event: "setFilter", arg: v }, children: [{ type: "Column", padding: 12, children: [t(label, label, { bold: v === cur, maxLines: 1 })] }] };
   };
   return page(bar(f.es, f.en, backBtn), [{ type: "GridView", key: "fopts", columns: 2, gap: 8, children: ["", ...f.list(facets)].map(opt) }]);
 }
@@ -429,7 +429,7 @@ async function enrichTick() {
   return { state: { ...r, enrichPending: false } };
 }
 
-export async function screenEvent({ name, value, arg, state = {} }) {
+export async function screenEvent({ name, value, arg, state = {}, route }) {
   switch (name) {
     case "open":
     case "retry":
@@ -469,9 +469,9 @@ export async function screenEvent({ name, value, arg, state = {} }) {
     case "pickFacet":
       return { route: { push: "filterPick", params: { facet: arg ?? value } } };
     case "setFilter": {
-      const a = arg ?? value ?? {};
-      if (!FACETS.some((f) => f.id === a.facet)) return null;
-      return { route: { pop: true }, state: await runFilter({ ...state.filter, [a.facet]: String(a.value || "") }) };
+      const facet = route && route.params && route.params.facet; // el facet viene de la ruta (filterPick), no de un arg objeto que Kino no entrega
+      if (!FACETS.some((f) => f.id === facet)) return null;
+      return { route: { pop: true }, state: await runFilter({ ...state.filter, [facet]: String(arg ?? value ?? "") }) };
     }
     case "setSection": {
       const id = Number(arg ?? value);

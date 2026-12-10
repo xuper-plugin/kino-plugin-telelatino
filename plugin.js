@@ -5204,7 +5204,7 @@ function filterPage(state) {
     key: "sec-" + s.id,
     labelText: s.name,
     labelTextEn: s.name,
-    onPressed: { event: "setSection", arg: s.id }
+    onPressed: { event: "setSection", arg: String(s.id) }
   })) });
   if (facets) {
     body.push({ type: "GridView", key: "ffacets", columns: 2, gap: 8, children: FACETS.map((f) => ({
@@ -5242,7 +5242,7 @@ function filterPickPage(state, facetId) {
       key: "opt-" + (v || "all"),
       radius: "large",
       background: v === cur ? "primary" : "surfaceVariant",
-      onTap: { event: "setFilter", arg: { facet: f.id, value: v } },
+      onTap: { event: "setFilter", arg: v },
       children: [{ type: "Column", padding: 12, children: [t(label, label, { bold: v === cur, maxLines: 1 })] }]
     };
   };
@@ -5380,7 +5380,7 @@ async function enrichTick() {
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   return { state: { ...r, enrichPending: false } };
 }
-async function screenEvent({ name, value, arg, state = {} }) {
+async function screenEvent({ name, value, arg, state = {}, route }) {
   switch (name) {
     case "open":
     case "retry":
@@ -5395,14 +5395,14 @@ async function screenEvent({ name, value, arg, state = {} }) {
       return { route: { pop: true } };
     case "openGenre": {
       const id = arg ?? value;
-      const route = { push: "category", params: { id } };
+      const route2 = { push: "category", params: { id } };
       const row = (Array.isArray(state.home) ? state.home : []).find((r) => r.id === id);
-      if (!row || !row.ref) return { route };
+      if (!row || !row.ref) return { route: route2 };
       try {
         const { items, next } = await browse(row.ref);
-        return { route, state: { catId: id, catItems: items, catNext: next || null, catError: null } };
+        return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null } };
       } catch (e) {
-        return { route, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } };
+        return { route: route2, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } };
       }
     }
     case "catMore": {
@@ -5426,9 +5426,9 @@ async function screenEvent({ name, value, arg, state = {} }) {
     case "pickFacet":
       return { route: { push: "filterPick", params: { facet: arg ?? value } } };
     case "setFilter": {
-      const a = arg ?? value ?? {};
-      if (!FACETS.some((f) => f.id === a.facet)) return null;
-      return { route: { pop: true }, state: await runFilter({ ...state.filter, [a.facet]: String(a.value || "") }) };
+      const facet = route && route.params && route.params.facet;
+      if (!FACETS.some((f) => f.id === facet)) return null;
+      return { route: { pop: true }, state: await runFilter({ ...state.filter, [facet]: String(arg ?? value ?? "") }) };
     }
     case "setSection": {
       const id = Number(arg ?? value);
@@ -5472,11 +5472,11 @@ async function screenEvent({ name, value, arg, state = {} }) {
     case "openAdultCat": {
       const id = String(arg ?? value ?? "");
       if (!id) return null;
-      const route = { push: "adultos-cat", params: { id } };
+      const route2 = { push: "adultos-cat", params: { id } };
       try {
-        return { route, state: { adultItems: (await adultTitles(id)).items, adultError: null } };
+        return { route: route2, state: { adultItems: (await adultTitles(id)).items, adultError: null } };
       } catch (e) {
-        return { route, state: { adultItems: [], adultError: errorText(e) } };
+        return { route: route2, state: { adultItems: [], adultError: errorText(e) } };
       }
     }
     case "toSettings":
