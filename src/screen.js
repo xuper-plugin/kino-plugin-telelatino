@@ -37,6 +37,8 @@ const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].fin
 const goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 const titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
 const heading = (es, en) => t(es, en, { style: "h4", bold: true });
+// Rosa sólido 1x1 (#EC407A): el background de una caja solo acepta roles de color, así que para el rosa del tile +18 usamos una imagen.
+const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 
 function genreTiles(rows) {
   const tile = (r) => {
@@ -48,8 +50,9 @@ function genreTiles(rows) {
     return { type: "Card", key: "genre-" + r.id, flush: true, radius: "large", background: "surfaceVariant",
       onTap: { event: "openGenre", arg: r.id }, children: [{ type: "Stack", h: 96, children: kids }] };
   };
-  const adultTile = { type: "Card", key: "genre-adult", flush: true, radius: "large", background: "primaryContainer", onTap: "toAdult",
+  const adultTile = { type: "Card", key: "genre-adult", flush: true, radius: "large", background: "surfaceVariant", onTap: "toAdult",
     children: [{ type: "Stack", h: 96, children: [
+      { type: "Image", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } }),
     ] }] };
   return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];

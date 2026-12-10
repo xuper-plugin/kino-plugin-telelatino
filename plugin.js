@@ -1677,7 +1677,7 @@ function edwards(params, extraOpts = {}) {
       throw new Error("EdwardsPoint expected");
   }
   const _Point = class _Point {
-    constructor(X, Y, Z, T) {
+    constructor(X, Y, Z, T2) {
       __publicField(this, "X");
       __publicField(this, "Y");
       __publicField(this, "Z");
@@ -1685,7 +1685,7 @@ function edwards(params, extraOpts = {}) {
       this.X = acoord("x", X);
       this.Y = acoord("y", Y);
       this.Z = acoord("z", Z, true);
-      this.T = acoord("t", T);
+      this.T = acoord("t", T2);
       Object.freeze(this);
     }
     static CURVE() {
@@ -1752,7 +1752,7 @@ function edwards(params, extraOpts = {}) {
       const { a, d } = CURVE;
       if (p.is0())
         throw new RangeError("bad point: ZERO");
-      const { X, Y, Z, T } = p;
+      const { X, Y, Z, T: T2 } = p;
       const X2 = Fp.sqr(X);
       const Y2 = Fp.sqr(Y);
       const Z2 = Fp.sqr(Z);
@@ -1763,7 +1763,7 @@ function edwards(params, extraOpts = {}) {
       if (!Fp.eql(left, right))
         throw new RangeError("bad point: equation left != right (1)");
       const XY = Fp.mul(X, Y);
-      const ZT = Fp.mul(Z, T);
+      const ZT = Fp.mul(Z, T2);
       if (!Fp.eql(XY, ZT))
         throw new RangeError("bad point: equation left != right (2)");
     }
@@ -4248,7 +4248,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const title = String(g.gameName || ch && ch.channelName || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    const img = https(g.matchLogo || g.team_a && g.team_a.teamLogo || g.team_b && g.team_b.teamLogo || "");
+    const img = https(g.team_b && g.team_b.teamLogo || g.team_a && g.team_a.teamLogo || g.matchLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
     items.push({ id: code, title, ref: liveRef(code), ...art });
   }
@@ -4808,6 +4808,7 @@ var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find(
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
 var heading = (es, en) => t(es, en, { style: "h4", bold: true });
+var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 function genreTiles(rows) {
   const tile = (r) => {
     const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
@@ -4831,9 +4832,10 @@ function genreTiles(rows) {
     key: "genre-adult",
     flush: true,
     radius: "large",
-    background: "primaryContainer",
+    background: "surfaceVariant",
     onTap: "toAdult",
     children: [{ type: "Stack", h: 96, children: [
+      { type: "Image", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
@@ -5374,7 +5376,7 @@ var KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
 async function panel(context = {}) {
   const d = decodeRef(context.ref);
   const title = context.title || "TeleLatino";
-  if (context.kind === "live") return livePanel(d.channelCode, title, context.tab);
+  if (context.kind === "live") return livePanel(d.channelCode, title, context.tab, context.features);
   if (d.kind === "episode" && d.seriesContentId) {
     return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
   }
@@ -5414,37 +5416,55 @@ var TABS = [
   { id: "form", label: "Alineaciones", labelEn: "Line-ups" }
 ];
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
-var STATE = { in: ["\u{1F534} En vivo", "\u{1F534} Live"], pre: ["Por comenzar", "Upcoming"], post: ["Finalizado", "Full time"] };
-var logoEl = (u, alt) => String(u).startsWith("https://") ? [{ type: "image", url: u, aspect: "1:1", alt }] : [];
+var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
 var tname = (t2) => t2.name || t2.alias || "?";
-function header(m) {
-  const [es, en] = STATE[m.state] || ["", ""];
+var T = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
+var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
+function headerNode(m) {
+  const [es, en, col] = STATE[m.state] || ["", "", "muted"];
   const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
-  const sc = `${tname(m.teamA)}   ${score}   ${tname(m.teamB)}`;
-  const la = logoEl(m.teamA.logo, m.teamA.name), lb = logoEl(m.teamB.logo, m.teamB.name);
-  return [
-    { type: "section", title: m.league || "F\xFAtbol", titleEn: m.league || "Football", text: es, textEn: en },
-    ...la.length && lb.length ? [{ type: "row", stackOnNarrow: false, align: "center", children: [
-      { type: "col", children: la },
-      { type: "col", weight: 3, children: [{ type: "status", text: sc }] },
-      { type: "col", children: lb }
-    ] }] : [{ type: "status", text: sc }]
-  ];
+  const teamCol = (team2) => ({ type: "Column", weight: 5, align: "center", gap: 6, children: [
+    logoNode(team2.logo, team2.name),
+    T(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
+  ] });
+  return { type: "Column", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
+    { type: "Row", justify: "spaceBetween", align: "center", gap: 8, children: [
+      T(m.league || "F\xFAtbol", m.league || "Football", { style: "h4", bold: true, maxLines: 1, weight: 1 }),
+      ...es ? [{ type: "Badge", text: es, textEn: en, color: col }] : []
+    ] },
+    { type: "Row", align: "center", children: [
+      teamCol(m.teamA),
+      { type: "Column", weight: 4, align: "center", children: [T(score, null, { style: "h4", bold: true, color: "primary" })] },
+      teamCol(m.teamB)
+    ] }
+  ] };
 }
-var evLine = (m, e) => `${ICON[e.kind]} ${e.time} ${e.text} (${e.team === "a" ? m.teamA.alias || m.teamA.name : m.teamB.alias || m.teamB.name})`;
-var lines = (a) => ({ type: "text", text: a.join("\n") });
-function lineupEls(m, lu) {
-  const out = [];
-  for (const k of ["a", "b"]) {
-    const t2 = lu[k];
-    const list = [...t2.goalkeeper ? [t2.goalkeeper] : [], ...t2.players.filter((p) => !(t2.goalkeeper && p.name === t2.goalkeeper.name))];
-    if (!list.length) continue;
-    const title = tname(k === "a" ? m.teamA : m.teamB) + (t2.squad ? "  " + t2.squad : "");
-    out.push({ type: "section", title, titleEn: title }, lines(list.map((p) => `${(p.number || "").padStart(2)}  ${p.name}`)));
-  }
-  return out;
+function timelineNodes(m, tl) {
+  const sideName = (e) => e.team === "a" ? m.teamA.alias || m.teamA.name : m.teamB.alias || m.teamB.name;
+  return tl.map((e) => ({ type: "Row", gap: 8, align: "center", children: [
+    T(ICON[e.kind] || "\u2022", null, {}),
+    T(e.time, null, { bold: true, color: "muted", width: 48 }),
+    T(e.text, null, { weight: 1, maxLines: 2 }),
+    T(sideName(e), null, { color: "muted", maxLines: 1 })
+  ] }));
 }
-async function livePanel(channelCode, title, tabWanted) {
+function lineupNodes(m, lu) {
+  const teamCol = (k) => {
+    const team2 = lu[k], info = k === "a" ? m.teamA : m.teamB;
+    const list = [...team2.goalkeeper ? [team2.goalkeeper] : [], ...team2.players.filter((p) => !(team2.goalkeeper && p.name === team2.goalkeeper.name))];
+    if (!list.length) return null;
+    return { type: "Column", weight: 1, gap: 6, align: "start", children: [
+      T(tname(info) + (team2.squad ? "  " + team2.squad : ""), null, { style: "h4", bold: true, maxLines: 1 }),
+      ...list.map((p) => ({ type: "Row", gap: 8, children: [
+        T((p.number || "").padStart(2), null, { color: "primary", bold: true, width: 32 }),
+        T(p.name, null, { weight: 1, maxLines: 1 })
+      ] }))
+    ] };
+  };
+  const cols = ["a", "b"].map(teamCol).filter(Boolean);
+  return cols.length ? [{ type: "Row", gap: 16, align: "start", children: cols }] : [];
+}
+async function livePanel(channelCode, title, tabWanted, features) {
   const base = { title, titleEn: title };
   let m = null;
   try {
@@ -5452,18 +5472,26 @@ async function livePanel(channelCode, title, tabWanted) {
   } catch (_) {
   }
   if (!m) return { ...base, elements: [] };
+  if (!(features || []).includes("screen")) {
+    return { ...base, elements: [{ type: "status", text: `${tname(m.teamA)}  ${m.score || "vs"}  ${tname(m.teamB)}` }] };
+  }
   const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
-    if (tab === "form") body = lineupEls(m, await lineUps(m.gameId));
-    else {
-      const tl = await timeline(m.gameId);
-      if (tl.length) body = [{ type: "section", title: "Cronolog\xEDa", titleEn: "Timeline" }, lines(tl.map((e) => evLine(m, e)))];
-    }
+    if (tab === "form") body = lineupNodes(m, await lineUps(m.gameId));
+    else body = timelineNodes(m, await timeline(m.gameId));
   } catch (_) {
   }
-  if (!body.length) body = [{ type: "status", text: "Sin datos por ahora", textEn: "No data yet" }];
-  return { ...base, tabs: TABS, tab, ...m.state === "in" ? { refreshMs: 15e3 } : {}, elements: [...header(m), ...body] };
+  if (!body.length) body = [T("Sin datos por ahora", "No data yet", { color: "muted" })];
+  return {
+    ...base,
+    format: "screen",
+    accent: "#FF7A45",
+    tabs: TABS,
+    tab,
+    ...m.state === "in" ? { refreshMs: 15e3 } : {},
+    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m), ...body] }
+  };
 }
 
 // src/plugin.js

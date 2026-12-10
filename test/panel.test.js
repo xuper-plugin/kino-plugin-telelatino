@@ -62,28 +62,30 @@ function footballRoutes(state = "in") {
   routes["epg/v2/getLineUps"] = okEpg({ team_a: { squad: "4-4-2", goalkeeper: { name: "Arq", number: "1" }, playerList: [[{ name: "Dos", number: "2" }]] }, team_b: {} });
 }
 
-test("live: marcador, pestañas y cronología; refresh solo en juego", async () => {
+test("live: panel en modo pantalla con marcador, pestañas y cronología; refresh solo en juego", async () => {
   footballRoutes("in");
-  const p = await panel({ kind: "live", ref: "live:cyx_match_7_720p", title: "Match 7" });
+  const p = await panel({ kind: "live", ref: "live:cyx_match_7_720p", title: "Match 7", features: ["screen"] });
+  assert.equal(p.format, "screen");
   assert.deepEqual(p.tabs.map((t) => t.id), ["crono", "form"]);
   assert.equal(p.tab, "crono");
   assert.equal(p.refreshMs, 15000);
-  assert.ok(p.elements.some((e) => e.type === "status" && /Alfa\s+1\s+-\s+0\s+Beta/.test(e.text)));
-  assert.ok(JSON.stringify(p.elements).includes("⚽ 50' Pepe (ALF)"));
-  assert.ok(JSON.stringify(p.elements).includes("🟨 10'")); // crono = todos los eventos, no solo goles
+  const s = JSON.stringify(p.root);
+  assert.ok(s.includes("Alfa") && s.includes("Beta") && s.includes("1  -  0")); // marcador
+  assert.ok(s.includes("⚽") && s.includes("50'")); // gol en cronología
+  assert.ok(s.includes("🟨") && s.includes("10'")); // crono = todos los eventos, no solo goles
   footballRoutes("post");
-  assert.equal((await panel({ kind: "live", ref: "live:cyx_match_7_720p" })).refreshMs, undefined);
+  assert.equal((await panel({ kind: "live", ref: "live:cyx_match_7_720p", features: ["screen"] })).refreshMs, undefined);
 });
 
 test("live: crono ordena por minuto y form lista arquero primero", async () => {
   footballRoutes("in");
-  const c = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "crono" });
-  const txt = c.elements.find((e) => e.type === "text").text;
-  assert.ok(txt.indexOf("🟨 10'") < txt.indexOf("⚽ 50'"));
-  const f = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "form" });
-  const names = f.elements.filter((e) => e.type === "text")[0].text;
-  assert.ok(names.indexOf("Arq") < names.indexOf("Dos"));
-  assert.ok(f.elements.some((e) => e.type === "section" && e.title === "Alfa  4-4-2"));
+  const c = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "crono", features: ["screen"] });
+  const cs = JSON.stringify(c.root);
+  assert.ok(cs.indexOf("10'") < cs.indexOf("50'")); // ordenado por minuto
+  const f = await panel({ kind: "live", ref: "live:cyx_match_7_720p", tab: "form", features: ["screen"] });
+  const fs = JSON.stringify(f.root);
+  assert.ok(fs.indexOf("Arq") < fs.indexOf("Dos")); // arquero primero
+  assert.ok(fs.includes("Alfa  4-4-2")); // encabezado de equipo con formación
 });
 
 test("live: canal sin partido -> panel mínimo sin error", async () => {

@@ -119,8 +119,10 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const title = String(g.gameName || (ch && ch.channelName) || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    // El partido trae matchLogo (o el logo de un equipo); el Home usa "poster" y la pestaña En Vivo usa "logo". http→https.
-    const img = https(g.matchLogo || (g.team_a && g.team_a.teamLogo) || (g.team_b && g.team_b.teamLogo) || "");
+    // El Home usa "poster" y la pestaña En Vivo usa "logo". http→https.
+    // shortcut: el CDN de matchLogo suele estar caído (NXDOMAIN ~13/14 partidos) y no podemos testear el host desde el sandbox;
+    // preferimos el escudo de equipo (más fresco, team_b el que más resuelve) y dejamos matchLogo de último. Revisar si el portal estabiliza su CDN.
+    const img = https((g.team_b && g.team_b.teamLogo) || (g.team_a && g.team_a.teamLogo) || g.matchLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
     items.push({ id: code, title, ref: liveRef(code), ...art });
   }
