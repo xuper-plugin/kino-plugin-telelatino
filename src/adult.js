@@ -45,7 +45,7 @@ export async function adultSearch(value, { fetchImpl } = {}) {
 
 export async function adultTitles(columnId, { fetchImpl } = {}) {
   const ans = await withAuth(
-    (sess) => call(sess, "v3/getShelveData", { columnId, columnType: "2", encryptVersion: 0, pageNum: 1, pageSize: 30 }, { fetchImpl }),
+    (sess) => call(sess, "v3/getShelveData", { columnId: Number(columnId), columnType: "2", encryptVersion: 0, pageNum: 1, pageSize: 30 }, { fetchImpl }),
     { fetchImpl },
   );
   const d = ans?.data || {};
