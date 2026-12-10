@@ -58,3 +58,6 @@ export async function liveChannels(query) {
 export { sign } from "./sign-o3.js";
 // Pantalla de cuenta (registro + login) que Kino abre antes del catálogo; maneja sus propios errores.
 export { screen, screenEvent } from "./screen.js";
+
+// Panel del reproductor: capítulos (serie) o relacionados (película).
+export { panel, panelAction } from "./panel.js";

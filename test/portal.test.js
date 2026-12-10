@@ -12,14 +12,14 @@ const fakeFetch = (o) => async () => ({ status: 200, headers: {}, text: async ()
 test("buildRequestBody cifra device + bean y arma headers", () => {
   const r = buildRequestBody(sess, "v8/login", { foo: "bar" }, { authed: true });
   const body = JSON.parse(new TextDecoder().decode(contentDecrypt(r.body, sess.keyD)));
-  assert.equal(body.appId, "com.global.latinomob");
-  assert.equal(body.apkVersion, "41107");
-  assert.equal(body.portalCode, "ltmob");
+  assert.equal(body.appId, "com.spanish.latinotvod");
+  assert.equal(body.apkVersion, "54608");
+  assert.equal(body.portalCode, "latinotvod");
   assert.equal(body.loginType, "3");
   assert.equal(body.userToken, "tok123");
   assert.equal(body.foo, "bar");
-  assert.equal(r.headers.apkVer, "41107");
-  assert.equal(r.headers.apk, "com.global.latinomob");
+  assert.equal(r.headers.apkVer, "54608");
+  assert.equal(r.headers.apk, "com.spanish.latinotvod");
   assert.match(r.headers.Cookie, /d=/);
   assert.match(r.headers.Cookie, /s=/);
   assert.match(r.url, /\/api\/portalCore\/v8\/login$/);
@@ -70,13 +70,13 @@ test("call cae al host de respaldo si el principal falla por red y lo recuerda",
   const seen = [];
   const f = async (url) => {
     seen.push(new URL(url).host);
-    if (url.includes("dcs.oytlaz.com")) throw new Error("network");
+    if (url.includes("dcs.xifhzu.com")) throw new Error("network");
     return { status: 200, headers: {}, text: async () => enc({ returnCode: "0", data: { ok: 1 } }) };
   };
   const a = await call(sess, "x", {}, { fetchImpl: f });
   assert.equal(a.data.ok, 1);
   await call(sess, "x", {}, { fetchImpl: f });
-  assert.deepEqual(seen, ["dcs.oytlaz.com", "dcs.lhnab.com", "dcs.lhnab.com"]); // el segundo ya va directo al que funcionó
+  assert.deepEqual(seen, ["dcs.xifhzu.com", "dcs.dfhlnb.com", "dcs.dfhlnb.com"]); // el segundo ya va directo al que funcionó
   _resetHosts();
 });
 

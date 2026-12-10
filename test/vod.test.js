@@ -2,12 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parsePlaySources, vodCdns, buildCdnUrl, resolve, episodes } from "../src/vod.js";
 import { resetSession } from "../src/auth.js";
+import { trialRoute, epOf } from "./trial-route.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 
 // Shim de Kino autocontenido (crypto para la sesión + config = formulario de Ajustes).
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
-  config: { get: (k) => ({ email: "user@example.com", password: "secret" })[k] },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
 };
 
@@ -61,13 +61,13 @@ test("buildCdnUrl arma la URL del CDN", () => {
   assert.ok(u.startsWith("http://goovdme.x/vod/MC1_media.ts?"));
   assert.ok(u.includes("media_code=MC1"));
   assert.ok(u.includes("token=T"));
-  assert.ok(u.includes("app_id=com.global.latinomob"));
+  assert.ok(u.includes("app_id=com.spanish.latinotvod"));
 });
 
 function makeFetch(startPlay) {
   return async (url) => {
     let o;
-    if (url.endsWith("/v8/login")) o = { returnCode: "0", data: { userToken: "tok", userId: "u1" } };
+    if (trialRoute(epOf(url), 1)) o = trialRoute(epOf(url), 1);
     else if (url.endsWith("/v10/startPlayVOD")) o = { returnCode: "0", data: startPlay };
     else if (url.endsWith("/v15/getSlbInfo"))
       o = {
@@ -113,7 +113,7 @@ test("resolve arma url + alternatives: mejor pista en cada CDN/servidor, luego l
   const play = { episodeList: [{ totalMovieList: [{ movieList: tracks }] }] };
   const f = async (url) => {
     const u = String(url);
-    const o = u.endsWith("/v8/login") ? { returnCode: "0", data: { userToken: "t", userId: "u" } }
+    const o = trialRoute(epOf(u), 1) ? trialRoute(epOf(u), 1)
       : u.endsWith("/v10/startPlayVOD") ? { returnCode: "0", data: play }
       : { returnCode: "0", data: SLB };
     return { status: 200, headers: {}, text: async () => JSON.stringify(o) };
@@ -132,7 +132,7 @@ test("resolve devuelve expiresInSeconds cuando hay expired", async () => {
   const f = async (url) => {
     const u = String(url);
     let o;
-    if (u.endsWith("/v8/login")) o = { returnCode: "0", data: { userToken: "tok", userId: "u1" } };
+    if (trialRoute(epOf(u), 1)) o = trialRoute(epOf(u), 1);
     else if (u.endsWith("/v10/startPlayVOD")) o = { returnCode: "0", data: fixture(MOVIE) };
     else
       o = {
@@ -168,8 +168,8 @@ test("episodes lee assetData.simpleProgramList (forma real del portal) con numbe
   };
   const f = async (url) => {
     const u = String(url);
-    const payload = u.endsWith("/v8/login")
-      ? { returnCode: "0", data: { userToken: "TOK", userId: "U1" } }
+    const payload = trialRoute(epOf(u), 1)
+      ? trialRoute(epOf(u), 1)
       : u.endsWith("/v4/getItemData")
         ? { returnCode: "0", data: { assetData: asset } }
         : { returnCode: "1", errorMessage: "no route" };

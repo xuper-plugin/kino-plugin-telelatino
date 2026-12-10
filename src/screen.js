@@ -1,7 +1,7 @@
 // Pantalla del plugin: paywall → activar trial anónimo → Home.
 // Sin credenciales: cada "Ingresar" crea un device con 3 días de trial.
 import { getSession, activate, resetSession, membershipExpired, daysLeft } from "./auth.js";
-import { home } from "./catalog.js";
+import { home, featured } from "./catalog.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
 import { KOFI, CAFECITO } from "./paywall.js";
@@ -163,7 +163,11 @@ export function slimHome(rows) {
 }
 
 async function loadHome() {
-  try { return { ...slimHome(await home()), homeError: null }; }
+  try {
+    const [rows, feat] = await Promise.all([home(), featured().catch(() => [])]);
+    const s = slimHome(rows);
+    return { ...s, ...(feat.length ? { featured: feat } : {}), homeError: null };
+  }
   catch (e) { return { home: null, featured: null, top10: null, picks: null, homeError: errorText(e) }; }
 }
 

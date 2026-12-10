@@ -2946,6 +2946,8 @@ var PWD_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
 var EDC005_HEX = "edc005119b59a57f36fc3e045c9105f8c3582653c4546d557beb3a0d59c67735";
 var B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uyD5vNsdH_Kz0Z8";
 var PORTAL_COOKIE_HEADERS = "Content-type: application/json;charset=utf-8\r\napkVer: 70409\r\nspkgVer: 2023-03-07 12:22:37_31_12_\r\napk: com.android.mgsandroid\r\nCache-Control: no-store\r\n";
+var VOD_SECTIONS = ["magispro_Recommend", "magispro_moviestv", "magispro_seriestv"];
+var FEATURED_CODES = ["latinotvod_featured01", "latinotvod_featured02", "latinotvod_featured03", "latinotvod_featured04", "latinotvod_featured05"];
 
 // src/crypto.js
 function utf8Encode(str2) {
@@ -3203,6 +3205,29 @@ async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {
     if (String(ans.returnCode) !== "0") {
       throw new PortalError(ans.returnCode, ans.errorMessage, endpoint);
     }
+    return ans;
+  }
+  throw lastErr;
+}
+async function callGet(sess, pathWithQuery, { fetchImpl } = {}) {
+  const f = fetchImpl || globalThis.kino?.fetch;
+  if (typeof f !== "function") throw new PortalError("transport", "fetch no disponible", pathWithQuery);
+  const { headers } = buildRequestBody(sess, "x", {});
+  let lastErr;
+  for (const h of hostOrder()) {
+    let ans;
+    try {
+      const res = await f("https://" + h + "/api/portalCore/" + pathWithQuery, { method: "GET", headers, cookies: false });
+      const status = Number(res?.status) || 0;
+      const text2 = typeof res?.text === "function" ? await res.text() : typeof res?.body === "string" ? res.body : "";
+      ans = decodeResponse(text2, sess.keyD, status);
+    } catch (e) {
+      if (!isTransport(e)) throw e;
+      lastErr = e;
+      continue;
+    }
+    _preferred = h;
+    if (String(ans.returnCode) !== "0") throw new PortalError(ans.returnCode, ans.errorMessage, pathWithQuery);
     return ans;
   }
   throw lastErr;
@@ -3679,7 +3704,7 @@ var GENRE_ES = {
   Kids: "Infantil"
 };
 var genreEs = (en) => GENRE_ES[en] || en;
-async function home({ fetchImpl } = {}) {
+async function homeByGenres({ fetchImpl } = {}) {
   const cats = (await categories({ fetchImpl })).slice(0, 6);
   const rows = await Promise.all(cats.map(async (cat, i2) => {
     try {
@@ -3692,6 +3717,61 @@ async function home({ fetchImpl } = {}) {
     }
   }));
   return rows.filter(Boolean);
+}
+async function section(columnCode, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "getNextColumns", { columnCode, pageNum: 1, pageSize: 10, version: "" }, { fetchImpl }),
+    { fetchImpl }
+  );
+  const l = ans?.data?.recommendList;
+  return Array.isArray(l) ? l : [];
+}
+async function home({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  const secs = await Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => [])));
+  const seen = /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const fila of secs.flat()) {
+    const name = String(fila?.name || "").trim();
+    if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
+    const items = fila.assetList.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
+    if (!items.length) continue;
+    seen.add(name);
+    const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
+    rows.push({ id, title: name, titleEn: name, ref: catRef(name), items });
+    if (rows.length >= 12) break;
+  }
+  return rows.length ? rows : homeByGenres({ fetchImpl });
+}
+async function featured({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/getRecommends", { recommendCodeArr: FEATURED_CODES }, { fetchImpl }),
+      { fetchImpl }
+    );
+    const l = ans?.data?.recommendList;
+    return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x2) => {
+      const it = mapResource(x2);
+      const banner = (x2.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
+      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
+    }).filter((i2) => i2.id).slice(0, 5);
+  } catch (_) {
+    return [];
+  }
+}
+async function related(contentId, type, { fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/searchByContent", { contentId, type: type || "0", start: 0, rows: 10, end: 50 }, { fetchImpl }),
+      { fetchImpl }
+    );
+    const l = ans?.data?.assetList;
+    return (Array.isArray(l) ? l : []).map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 12);
+  } catch (_) {
+    return [];
+  }
 }
 
 // src/seasonRuns.js
@@ -4223,6 +4303,7 @@ async function episodes(ref, { fetchImpl } = {}) {
 // src/live.js
 var DEFAULT_COLUMN = 78830;
 var ID_RE = /^[A-Za-z0-9._~-]{1,128}$/;
+var EPG_NOW = { id: "epg-now", title: "\u26BD En vivo ahora", titleEn: "\u26BD Live now" };
 async function liveCategories({ fetchImpl } = {}) {
   if (!hasSession()) return [];
   return withAuth(async (sess) => {
@@ -4232,12 +4313,15 @@ async function liveCategories({ fetchImpl } = {}) {
       { columnId: 78e3, isAv1: "0", pageNum: 1, pageSize: 1e3, specialFlag: "0" },
       { fetchImpl }
     )).data || {};
-    return (data.childColumnList || []).map((c) => ({ id: String(c && c.id != null ? c.id : ""), title: String(c && c.name || "") })).filter((c) => /^\d+$/.test(c.id) && c.title);
+    const cats = (data.childColumnList || []).map((c) => ({ id: String(c && c.id != null ? c.id : ""), title: String(c && c.name || "") })).filter((c) => /^\d+$/.test(c.id) && c.title);
+    const epg = await epgItems(sess, { fetchImpl }).catch(() => []);
+    return [...epg.length ? [EPG_NOW] : [], ...cats];
   }, { fetchImpl });
 }
 var PAGE_SIZE2 = 50;
 async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
+  if (categoryId === EPG_NOW.id) return epgNow({ fetchImpl });
   const columnId = Number(categoryId != null ? categoryId : DEFAULT_COLUMN);
   if (!Number.isSafeInteger(columnId) || columnId < 1) return { items: [] };
   const pageNum = Math.max(1, parseInt(cursor, 10) || 1);
@@ -4313,6 +4397,26 @@ async function resolve2(ref, { fetchImpl } = {}) {
     }
     throw new Error("getSlbInfo sin CDN live firmable (cfl)");
   }, { fetchImpl });
+}
+async function epgItems(sess, { fetchImpl } = {}) {
+  const q = "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en";
+  const list = (await callGet(sess, q, { fetchImpl })).data?.teamList;
+  const games = Array.isArray(list) ? list : [];
+  const live = games.filter((g) => g && g.gameState === "in");
+  const seen = /* @__PURE__ */ new Set();
+  const items = [];
+  for (const g of live.length ? live : games.filter((g2) => g2 && g2.gameState === "pre")) {
+    const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
+    const code = String(ch && ch.channelCode || "");
+    const title = String(g.gameName || ch && ch.channelName || "");
+    if (!ID_RE.test(code) || !title || seen.has(code)) continue;
+    seen.add(code);
+    items.push({ id: code, title, ref: liveRef(code) });
+  }
+  return items;
+}
+async function epgNow({ fetchImpl } = {}) {
+  return withAuth(async (sess) => ({ items: await epgItems(sess, { fetchImpl }) }), { fetchImpl });
 }
 
 // src/sign-o3.js
@@ -4619,7 +4723,7 @@ function homePage(state, caps = [], insets = {}) {
   const immersive = caps.includes("immersive");
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
-  const featured = Array.isArray(state.featured) ? state.featured : [];
+  const featured2 = Array.isArray(state.featured) ? state.featured : [];
   const days = daysLeft(state.account);
   const search3 = {
     type: "IconButton",
@@ -4637,7 +4741,7 @@ function homePage(state, caps = [], insets = {}) {
     ...days === null ? {} : { badge: { text: days + "d" } }
   };
   const heroH = immersive ? fit(top + 520) : 320;
-  const slides = featured.map((f) => ({
+  const slides = featured2.map((f) => ({
     type: "heroCard",
     key: "hero-" + f.id,
     title: f.title,
@@ -4700,12 +4804,12 @@ function homePage(state, caps = [], insets = {}) {
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
   const anyBackdrop = rows.some((r) => pick(r, "backdrop"));
-  const featured = [];
+  const featured2 = [];
   for (const r of rows) {
     const key = anyBackdrop ? "backdrop" : "poster";
-    const i2 = r.items.find((x2) => x2[key] && !featured.some((f) => f.id === x2.id));
-    if (i2 && featured.length < 5) {
-      featured.push({
+    const i2 = r.items.find((x2) => x2[key] && !featured2.some((f) => f.id === x2.id));
+    if (i2 && featured2.length < 5) {
+      featured2.push({
         id: i2.id,
         ref: i2.ref,
         title: i2.title,
@@ -4719,7 +4823,7 @@ function slimHome(rows) {
   }
   const seen = /* @__PURE__ */ new Set();
   const top10 = rows.flatMap((r) => r.items).filter((i2) => i2.score && i2.poster && !seen.has(i2.id) && seen.add(i2.id)).sort((a, b) => b.score - a.score).slice(0, 10).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, score: i2.score }));
-  const picks = [], used = new Set(featured.map((f) => f.id));
+  const picks = [], used = new Set(featured2.map((f) => f.id));
   for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
     for (const r of rows) {
       const i2 = r.items.filter((x2) => x2.backdrop && !used.has(x2.id))[0];
@@ -4730,7 +4834,7 @@ function slimHome(rows) {
     }
   }
   return {
-    featured,
+    featured: featured2,
     top10,
     picks,
     home: rows.map((r) => ({
@@ -4744,7 +4848,9 @@ function slimHome(rows) {
 }
 async function loadHome() {
   try {
-    return { ...slimHome(await home()), homeError: null };
+    const [rows, feat] = await Promise.all([home(), featured().catch(() => [])]);
+    const s = slimHome(rows);
+    return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null };
   } catch (e) {
     return { home: null, featured: null, top10: null, picks: null, homeError: errorText(e) };
   }
@@ -4841,6 +4947,47 @@ async function screenEvent({ name, value, arg, state = {} }) {
   }
 }
 
+// src/panel.js
+var keyOf = (i2) => `t-${i2.id}-${i2.kind === "series" ? 0 : 1}`;
+var KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
+async function panel(context = {}) {
+  const d = decodeRef(context.ref);
+  const title = context.title || "TeleLatino";
+  if (d.kind === "episode" && d.seriesContentId) {
+    return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
+  }
+  if (d.kind === "item" && d.contentId && (d.type === "1" || context.kind === "movie")) {
+    const items = (await related(d.contentId, "1")).filter((i2) => KEY_RE.test(keyOf(i2)));
+    const head = { type: "section", title: "Tambi\xE9n te puede gustar", titleEn: "You might also like" };
+    if (!items.length) {
+      return { title, titleEn: title, elements: [head, { type: "status", text: "No hay relacionados", textEn: "Nothing related" }] };
+    }
+    const cards = items.map((i2) => ({
+      type: "card",
+      children: [
+        ...String(i2.poster).startsWith("https://") ? [{ type: "image", url: i2.poster, aspect: "2:3", alt: i2.title }] : [],
+        { type: "button", key: keyOf(i2), label: String(i2.title).slice(0, 60) }
+      ]
+    }));
+    return { title, titleEn: title, elements: [head, ...cards] };
+  }
+  return { title, titleEn: title, elements: [] };
+}
+async function panelAction(event) {
+  const m = KEY_RE.exec(String(event && event.key || ""));
+  if (!m) return null;
+  const [, contentId, type] = m;
+  try {
+    const ans = await withAuth((sess) => call(sess, "v4/getItemData", { contentId, language: "en", sortType: "", type }), {});
+    const info = detailInfo(ans?.data?.assetData);
+    if (info.ids?.imdb) {
+      return { go: { titleByIds: { kind: type === "0" ? "series" : "movie", imdb: info.ids.imdb, ...info.title ? { title: info.title } : {} } } };
+    }
+  } catch (_) {
+  }
+  return { message: "No se pudo abrir este t\xEDtulo" };
+}
+
 // src/plugin.js
 var KINO_CODES = /* @__PURE__ */ new Set(["auth_required", "not_found", "geo_blocked", "rate_limited", "unavailable"]);
 function toKinoError(e) {
@@ -4894,6 +5041,8 @@ export {
   home2 as home,
   liveCategories2 as liveCategories,
   liveChannels2 as liveChannels,
+  panel,
+  panelAction,
   resolve3 as resolve,
   screen,
   screenEvent,

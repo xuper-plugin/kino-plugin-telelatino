@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
-import { resetSession } from "../src/auth.js";
+import { resetSession, activate } from "../src/auth.js";
+import { trialRoute, epOf } from "./trial-route.js";
 
 const enc = (o) => ({ status: 200, headers: {}, text: async () => JSON.stringify(o) });
 
@@ -10,7 +11,6 @@ const _store = new Map();
 let routes = {};
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
-  config: { get: (k) => ({ email: "user@example.com", password: "secret" })[k] },
   storage: {
     get: (k) => (_store.has(k) ? _store.get(k) : null),
     set: (k, v) => void _store.set(k, v),
@@ -19,7 +19,8 @@ globalThis.kino = {
   },
   fetch: async (url) => {
     const u = String(url);
-    if (u.endsWith("/v8/login")) return enc({ returnCode: "0", data: { userToken: "tok", userId: "u1" } });
+    const tr = trialRoute(epOf(u), 1);
+    if (tr) return enc(tr);
     const key = Object.keys(routes).find((k) => u.endsWith("/" + k));
     return enc(key ? routes[key] : { returnCode: "1", errorMessage: "no route " + u });
   },
@@ -65,6 +66,7 @@ test("exports_wired", async () => {
     "v10/startPlayVOD": PLAY,
     "v15/getSlbInfo": SLB,
   };
+  await activate(); // search/home exigen sesión previa (la abre la pantalla)
   const items = await plugin.search({ q: "x" });
   assert.ok(Array.isArray(items));
   assert.equal(items.length, 1);

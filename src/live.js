@@ -4,21 +4,26 @@
 // "live", sign_type "cfl") -> manifiesto HLS firmado. El Content-Auth lo refresca sign() en cada segmento (sign-o3.js).
 import { hasSession, withAuth } from "./auth.js";
 import { posterFrom } from "./catalog.js";
-import { call, PortalError } from "./portal.js";
+import { call, callGet, PortalError } from "./portal.js";
+import { APK } from "./constants.js";
 import { decodeRef, liveRef } from "./refs.js";
 import { GETSLBINFO_BEAN, parseQuery } from "./vod.js";
 
 const DEFAULT_COLUMN = 78830; // "ChannelList" (telelatino/tele.py)
 const ID_RE = /^[A-Za-z0-9._~-]{1,128}$/; // itemIdPattern de Kino
+const EPG_NOW = { id: "epg-now", title: "⚽ En vivo ahora", titleEn: "⚽ Live now" };
 
 export async function liveCategories({ fetchImpl } = {}) {
   if (!hasSession()) return [];
   return withAuth(async (sess) => {
     const data = (await call(sess, "v3/getColumnContents",
       { columnId: 78000, isAv1: "0", pageNum: 1, pageSize: 1000, specialFlag: "0" }, { fetchImpl })).data || {};
-    return (data.childColumnList || [])
+    const cats = (data.childColumnList || [])
       .map((c) => ({ id: String(c && c.id != null ? c.id : ""), title: String((c && c.name) || "") }))
       .filter((c) => /^\d+$/.test(c.id) && c.title);
+    // "En vivo ahora" solo si de verdad hay partidos en curso; si no, no aparece la categoría.
+    const epg = await epgItems(sess, { fetchImpl }).catch(() => []);
+    return [...(epg.length ? [EPG_NOW] : []), ...cats];
   }, { fetchImpl });
 }
 
@@ -27,6 +32,7 @@ const PAGE_SIZE = 50; // páginas chicas: cada getLiveData descifra poco. "Chann
 
 export async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
+  if (categoryId === EPG_NOW.id) return epgNow({ fetchImpl });
   const columnId = Number(categoryId != null ? categoryId : DEFAULT_COLUMN);
   if (!Number.isSafeInteger(columnId) || columnId < 1) return { items: [] };
   const pageNum = Math.max(1, parseInt(cursor, 10) || 1); // Kino reenvía el `next` como cursor al hacer scroll
@@ -96,4 +102,27 @@ export async function resolve(ref, { fetchImpl } = {}) {
     }
     throw new Error("getSlbInfo sin CDN live firmable (cfl)");
   }, { fetchImpl });
+}
+
+// Partidos en juego (EPG): GET epg/v4/getNearestMatch; un canal por partido ("in", o "pre" si no hay ninguno en juego).
+async function epgItems(sess, { fetchImpl } = {}) {
+  const q = "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en";
+  const list = (await callGet(sess, q, { fetchImpl })).data?.teamList;
+  const games = Array.isArray(list) ? list : [];
+  const live = games.filter((g) => g && g.gameState === "in");
+  const seen = new Set();
+  const items = [];
+  for (const g of live.length ? live : games.filter((g) => g && g.gameState === "pre")) {
+    const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
+    const code = String((ch && ch.channelCode) || "");
+    const title = String(g.gameName || (ch && ch.channelName) || "");
+    if (!ID_RE.test(code) || !title || seen.has(code)) continue;
+    seen.add(code);
+    items.push({ id: code, title, ref: liveRef(code) });
+  }
+  return items;
+}
+
+async function epgNow({ fetchImpl } = {}) {
+  return withAuth(async (sess) => ({ items: await epgItems(sess, { fetchImpl }) }), { fetchImpl });
 }

@@ -29,3 +29,7 @@ export const B64_ALPHABET = "jWB7YtC3n9iXbEkUcJl1VxF4STpQoOIaRmh2M-efAgLwPqGr6uy
 
 // Opaque portal cookie-crypto constant; keep verbatim.
 export const PORTAL_COOKIE_HEADERS = "Content-type: application/json;charset=utf-8\r\napkVer: 70409\r\nspkgVer: 2023-03-07 12:22:37_31_12_\r\napk: com.android.mgsandroid\r\nCache-Control: no-store\r\n";
+
+// El prefijo magispro_ es del backend compartido (verificado contra latinotvod), no un error.
+export const VOD_SECTIONS = ["magispro_Recommend", "magispro_moviestv", "magispro_seriestv"];
+export const FEATURED_CODES = ["latinotvod_featured01", "latinotvod_featured02", "latinotvod_featured03", "latinotvod_featured04", "latinotvod_featured05"];

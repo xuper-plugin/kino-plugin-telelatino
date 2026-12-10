@@ -114,3 +114,28 @@ export async function call(sess, endpoint, bean, { authed = true, host, fetchImp
   }
   throw lastErr;
 }
+
+// GET sin cuerpo cifrado (epg/*): mismos headers y failover de host que call(); la respuesta va en claro o cifrada.
+export async function callGet(sess, pathWithQuery, { fetchImpl } = {}) {
+  const f = fetchImpl || globalThis.kino?.fetch;
+  if (typeof f !== "function") throw new PortalError("transport", "fetch no disponible", pathWithQuery);
+  const { headers } = buildRequestBody(sess, "x", {});
+  let lastErr;
+  for (const h of hostOrder()) {
+    let ans;
+    try {
+      const res = await f("https://" + h + "/api/portalCore/" + pathWithQuery, { method: "GET", headers, cookies: false });
+      const status = Number(res?.status) || 0;
+      const text = typeof res?.text === "function" ? await res.text() : typeof res?.body === "string" ? res.body : "";
+      ans = decodeResponse(text, sess.keyD, status);
+    } catch (e) {
+      if (!isTransport(e)) throw e;
+      lastErr = e;
+      continue;
+    }
+    _preferred = h;
+    if (String(ans.returnCode) !== "0") throw new PortalError(ans.returnCode, ans.errorMessage, pathWithQuery);
+    return ans;
+  }
+  throw lastErr;
+}

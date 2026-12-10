@@ -2,6 +2,7 @@
 import { call } from "./portal.js";
 import { withAuth, hasSession } from "./auth.js";
 import { itemRef, catRef, decodeRef } from "./refs.js";
+import { VOD_SECTIONS, FEATURED_CODES } from "./constants.js";
 import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 
 const PAGE_SIZE = 25;
@@ -148,7 +149,7 @@ const GENRE_ES = {
 };
 const genreEs = (en) => GENRE_ES[en] || en;
 
-export async function home({ fetchImpl } = {}) {
+async function homeByGenres({ fetchImpl } = {}) {
   const cats = (await categories({ fetchImpl })).slice(0, 6);
   const rows = await Promise.all(cats.map(async (cat, i) => {
     try {
@@ -162,4 +163,69 @@ export async function home({ fetchImpl } = {}) {
     }
   }));
   return rows.filter(Boolean);
+}
+
+async function section(columnCode, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "getNextColumns", { columnCode, pageNum: 1, pageSize: 10, version: "" }, { fetchImpl }),
+    { fetchImpl },
+  );
+  const l = ans?.data?.recommendList;
+  return Array.isArray(l) ? l : [];
+}
+
+/** Home con las filas curadas del portal (portada/películas/series); cae a géneros si vienen vacías. */
+export async function home({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  const secs = await Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => [])));
+  const seen = new Set();
+  const rows = [];
+  for (const fila of secs.flat()) {
+    const name = String(fila?.name || "").trim();
+    if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
+    const items = fila.assetList.map(mapResource).filter((i) => i.id)
+      .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)).slice(0, 15);
+    if (!items.length) continue;
+    seen.add(name);
+    // Kino descarta la fila si su id no cumple ^[A-Za-z0-9._~-]{1,128}$
+    const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
+    rows.push({ id, title: name, titleEn: name, ref: catRef(name), items });
+    if (rows.length >= 12) break;
+  }
+  return rows.length ? rows : homeByGenres({ fetchImpl });
+}
+
+/** Carrusel destacado real (máx 5) con banner de fondo. [] sin sesión o ante falla. */
+export async function featured({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/getRecommends", { recommendCodeArr: FEATURED_CODES }, { fetchImpl }),
+      { fetchImpl },
+    );
+    const l = ans?.data?.recommendList;
+    return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x) => {
+      const it = mapResource(x);
+      const banner = (x.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
+      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
+    }).filter((i) => i.id).slice(0, 5);
+  } catch (_) {
+    return [];
+  }
+}
+
+/** Títulos similares (v3/searchByContent) para el panel del reproductor. [] sin sesión o ante falla. */
+export async function related(contentId, type, { fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/searchByContent", { contentId, type: type || "0", start: 0, rows: 10, end: 50 }, { fetchImpl }),
+      { fetchImpl },
+    );
+    const l = ans?.data?.assetList;
+    return (Array.isArray(l) ? l : []).map(mapResource).filter((i) => i.id)
+      .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)).slice(0, 12);
+  } catch (_) {
+    return [];
+  }
 }

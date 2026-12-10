@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -29,6 +29,7 @@
   ],
   "streamHosts": "any",
   "settings": [],
+  "panel": { "label": "TeleLatino", "labelEn": "TeleLatino", "icon": "movie" },
   "screen": {
     "label": "TeleLatino",
     "labelEn": "TeleLatino",

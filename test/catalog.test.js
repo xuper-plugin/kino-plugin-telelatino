@@ -1,27 +1,26 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { mapResource, search, categories, browse, home } from "../src/catalog.js";
-import { resetSession } from "../src/auth.js";
+import { mapResource, search, categories, browse, home, featured } from "../src/catalog.js";
+import { resetSession, activate } from "../src/auth.js";
+import { trialRoute, epOf, fakeFetch as trialFetch } from "./trial-route.js";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
 
-// Shim de Kino autocontenido (crypto para la sesión + config = formulario de Ajustes).
+// Shim de Kino autocontenido (crypto para la sesión). Auth = trial anónimo.
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
-  config: { get: (k) => ({ email: "user@example.com", password: "secret" })[k] },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
 };
 
-beforeEach(() => resetSession());
+// Cada test parte con sesión de trial activa (si no, el gate hasSession devuelve vacío).
+beforeEach(async () => { resetSession(); await activate({ fetchImpl: trialFetch() }); });
 
-// fetch falso: login OK + respuestas por endpoint (JSON en claro).
+// fetch falso: trial + respuestas por endpoint (JSON en claro).
 function fakeFetch(routes) {
   return async (url) => {
-    const u = String(url);
-    let payload;
-    if (u.endsWith("/v8/login")) {
-      payload = { returnCode: "0", data: { userToken: "TOK", userId: "U1" } };
-    } else {
-      const key = Object.keys(routes).find((k) => u.endsWith("/" + k));
+    const ep = epOf(url);
+    let payload = trialRoute(ep, 1);
+    if (!payload) {
+      const key = Object.keys(routes).find((k) => ep === k);
       payload = key ? routes[key] : { returnCode: "1", errorMessage: "no route" };
       if (typeof payload === "function") payload = payload();
     }
@@ -31,18 +30,14 @@ function fakeFetch(routes) {
 
 const searchAns = (list) => ({ returnCode: "0", data: { resourceResult: { list } } });
 
-test("sin cuenta configurada, home/search/browse devuelven vacío sin tocar la red", async () => {
+test("sin sesión, home/search/browse/featured devuelven vacío sin tocar la red", async () => {
   // Kino llama estas capacidades al calentar su Inicio apenas se instala, antes de que la persona entre.
-  const real = globalThis.kino.config.get;
-  globalThis.kino.config.get = () => undefined;
+  resetSession();
   const boom = async () => { throw new Error("no debería llamar red sin cuenta"); };
-  try {
-    assert.deepEqual(await home({ fetchImpl: boom }), []);
-    assert.deepEqual(await search("x", { fetchImpl: boom }), []);
-    assert.deepEqual(await browse("cat:Action", null, { fetchImpl: boom }), { items: [] });
-  } finally {
-    globalThis.kino.config.get = real;
-  }
+  assert.deepEqual(await home({ fetchImpl: boom }), []);
+  assert.deepEqual(await featured({ fetchImpl: boom }), []);
+  assert.deepEqual(await search("x", { fetchImpl: boom }), []);
+  assert.deepEqual(await browse("cat:Action", null, { fetchImpl: boom }), { items: [] });
 });
 
 test("mapResource película", () => {
@@ -75,7 +70,6 @@ test("mapResource toma póster de posterList y año de releaseTime (forma real d
 });
 
 test("search muestra una entrada por serie (temporada más baja) con el nombre sin 'T1'", async () => {
-  resetSession();
   const f = fakeFetch({
     searchResourceOrPerson: searchAns([
       { contentId: "S2", name: "Lupin T2", type: "0" },
@@ -85,16 +79,13 @@ test("search muestra una entrada por serie (temporada más baja) con el nombre s
   });
   const items = await search("lupin", { fetchImpl: f });
   assert.deepEqual(items.map((i) => [i.id, i.title]), [["S1", "Lupin"], ["M1", "Lupin"]]);
-  resetSession();
 });
 
 test("browse sigue paginando aunque agrupar temporadas deje menos de 25", async () => {
-  resetSession();
   const raw = Array.from({ length: 25 }, (_, i) => ({ contentId: "S" + i, name: "Serie T" + ((i % 2) + 1), type: "0" }));
   const r = await browse("cat:Drama", null, { fetchImpl: fakeFetch({ searchResourceOrPerson: searchAns(raw) }) });
   assert.equal(r.items.length, 1);
   assert.equal(r.next, "2");
-  resetSession();
 });
 
 test("mapResource serie", () => {
@@ -118,9 +109,10 @@ test("search descarta items sin id", async () => {
   assert.equal(items[0].id, "C1");
 });
 
-test("home tolera fila que falla", async () => {
+test("home (fallback a géneros) tolera fila que falla", async () => {
   let n = 0;
   const f = fakeFetch({
+    getNextColumns: { returnCode: "0", data: {} },
     "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Drama"] } },
     searchResourceOrPerson: () =>
       ++n === 1
@@ -169,15 +161,15 @@ test("browse: next (string) según tamaño de página", async () => {
   assert.equal(r1.items.length, 25);
   assert.equal(r1.next, "2");
 
-  resetSession();
   const part = fakeFetch({ searchResourceOrPerson: searchAns(mk(3)) });
   const r2 = await browse("cat:Action", "2", { fetchImpl: part });
   assert.equal(r2.items.length, 3);
   assert.equal(r2.next, undefined);
 });
 
-test("home arma rows no vacías", async () => {
+test("home cae a géneros si getNextColumns viene vacío", async () => {
   const f = fakeFetch({
+    getNextColumns: { returnCode: "0", data: { recommendList: [] } },
     "v3/filterGenre": { returnCode: "0", data: { tags: ["Action", "Science Fiction"] } },
     searchResourceOrPerson: searchAns([{ contentId: "C1", name: "A", seriesFlag: 0 }]),
   });
@@ -189,7 +181,40 @@ test("home arma rows no vacías", async () => {
   assert.equal(rows[0].titleEn, "Action");
   assert.equal(rows[0].items.length, 1);
   assert.equal(rows[0].ref, "cat:Action"); // ref string para "Ver más"
-  resetSession();
   const r = await browse(rows[0].ref, null, { fetchImpl: f });
   assert.equal(r.items.length, 1);
+});
+
+const asset = (id, extra = {}) => ({ contentId: id, name: "Peli " + id, type: "1", posterList: [{ fileType: "poster", fileUrl: "http://p/" + id + ".jpg" }], ...extra });
+
+test("home arma filas con el catálogo real (getNextColumns), dedupe por nombre y series sin T1", async () => {
+  const f = fakeFetch({
+    getNextColumns: { returnCode: "0", data: { recommendList: [
+      { name: "2026 Películas", code: "c1", assetList: [asset("A"), asset("B"), { name: "sin id" }] },
+      { name: "Series & más", code: "c2", assetList: [asset("S1", { name: "Lupin T1", type: "0" })] },
+      { name: "Vacía", code: "c3", assetList: [] },
+    ] } },
+  });
+  const rows = await home({ fetchImpl: f });
+  // las 3 secciones devuelven lo mismo: sin filas duplicadas
+  assert.deepEqual(rows.map((r) => r.id), ["2026_Pel_culas", "Series___m_s"]);
+  assert.deepEqual(rows.map((r) => r.title), ["2026 Películas", "Series & más"]);
+  assert.deepEqual(rows[0].items.map((i) => i.id), ["A", "B"]);
+  assert.equal(rows[0].ref, "cat:2026 Películas");
+  assert.equal(rows[1].items[0].kind, "series");
+  assert.equal(rows[1].items[0].title, "Lupin");
+});
+
+test("featured: banner preferido en backdrop, máx 5, [] si falla", async () => {
+  const pl = (id) => [{ fileType: "poster", fileUrl: "p" + id }, { fileType: "stage", fileUrl: "s" + id }, { fileType: "banner", fileUrl: "b" + id }];
+  const f = fakeFetch({
+    "v3/getRecommends": { returnCode: "0", data: { recommendList: [1, 2, 3, 4, 5, 6].map((n) => ({ recommendCode: "x" + n, contentList: [asset("F" + n, { posterList: n === 2 ? [{ fileType: "stage", fileUrl: "s2" }] : pl(n) })] })) } },
+  });
+  const out = await featured({ fetchImpl: f });
+  assert.equal(out.length, 5);
+  assert.equal(out[0].id, "F1");
+  assert.equal(out[0].backdrop, "b1");
+  assert.equal(out[1].backdrop, "s2"); // sin banner cae a stage
+  assert.ok(out[0].ref && out[0].title);
+  assert.deepEqual(await featured({ fetchImpl: fakeFetch({}) }), []);
 });

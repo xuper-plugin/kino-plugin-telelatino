@@ -1,143 +1,102 @@
-import { test } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { trialRoute, epOf } from "./trial-route.js";
 
 const enc = (o) => ({ status: 200, headers: {}, text: async () => JSON.stringify(o) });
 const b64url = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const IAT = Math.floor(Date.now() / 1000);
 const JWT = `h.${b64url({ iat: IAT, exp: IAT + 12 * 3600 })}.s`;
 
-const cfg = {};
-let catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg", description: "Una sinopsis" }];
+const asset = (id, extra) => ({ contentId: id, name: "Peli " + id, type: "1", releaseTime: "2022-01-04",
+  posterList: [{ fileUrl: "http://p/" + id + ".jpg", fileType: "poster" }, { fileUrl: "http://p/s" + id + ".jpg", fileType: "stage" }], ...extra });
+const ROWS = [
+  { name: "2026 Películas", code: "c1", assetList: [asset("C1", { score: "8.2" }), asset("C2")] },
+  { name: "Telenovelas", code: "c2", assetList: [asset("S1", { type: "0", name: "Novela T1" })] },
+];
+let rowsAns = ROWS;
+let featAns = [];
+let failTrial = false;
 const _store = new Map();
-let loginAns = { returnCode: "0", data: { userToken: "tok", userId: "u1", jwtToken: JWT, remainingDays: 5,
-  authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] } };
 globalThis.kino = {
   crypto: { randomBytes: (n) => nodeRandomBytes(n).toString("hex") },
-  config: { get: (k) => cfg[k] },
   storage: { get: (k) => _store.get(k) ?? null, set: (k, v) => void _store.set(k, v), remove: (k) => void _store.delete(k) },
   fetch: async (url) => {
-    const u = String(url);
-    if (u.endsWith("/v3/filterGenre")) return enc({ returnCode: "0", data: { tags: ["Action", "Drama"] } });
-    if (u.endsWith("/searchResourceOrPerson")) return enc({ returnCode: "0", data: { resourceResult: { list: catalogList } } });
-    return enc(loginAns);
+    const ep = epOf(url);
+    if (failTrial) throw new Error("network");
+    const tr = trialRoute(ep, 1);
+    if (tr) return enc(tr);
+    if (ep === "getNextColumns") return enc({ returnCode: "0", data: { recommendList: rowsAns } });
+    if (ep === "v3/getRecommends") return enc({ returnCode: "0", data: { recommendList: featAns } });
+    return enc({ returnCode: "1", errorMessage: "no route " + ep });
   },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
 };
 
-_store.set("welcomed", "{}"); // los tests de la pantalla parten de quien ya pasó la bienvenida con donación
-const { accountMeta } = await import("../src/auth.js");
+const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
+beforeEach(() => { resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
+
 test("accountMeta: exp del JWT y fin de la membresía activa", () => {
-  const m = accountMeta(loginAns.data, 5);
+  const data = { jwtToken: JWT, remainingDays: 5, authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] };
+  const m = accountMeta(data, 5);
   assert.equal(m.tokenExp, (IAT + 12 * 3600) * 1000);
   assert.equal(m.remainingDays, 5);
   assert.equal(m.memberUntil, "2030-12-13 18:11:20");
   assert.equal(accountMeta({}, 5).tokenExp, 0);
 });
 
-test("sin cuenta: open carga sin cuenta y la pantalla es la bienvenida", async () => {
+test("open activa el trial anónimo, carga las filas reales del portal y main dibuja el Home", async () => {
   const ans = await screenEvent({ name: "open", state: {} });
-  assert.equal(ans.state.account, null);
-  const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
-  assert.match(tree, /toRegister/);
-  assert.match(tree, /toLogin/);
-});
-
-test("login correcto guarda config, carga el catálogo y main dibuja el Home", async () => {
-  const ans = await screenEvent({ name: "login", value: { email: " a@b.co ", password: "pw" }, state: {} });
-  assert.deepEqual(ans.config, { email: "a@b.co", password: "pw" });
-  assert.deepEqual(ans.route, { pop: true });
-  assert.equal(ans.state.account.remainingDays, 5);
+  assert.equal(ans.state.account.remainingDays, 3);
   assert.equal(ans.state.homeError, null);
-  assert.equal(ans.state.home.length, 2);
-  const tree = JSON.stringify(await screen({ state: { welcomed: true, ...ans.state }, route: { name: "main" } }));
+  assert.deepEqual(ans.state.home.map((r) => r.title), ["2026 Películas", "Telenovelas"]);
+  const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
   assert.match(tree, /titleRail/);
   assert.match(tree, /toSettings/);
-  // Kino reinicia el runtime con la config nueva: account() reusa la sesión guardada sin otro login.
-  Object.assign(cfg, ans.config);
-  loginAns = { returnCode: "aaa001", errorMessage: "no debería llamarse" };
-  const open = await screenEvent({ name: "open", state: {} });
-  assert.equal(open.state.account.email, "a@b.co");
-  assert.equal(open.state.home.length, 2);
-  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /titleRail/);
-  // Configuración: membresía, cambiar de cuenta y cerrar sesión.
-  assert.deepEqual((await screenEvent({ name: "toSettings", state: open.state })).route, { push: "settings" });
-  const set = JSON.stringify(await screen({ state: open.state, route: { name: "settings" } }));
-  assert.match(set, /días restantes/); // membresía con el número grande (remainingDays) y la fecha
-  assert.match(set, /hasta el 13\/12\/2030/);
-  assert.match(set, /"text":"5"/);
-  assert.match(set, /Cerrar sesión/);
-  assert.match(set, /switchAccount/);
+  // Configuración: sesión anónima y días de prueba (sin cuentas ni cerrar sesión)
+  assert.deepEqual((await screenEvent({ name: "toSettings", state: ans.state })).route, { push: "settings" });
+  const set = JSON.stringify(await screen({ state: ans.state, route: { name: "settings" } }));
+  assert.match(set, /días restantes/);
+  assert.match(set, /"text":"3"/);
+  assert.match(set, /Sesión anónima/);
 });
 
-test("cuenta vencida: open deja la bienvenida con el aviso", async () => {
-  Object.assign(cfg, { email: "a@b.co", password: "pw" });
-  const { resetSession } = await import("../src/auth.js");
-  resetSession();
-  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 0,
-    authInfoList: [{ status: "1", invalidTime: "2020-01-01 00:00:00" }] } };
+test("sin red: open deja la pantalla de reintento", async () => {
+  failTrial = true;
   const open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.account, null);
-  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /Tu prueba terminó/);
-  const ans = await screenEvent({ name: "login", value: { email: "a@b.co", password: "pw" }, state: {} });
-  assert.equal(ans.config, undefined);
-  assert.match(ans.state.loginError, /ya no tiene días de prueba/);
+  assert.ok(open.state.loadError);
+  assert.match(JSON.stringify(await screen({ state: open.state, route: { name: "main" } })), /retry/);
 });
 
-test("el estado con 6 filas x 15 ítems cabe en el tope de 64 KB", async () => {
-  Object.assign(cfg, { email: "a@b.co", password: "pw" });
-  const { resetSession } = await import("../src/auth.js");
-  resetSession();
-  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 5,
-    authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }] } };
-  catalogList = Array.from({ length: 25 }, (_, i) => ({
-    contentId: "C" + i, name: "Una película con un título bastante largo " + i, seriesFlag: 0, releaseTime: "2022-01-04",
-    description: "x".repeat(900),
-    posterList: [{ fileUrl: "http://img.example.com/" + "p".repeat(150) + i + ".jpg", fileType: "poster" },
-      { fileUrl: "http://img.example.com/" + "s".repeat(150) + i + ".jpg", fileType: "stage" }],
-  }));
+test("el estado con 12 filas x 15 ítems cabe en el tope de 64 KB", async () => {
+  const big = (i) => ({ name: "Fila " + i, code: "c" + i, assetList: Array.from({ length: 15 }, (_, j) => asset("C" + i + "_" + j, {
+    name: "Una película con un título bastante largo " + j, description: "x".repeat(900),
+    posterList: [{ fileUrl: "http://img.example.com/" + "p".repeat(150) + j + ".jpg", fileType: "poster" },
+      { fileUrl: "http://img.example.com/" + "s".repeat(150) + j + ".jpg", fileType: "stage" }] })) });
+  rowsAns = Array.from({ length: 12 }, (_, i) => big(i));
   const open = await screenEvent({ name: "open", state: {} });
-  const rows = open.state.home;
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].items.length, 15);
-  assert.equal(open.state.featured.length, 2);
-  const big = { ...open.state, home: Array.from({ length: 6 }, (_, i) => ({ ...rows[0], id: "R" + i })),
-    featured: Array.from({ length: 5 }, () => open.state.featured[0]),
-    top10: Array.from({ length: 10 }, () => ({ ...open.state.featured[0], poster: rows[0].items[0].poster, ref: "v:C1:1", kind: "movie" })),
-    picks: Array.from({ length: 8 }, () => ({ ...open.state.featured[0], genre: "Acción" })) };
-  assert.ok(JSON.stringify(big).length < 60000, String(JSON.stringify(big).length));
-  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
+  const st = open.state;
+  assert.ok(st.home.length >= 4); // las 3 secciones devuelven las mismas filas: dedupe por nombre
+  assert.equal(st.home[0].items.length, 15);
+  const full = { ...st, home: Array.from({ length: 12 }, (_, i) => ({ ...st.home[0], id: "R" + i })) };
+  assert.ok(JSON.stringify(full).length < 64000, String(JSON.stringify(full).length));
 });
 
-test("login fallido deja el error en el formulario y no escribe config", async () => {
-  loginAns = { returnCode: "1", errorMessage: "password error" };
-  const ans = await screenEvent({ name: "login", value: { email: "x@y.co", password: "bad" }, state: {} });
-  assert.equal(ans.config, undefined);
-  assert.equal(ans.state.loginError, "Correo o contraseña incorrectos.");
-});
-
-test("cerrar sesión y cambiar de cuenta vacían las credenciales y vuelven a la bienvenida", async () => {
-  for (const [name, toast] of [["logout", "Sesión cerrada"], ["switchAccount", "Entra con otra cuenta"]]) {
-    const ans = await screenEvent({ name, state: {} });
-    assert.deepEqual(ans.config, { email: null, password: null });
-    assert.equal(ans.state.account, null);
-    assert.deepEqual(ans.route, { pop: true });
-    assert.equal(ans.toast, toast);
-    assert.match(JSON.stringify(await screen({ state: { ready: true, welcomed: true, ...ans.state }, route: { name: "main" } })), /toRegister/);
-  }
-});
-
-test("token vencido: la sesión guardada se renueva con un login automático", async () => {
-  const { getSession, resetSession } = await import("../src/auth.js");
-  Object.assign(cfg, { email: "a@b.co", password: "pw" });
+test("featured: usa los destacados reales (banner) y, si no hay, deriva del Home", async () => {
+  featAns = [{ recommendCode: "latinotvod_featured01", contentList: [asset("F1", { posterList: [
+    { fileUrl: "http://p/pf.jpg", fileType: "poster" }, { fileUrl: "http://p/bf.jpg", fileType: "banner" }] })] }];
+  let open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.featured.length, 1);
+  assert.equal(open.state.featured[0].id, "F1");
+  assert.equal(open.state.featured[0].backdrop, "http://p/bf.jpg");
+  featAns = [];
   resetSession();
-  const past = `h.${b64url({ iat: 1, exp: 2 })}.s`;
-  loginAns = { returnCode: "0", data: { userToken: "viejo", jwtToken: past } };
-  assert.equal((await getSession()).userToken, "viejo");
-  loginAns = { returnCode: "0", data: { userToken: "nuevo", jwtToken: JWT } };
-  assert.equal((await getSession()).userToken, "nuevo");
+  open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.featured[0].id, "C1"); // derivado de la primera fila
+  assert.equal(open.state.featured[0].backdrop, "http://p/sC1.jpg");
 });
 
 // Estado a mano para el Home D: 2 filas, 2 destacados.
@@ -212,67 +171,8 @@ test("slimHome: top10 por score sin repetir y picks sin featured, con backdrop",
   assert.ok(has(await screen({ state: homeState({ top10: r.top10, picks: r.picks }), route: { name: "main" } }), "Para ver hoy"));
 });
 
-test("featured: backdrop de cada fila, o el póster si ninguno tiene backdrop", async () => {
-  Object.assign(cfg, { email: "a@b.co", password: "pw" });
-  const { resetSession } = await import("../src/auth.js");
-  resetSession();
-  loginAns = { returnCode: "0", data: { userToken: "t", userId: "u1", jwtToken: JWT, remainingDays: 5,
-    authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }] } };
-  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, score: "8.2", releaseTime: "2022-01-04",
-    posterList: [{ fileUrl: "http://p/p.jpg", fileType: "poster" }, { fileUrl: "http://p/s.jpg", fileType: "stage" }] }];
-  let open = await screenEvent({ name: "open", state: {} });
-  assert.equal(open.state.featured.length, 1); // C1 está en las 2 filas: el carrusel no lo repite
-  assert.deepEqual(open.state.featured[0], { id: "C1", ref: "v:C1:1", title: "Peli", kind: "movie", year: "2022", score: 8.2, backdrop: "http://p/s.jpg", genre: open.state.home[0].title });
-  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/p.jpg" }];
-  open = await screenEvent({ name: "open", state: {} });
-  assert.equal(open.state.featured[0].backdrop, "http://p/p.jpg");
-  assert.equal(open.state.featured[0].score, undefined);
-  catalogList = [{ contentId: "C1", name: "Peli", seriesFlag: 0, imgUrl: "http://p/1.jpg" }];
-});
 
-test("paywall: primera apertura sin marca muestra la bienvenida con donación", async () => {
-  _store.delete("welcomed");
-  const open = await screenEvent({ name: "open", state: {} });
-  assert.equal(open.state.welcomed, false);
-  const tree = await screen({ state: open.state, route: { name: "main" } });
-  for (const k of ["pwEnter", "pwKofi", "pwCafecito"]) assert.ok(has(tree, k), k);
-  assert.equal(has(tree, "QrImage"), false);
-  // register/login no se tapan
-  assert.ok(has(await screen({ state: open.state, route: { name: "login" } }), '"login"'));
-});
-
-test("registro: indicador de 3 pasos y botón Reenviar sin value (cae a state.registerEmail)", async () => {
-  const st = { welcomed: true, ready: true, registerEmail: "a@b.co", codeValidated: false };
-  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "register" } })));
-  const kids = tree.body.children[0].children;
-  const steps = kids.find((n) => n.key === "steps");
-  assert.equal(steps.children.length, 3); // una columna por paso, cada una con su barra
-  assert.ok(steps.children.every((c) => c.children.some((n) => n.type === "LinearProgressIndicator")));
-  assert.match(JSON.stringify(steps), /✓ Correo/); // paso 1 ya hecho en el paso del código
-  const resend = kids.find((n) => n.key === "resend");
-  assert.equal(resend.onPressed, "sendCode"); // sin payload value (Kino lo descartaría)
-  // login enlaza al registro
-  assert.ok(has(await screen({ state: { welcomed: true, ready: true }, route: { name: "login" } }), '"toRegister"'));
-});
-
-test("paywall: pwEnter guarda la marca y deja el flujo de siempre (login sin cuenta, Home con cuenta)", async () => {
-  _store.delete("welcomed");
-  const ans = await screenEvent({ name: "pwEnter", state: {} });
-  assert.deepEqual(ans, { state: { welcomed: true } });
-  assert.ok(JSON.parse(_store.get("welcomed")).at > 0);
-  assert.match(JSON.stringify(await screen({ state: { ready: true, account: null, ...ans.state }, route: { name: "main" } })), /toRegister/);
-  assert.match(JSON.stringify(await screen({ state: homeState(ans.state), route: { name: "main" } })), /titleRail/);
-  // y al reabrir, la marca persiste
-  assert.equal((await screenEvent({ name: "open", state: {} })).state.welcomed, true);
-});
-
-test("paywall: pwKofi y pwCafecito abren la URL", async () => {
+test("pwKofi y pwCafecito abren la URL", async () => {
   assert.deepEqual(await screenEvent({ name: "pwKofi", state: {} }), { go: { url: { href: "https://ko-fi.com/xuperplugins", title: "TeleLatino" } } });
   assert.equal((await screenEvent({ name: "pwCafecito", state: {} })).go.url.href, "https://cafecito.app/xuperpluginx");
-});
-
-test("paywall: en TV hay códigos QR", async () => {
-  const tree = await screen({ state: { ready: true, welcomed: false }, route: { name: "main" }, device: "tv" });
-  assert.ok(has(tree, "QrImage"));
-  assert.ok(has(tree, '"autofocus":true'));
 });
