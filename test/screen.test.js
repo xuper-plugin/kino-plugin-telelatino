@@ -238,3 +238,38 @@ test("enrichArt: tope MAX=40 y respeta el deadline", async () => {
   assert.equal(n, 0);
   await enrichArt(mk(), [], { art: async () => { throw new Error("x"); } }); // no rompe
 });
+
+// ── Filtrar ──
+test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection re-consultan", async () => {
+  const seen = [];
+  const prev = globalThis.kino.fetch;
+  globalThis.kino.fetch = async (url, opts) => {
+    const ep = epOf(url);
+    if (ep === "v3/getColumnContents") return enc({ returnCode: "0", data: { childColumnList: [3721, 3723, 3724, 3725, 71841].map((columnId) => ({ columnId })) } });
+    if (ep === "v3/filterGenre") return enc({ returnCode: "0", data: { tags: ["Action"], originalCountry: ["US"], year: ["2026"], audio: [{ key: "spa", value: "Spanish" }] } });
+    if (ep === "v3/filterByContent") { seen.push(ep); return enc({ returnCode: "0", data: { totalSize: 1, assetList: [{ contentId: 5, name: "F", programType: "movie", posterList: [{ fileUrl: "http://p/5.jpg", fileType: "icon" }] }] } }); }
+    return prev(url, opts);
+  };
+  try {
+    const open = (await screenEvent({ name: "open", state: {} })).state;
+    const a = await screenEvent({ name: "toFilter", state: open });
+    assert.deepEqual(a.route, { push: "filtrar" });
+    assert.deepEqual(a.state.filterSections.map((s) => s.id), [3723, 3724, 3725, 71841]);
+    const st = { ...open, ...a.state };
+    const tree = JSON.stringify(await screen({ state: st, route: { name: "filtrar" } }));
+    for (const x of ["titleGrid", "pickFacet", "setSection", "Género", "https://p/5.jpg"]) assert.ok(tree.includes(x), x);
+    const b = await screenEvent({ name: "setFilter", arg: { facet: "audio", value: "spa" }, state: st });
+    assert.deepEqual(b.route, { pop: true });
+    assert.equal(b.state.filter.audio, "spa");
+    assert.equal(b.state.filter.columnId, 3723);
+    const st2 = { ...st, ...b.state };
+    assert.ok(JSON.stringify(await screen({ state: st2, route: { name: "filtrar" } })).includes("Spanish"));
+    assert.ok(JSON.stringify(await screen({ state: st2, route: { name: "filterPick", params: { facet: "audio" } } })).includes("setFilter"));
+    const c = await screenEvent({ name: "setSection", arg: 3724, state: st2 });
+    assert.equal(c.state.filter.columnId, 3724);
+    assert.equal(c.state.filter.audio, "spa");
+    const d = await screenEvent({ name: "clearFilter", state: { ...st2, ...c.state } });
+    assert.deepEqual(d.state.filter, { columnId: 3724, tags: "", year: "", audio: "", originalCountry: "" });
+    assert.equal(seen.length, 4); // 1 filterByContent por cambio
+  } finally { globalThis.kino.fetch = prev; }
+});

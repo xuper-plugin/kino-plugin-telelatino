@@ -14,7 +14,7 @@ globalThis.kino = {
     seen.push((opts?.method || "?") + " " + ep);
     const body = trialRoute(ep, 1)
       || (ep.startsWith("epg/v4/getNearestMatch") ? { returnCode: "0", data: { teamList: games } }
-        : ep === "v3/getColumnContents" ? { returnCode: "0", data: { childColumnList: [{ id: 78830, name: "Todos" }] } }
+        : ep === "v3/getColumnContents" ? { returnCode: "0", data: { childColumnList: [{ id: 78830, name: "Todos" }, { id: 79049, name: "18+", restricted: "1" }] } }
         : { returnCode: "1", errorMessage: "no route " + ep });
     return { status: 200, headers: {}, text: async () => JSON.stringify(body) };
   },
@@ -33,6 +33,11 @@ test("liveCategories antepone ⚽ En vivo ahora solo si hay partidos", async () 
 test("liveCategories NO muestra epg-now cuando no hay partidos", async () => {
   games = [];
   assert.deepEqual((await liveCategories()).map((c) => c.id), ["78830"]);
+});
+
+test("liveCategories excluye la columna 18+ (restricted:1)", async () => {
+  games = [];
+  assert.ok(!(await liveCategories()).some((c) => c.id === "79049"));
 });
 
 test("liveChannels epg-now: partidos en juego, un canal por partido, sin duplicados, por GET", async () => {

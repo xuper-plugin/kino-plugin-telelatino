@@ -19,6 +19,7 @@ export async function liveCategories({ fetchImpl } = {}) {
     const data = (await call(sess, "v3/getColumnContents",
       { columnId: 78000, isAv1: "0", pageNum: 1, pageSize: 1000, specialFlag: "0" }, { fetchImpl })).data || {};
     const cats = (data.childColumnList || [])
+      .filter((c) => c && String(c.restricted) !== "1") // sin 18+ (restricted:"1", p.ej. 79049)
       .map((c) => ({ id: String(c && c.id != null ? c.id : ""), title: String((c && c.name) || "") }))
       .filter((c) => /^\d+$/.test(c.id) && c.title);
     // "En vivo ahora" solo si de verdad hay partidos en curso; si no, no aparece la categoría.

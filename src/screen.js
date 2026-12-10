@@ -5,6 +5,7 @@ import { home, featured } from "./catalog.js";
 import { makeTmdb } from "./tmdb.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
+import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { KOFI, CAFECITO } from "./paywall.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
@@ -79,6 +80,7 @@ function homePage(state, caps = [], insets = {}) {
   const days = daysLeft(state.account);
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
+  const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
   const settings = { type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings",
     ...(days === null ? {} : { badge: { text: days + "d" } }) };
 
@@ -103,6 +105,7 @@ function homePage(state, caps = [], insets = {}) {
       pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
+        { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
         pill("settingsPill", { onTap: "toSettings", tooltip: "Configuración", tooltipEn: "Settings" },
           [{ type: "Icon", name: "settings" }, ...(days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })])]),
       ] },
@@ -127,7 +130,7 @@ function homePage(state, caps = [], insets = {}) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
   return immersive
     ? { type: "Scaffold", immersive: true, body }
-    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, settings] }, body };
+    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, settings] }, body };
 }
 
 export function slimHome(rows) {
@@ -230,10 +233,74 @@ function settingsPage(a) {
   return page(bar("Configuración", "Settings", backBtn), children);
 }
 
+// ── Filtrar ──
+
+const FACETS = [
+  { id: "tags", es: "Género", en: "Genre", list: (f) => f.genres },
+  { id: "originalCountry", es: "País", en: "Country", list: (f) => f.countries },
+  { id: "year", es: "Año", en: "Year", list: (f) => f.years },
+  { id: "audio", es: "Audio", en: "Audio", list: (f) => f.audios.map((a) => a.key) },
+];
+const NO_FILTER = { tags: "", year: "", audio: "", originalCountry: "" };
+const facetLabel = (f, facets, v) => (!v ? "Todos" : f.id === "audio" ? (facets.audios.find((a) => a.key === v) || { value: v }).value : v);
+
+function filterPage(state) {
+  const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER, ...(state.filter || {}) };
+  const facets = state.filterFacets;
+  const sections = state.filterSections || [];
+  const body = [];
+  if (state.filterError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo filtrar", titleEn: "Could not filter", text: state.filterError });
+  body.push({ type: "SingleChildScrollView", key: "fsections", direction: "horizontal", gap: 8, children: sections.map((s) => ({
+    type: s.id === filter.columnId ? "ElevatedButton" : "TextButton", key: "sec-" + s.id, labelText: s.name, labelTextEn: s.name,
+    onPressed: { event: "setSection", arg: s.id } })) });
+  if (facets) {
+    body.push({ type: "GridView", key: "ffacets", columns: 2, gap: 8, children: FACETS.map((f) => ({
+      type: "Card", key: "facet-" + f.id, radius: "large", background: "surfaceVariant", onTap: { event: "pickFacet", arg: f.id },
+      children: [{ type: "Column", padding: 12, gap: 2, children: [
+        t(f.es, f.en, { style: "caption", color: "muted" }),
+        t(facetLabel(f, facets, filter[f.id]), facetLabel(f, facets, filter[f.id]), { bold: true, maxLines: 1 })] }] })) });
+    if (FACETS.some((f) => filter[f.id])) body.push({ type: "TextButton", key: "fclear", icon: "close", labelText: "Limpiar filtros", labelTextEn: "Clear filters", onPressed: "clearFilter" });
+  }
+  const res = state.filterResults;
+  if (!res) body.push({ type: "Skeleton", key: "fload", lines: 4 });
+  else if (!res.length) body.push(t("Sin resultados con estos filtros", "No results for these filters", { color: "muted" }));
+  else {
+    const n = `${state.filterTotal || res.length} títulos`;
+    body.push(t(n, n.replace("títulos", "titles"), { style: "caption", color: "muted" }));
+    body.push({ type: "titleGrid", key: "fres", items: res, columns: 3 }); // shortcut: solo la primera página (48), sin "ver más"
+  }
+  return page(bar("Filtrar", "Filter", backBtn), body);
+}
+
+function filterPickPage(state, facetId) {
+  const f = FACETS.find((x) => x.id === facetId);
+  const facets = state.filterFacets;
+  if (!f || !facets) return null;
+  const cur = (state.filter || {})[f.id] || "";
+  const opt = (v) => {
+    const label = facetLabel(f, facets, v);
+    return { type: "Card", key: "opt-" + (v || "all"), radius: "large", background: v === cur ? "primary" : "surfaceVariant",
+      onTap: { event: "setFilter", arg: { facet: f.id, value: v } }, children: [{ type: "Column", padding: 12, children: [t(label, label, { bold: v === cur, maxLines: 1 })] }] };
+  };
+  return page(bar(f.es, f.en, backBtn), [{ type: "GridView", key: "fopts", columns: 2, gap: 8, children: ["", ...f.list(facets)].map(opt) }]);
+}
+
+async function runFilter(filter) {
+  try {
+    const r = await filterResults({ ...filter, language: "es" });
+    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null };
+  } catch (e) { return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) }; }
+}
+
 // ── Routing ──
 
 export async function screen({ state, route, caps, insets }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
+  if (route && route.name === "filtrar" && state.account) return filterPage(state);
+  if (route && route.name === "filterPick" && state.account) {
+    const p = filterPickPage(state, route.params && route.params.facet);
+    if (p) return p;
+  }
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
     if (row) return page(bar(row.title, row.titleEn || row.title, backBtn),
@@ -295,6 +362,26 @@ export async function screenEvent({ name, value, arg, state = {} }) {
       return { route: { pop: true } };
     case "openGenre":
       return { route: { push: "category", params: { id: arg ?? value } } };
+    case "toFilter": {
+      if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
+      const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };
+      const [secs, facets, res] = await Promise.all([filterSections().catch(() => []), filterFacets().catch(() => null), runFilter(filter)]);
+      return { route: { push: "filtrar" }, state: { ...res, filterSections: secs, filterFacets: facets || { genres: [], countries: [], years: [], audios: [] } } };
+    }
+    case "pickFacet":
+      return { route: { push: "filterPick", params: { facet: arg ?? value } } };
+    case "setFilter": {
+      const a = arg ?? value ?? {};
+      if (!FACETS.some((f) => f.id === a.facet)) return null;
+      return { route: { pop: true }, state: await runFilter({ ...state.filter, [a.facet]: String(a.value || "") }) };
+    }
+    case "setSection": {
+      const id = Number(arg ?? value);
+      if (!id) return null;
+      return { state: await runFilter({ ...NO_FILTER, ...state.filter, columnId: id }) };
+    }
+    case "clearFilter":
+      return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toSettings":
       return { route: { push: "settings" } };
     default:

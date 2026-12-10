@@ -70,7 +70,8 @@ export function mapResource(r) {
   const sf = x.seriesFlag;
   const isSeries =
     (sf !== undefined && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "") ||
-    String(x.type) === "0";
+    String(x.type) === "0" ||
+    x.programType === "series"; // v3/filterByContent no trae type/seriesFlag
   const kind = isSeries ? "series" : "movie";
   const stage = Array.isArray(x.posterList) && x.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
   const score = Number(x.score);
