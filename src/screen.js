@@ -318,7 +318,10 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null };
+    const items = r.items;
+    // Pósters de TMDB encima de los del portal (que suelen venir rotos); los que no matchean quedan con el del portal.
+    await enrichArt([{ items }], [], undefined, Date.now() + 6000).catch(() => {});
+    return { filter, filterResults: items, filterTotal: r.total, filterError: null };
   } catch (e) { return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) }; }
 }
 

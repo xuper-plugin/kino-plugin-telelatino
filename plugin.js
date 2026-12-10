@@ -5252,7 +5252,10 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null };
+    const items = r.items;
+    await enrichArt([{ items }], [], void 0, Date.now() + 6e3).catch(() => {
+    });
+    return { filter, filterResults: items, filterTotal: r.total, filterError: null };
   } catch (e) {
     return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) };
   }
