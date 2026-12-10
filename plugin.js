@@ -3965,12 +3965,12 @@ function parseSeriesByImdb(body) {
   if (tmdbId <= 0) return null;
   return { tmdbId, title: text(tv.name), poster: imageUrl(tv.poster_path, "w500"), backdrop: imageUrl(tv.backdrop_path, "w1280") };
 }
-function pickSeriesByTitle(body, title) {
+function pickRaw(body, title, nameKey, origKey) {
   const o = isObj(body) ? body : null;
   const want = plainWords(title);
   if (!o || !Array.isArray(o.results) || want === "") return null;
   const hits = o.results.filter((r2) => isObj(r2) && optInt(r2.id) > 0).slice(0, 10);
-  const forms = (r2) => [plainWords(text(r2.name)), plainWords(text(r2.original_name))];
+  const forms = (r2) => [plainWords(text(r2[nameKey])), plainWords(text(r2[origKey]))];
   const exact = hits.filter((r2) => forms(r2).includes(want));
   let r = null;
   if (exact.length === 1) r = exact[0];
@@ -3986,8 +3986,16 @@ function pickSeriesByTitle(body, title) {
       if ((Number(ranked[0].popularity) || 0) >= 2 * (Number(ranked[1].popularity) || 0) && (Number(ranked[0].popularity) || 0) > 0) r = ranked[0];
     }
   }
+  return r;
+}
+function pickSeriesByTitle(body, title) {
+  const r = pickRaw(body, title, "name", "original_name");
   return r === null ? null : { tmdbId: optInt(r.id), title: text(r.name), poster: imageUrl(r.poster_path, "w500"), backdrop: imageUrl(r.backdrop_path, "w1280") };
 }
+var POSTER_SIZE = "w342";
+var BACKDROP_SIZE = "w780";
+var BACKDROP_LARGE = "w1280";
+var artOf = (r) => ({ tmdbId: optInt(r.id), poster: imageUrl(r.poster_path, POSTER_SIZE), backdrop: imageUrl(r.backdrop_path, BACKDROP_SIZE), backdropLarge: imageUrl(r.backdrop_path, BACKDROP_LARGE) });
 function parseSeasonEpisodes(body) {
   const o = isObj(body) ? body : null;
   if (!o) return null;
@@ -4038,7 +4046,18 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     const body = await read(`/tv/${tvId}/season/${season}`, { language }, deadline);
     return body === null ? null : parseSeasonEpisodes(body);
   }
-  return { seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
+  async function art({ title, year, kind } = {}, deadline) {
+    if (typeof title !== "string" || title.trim() === "") return null;
+    const tv = kind === "series";
+    const y = /^\d{4}$/.test(String(year || "")) ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
+    const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
+    if (body === null) return null;
+    const r = tv ? pickRaw(body, title, "name", "original_name") : pickRaw(body, title, "title", "original_title");
+    if (r === null) return null;
+    const a = artOf(r);
+    return a.poster || a.backdrop ? { poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge } : null;
+  }
+  return { art, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
 }
 
 // src/vod.js
@@ -4666,29 +4685,20 @@ var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.
 var heading = (es, en) => t(es, en, { style: "h4", bold: true });
 function genreTiles(rows) {
   const tile = (r) => {
-    const p = r.items.find((i2) => i2.poster);
-    const thumb = {
-      type: "Image",
-      url: p && p.poster,
-      aspect: "1:1",
-      w: 48,
-      h: 48,
-      radius: "full",
-      fit: "cover",
-      alt: r.title,
-      altEn: r.titleEn || r.title,
-      fallback: { type: "Icon", name: "movie", color: "muted" }
-    };
+    const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const kids = r.img ? [
+      { type: "Image", url: r.img, fit: "cover", alt: r.title, altEn: r.titleEn || r.title, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+      { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+      label
+    ] : [label];
     return {
       type: "Card",
       key: "genre-" + r.id,
+      flush: true,
       radius: "large",
       background: "surfaceVariant",
       onTap: { event: "openGenre", arg: r.id },
-      children: [{ type: "Row", crossAxisAlignment: "center", padding: 12, gap: 8, h: 80, children: [
-        t(r.title, r.titleEn || r.title, { style: "h4", bold: true, flex: 1, maxLines: 2 }),
-        ...p ? [thumb] : []
-      ] }]
+      children: [{ type: "Stack", h: 96, children: kids }]
     };
   };
   return [heading("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
@@ -4816,7 +4826,7 @@ function slimHome(rows) {
         kind: i2.kind,
         year: i2.year,
         ...i2.score ? { score: i2.score } : {},
-        backdrop: anyBackdrop ? i2.backdrop : i2.poster,
+        backdrop: anyBackdrop ? i2.backdropLarge || i2.backdrop : i2.poster,
         genre: r.title
       });
     }
@@ -4842,13 +4852,41 @@ function slimHome(rows) {
       title: r.title,
       titleEn: r.titleEn || r.title,
       ref: r.ref,
+      img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
       items: r.items.slice(0, 15).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, year: i2.year }))
     }))
   };
 }
+var MAX_ART = 40;
+var BATCH = 6;
+async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 9e3) {
+  const seen = /* @__PURE__ */ new Set(), todo = [];
+  const add = (i2, hero) => {
+    if (i2 && !seen.has(i2.id) && todo.length < MAX_ART) {
+      seen.add(i2.id);
+      todo.push({ i: i2, hero });
+    }
+  };
+  feat.forEach((i2) => add(i2, true));
+  rows.forEach((r) => add(r.items.find((i2) => i2.backdrop) || r.items.find((i2) => i2.poster), false));
+  rows.forEach((r) => r.items.forEach((i2) => add(i2, false)));
+  for (let n = 0; n < todo.length && deadline - Date.now() > 500; n += BATCH) {
+    await Promise.all(todo.slice(n, n + BATCH).map(async ({ i: i2, hero }) => {
+      const a = await tmdb.art({ title: i2.title, year: i2.year, kind: i2.kind }, deadline).catch(() => null);
+      if (!a) return;
+      if (a.poster) i2.poster = a.poster;
+      if (a.backdrop) i2.backdrop = hero ? a.backdropLarge : a.backdrop;
+      if (a.backdropLarge) i2.backdropLarge = a.backdropLarge;
+    }));
+  }
+}
 async function loadHome() {
   try {
-    const [rows, feat] = await Promise.all([home(), featured().catch(() => [])]);
+    const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
+    const rows = rows0.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
+    const feat = feat0.map((i2) => ({ ...i2 }));
+    await enrichArt(rows, feat).catch(() => {
+    });
     const s = slimHome(rows);
     return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null };
   } catch (e) {

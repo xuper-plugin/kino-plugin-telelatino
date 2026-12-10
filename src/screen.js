@@ -2,6 +2,7 @@
 // Sin credenciales: cada "Ingresar" crea un device con 3 días de trial.
 import { getSession, activate, resetSession, membershipExpired, daysLeft } from "./auth.js";
 import { home, featured } from "./catalog.js";
+import { makeTmdb } from "./tmdb.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
 import { KOFI, CAFECITO } from "./paywall.js";
@@ -37,14 +38,13 @@ const heading = (es, en) => t(es, en, { style: "h4", bold: true });
 
 function genreTiles(rows) {
   const tile = (r) => {
-    const p = r.items.find((i) => i.poster);
-    const thumb = { type: "Image", url: p && p.poster, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover",
-      alt: r.title, altEn: r.titleEn || r.title, fallback: { type: "Icon", name: "movie", color: "muted" } };
-    return { type: "Card", key: "genre-" + r.id, radius: "large", background: "surfaceVariant",
-      onTap: { event: "openGenre", arg: r.id }, children: [{ type: "Row", crossAxisAlignment: "center", padding: 12, gap: 8, h: 80, children: [
-        t(r.title, r.titleEn || r.title, { style: "h4", bold: true, flex: 1, maxLines: 2 }),
-        ...(p ? [thumb] : []),
-      ] }] };
+    const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const kids = r.img
+      ? [{ type: "Image", url: r.img, fit: "cover", alt: r.title, altEn: r.titleEn || r.title, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+         { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } }, label]
+      : [label];
+    return { type: "Card", key: "genre-" + r.id, flush: true, radius: "large", background: "surfaceVariant",
+      onTap: { event: "openGenre", arg: r.id }, children: [{ type: "Stack", h: 96, children: kids }] };
   };
   return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
 }
@@ -139,7 +139,7 @@ export function slimHome(rows) {
     const i = r.items.find((x) => x[key] && !featured.some((f) => f.id === x.id));
     if (i && featured.length < 5) {
       featured.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, ...(i.score ? { score: i.score } : {}),
-        backdrop: anyBackdrop ? i.backdrop : i.poster, genre: r.title });
+        backdrop: anyBackdrop ? i.backdropLarge || i.backdrop : i.poster, genre: r.title });
     }
   }
   const seen = new Set();
@@ -157,14 +157,38 @@ export function slimHome(rows) {
     featured, top10, picks,
     home: rows.map((r) => ({
       id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
+      img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year })),
     })),
   };
 }
 
+const MAX_ART = 40, BATCH = 6;
+
+/** Best-effort: swaps portal images for TMDB ones (sized by url) in the screen's own item copies; misses keep the portal image. */
+export async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 9000) {
+  const seen = new Set(), todo = [];
+  const add = (i, hero) => { if (i && !seen.has(i.id) && todo.length < MAX_ART) { seen.add(i.id); todo.push({ i, hero }); } };
+  feat.forEach((i) => add(i, true));
+  rows.forEach((r) => add(r.items.find((i) => i.backdrop) || r.items.find((i) => i.poster), false));
+  rows.forEach((r) => r.items.forEach((i) => add(i, false)));
+  for (let n = 0; n < todo.length && deadline - Date.now() > 500; n += BATCH) {
+    await Promise.all(todo.slice(n, n + BATCH).map(async ({ i, hero }) => {
+      const a = await tmdb.art({ title: i.title, year: i.year, kind: i.kind }, deadline).catch(() => null);
+      if (!a) return;
+      if (a.poster) i.poster = a.poster;
+      if (a.backdrop) i.backdrop = hero ? a.backdropLarge : a.backdrop;
+      if (a.backdropLarge) i.backdropLarge = a.backdropLarge;
+    }));
+  }
+}
+
 async function loadHome() {
   try {
-    const [rows, feat] = await Promise.all([home(), featured().catch(() => [])]);
+    const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
+    const rows = rows0.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
+    const feat = feat0.map((i) => ({ ...i }));
+    await enrichArt(rows, feat).catch(() => {});
     const s = slimHome(rows);
     return { ...s, ...(feat.length ? { featured: feat } : {}), homeError: null };
   }

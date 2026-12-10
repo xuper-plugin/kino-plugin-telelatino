@@ -128,7 +128,7 @@ test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de
   assert.equal(tree.appBar.mergeWithKinoBar, true);
   assert.ok(has(tree.appBar.actions, "searchScreen"));
   assert.ok(has(tree.appBar.actions, "toSettings"));
-  assert.equal(has(tree.body, "positioned"), false);
+  assert.equal(has(tree.body, "brandPill"), false);
 });
 
 test("openGenre abre la pantalla de la categoría (titleGrid)", async () => {
@@ -141,15 +141,20 @@ test("openGenre abre la pantalla de la categoría (titleGrid)", async () => {
   assert.equal(grid.items.length, 1);
 });
 
-test("mosaicos de género: un Card por fila que navega (openGenre+arg) con miniatura circular", async () => {
-  const tree = JSON.parse(JSON.stringify(await screen({ state: homeState(), route: { name: "main" } })));
+test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin imagen solo el texto", async () => {
+  const st = homeState();
+  st.home[0].img = "http://p/b1.jpg";
+  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } })));
   const kids = tree.body.children[0].children;
   const cards = kids.find((n) => n.type === "GridView").children;
   assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B"]);
   assert.deepEqual(cards[1].onTap, { event: "openGenre", arg: "B" });
-  const img = cards[0].children[0].children.find((n) => n.type === "Image");
-  assert.equal(img.radius, "full"); // miniatura circular
-  assert.equal(img.aspect, "1:1");
+  const stack = cards[0].children[0];
+  assert.equal(stack.type, "Stack");
+  assert.deepEqual(stack.children.map((n) => n.type), ["Image", "Column", "Text"]);
+  assert.equal(stack.children[0].url, "http://p/b1.jpg");
+  assert.equal(has(cards[0], "Row"), false);
+  assert.deepEqual(cards[1].children[0].children.map((n) => n.type), ["Text"]); // sin imagen
   assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
 });
 
@@ -175,4 +180,51 @@ test("slimHome: top10 por score sin repetir y picks sin featured, con backdrop",
 test("pwKofi y pwCafecito abren la URL", async () => {
   assert.deepEqual(await screenEvent({ name: "pwKofi", state: {} }), { go: { url: { href: "https://ko-fi.com/xuperplugins", title: "TeleLatino" } } });
   assert.equal((await screenEvent({ name: "pwCafecito", state: {} })).go.url.href, "https://cafecito.app/xuperpluginx");
+});
+
+// ── enriquecido TMDB de la pantalla ──
+const tmdbFake = (log) => async (path, params) => {
+  log.push([path, params]);
+  const q = params.query;
+  if (q === "Sin match") return { results: [] };
+  const tv = path === "/search/tv";
+  return { results: [{ id: 7, [tv ? "name" : "title"]: q, poster_path: "/p.jpg", backdrop_path: "/b.jpg", popularity: 5 }] };
+};
+
+test("open con TMDB: poster w342, backdrop w780 y hero w1280; sin match conserva el portal", async () => {
+  const log = [];
+  globalThis.kino.tmdb = tmdbFake(log);
+  rowsAns = [{ name: "Fila", code: "c1", assetList: [asset("C1"), asset("S1", { type: "0", name: "Novela T1" }), asset("N1", { name: "Sin match" })] }];
+  try {
+    const st = (await screenEvent({ name: "open", state: {} })).state;
+    const items = Object.fromEntries(st.home[0].items.map((i) => [i.id, i]));
+    assert.equal(items.C1.poster, "https://image.tmdb.org/t/p/w342/p.jpg");
+    assert.equal(items.N1.poster, "http://p/N1.jpg");
+    assert.equal(st.home[0].img, "https://image.tmdb.org/t/p/w780/b.jpg");
+    assert.equal(st.featured[0].backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");
+    assert.ok(log.some(([p, q]) => p === "/search/tv" && q.first_air_date_year === "2022"));
+    assert.ok(log.some(([p, q]) => p === "/search/movie" && q.year === "2022"));
+  } finally { delete globalThis.kino.tmdb; }
+});
+
+test("open sin kino.tmdb: todo cae a la imagen del portal", async () => {
+  const st = (await screenEvent({ name: "open", state: {} })).state;
+  assert.equal(st.home[0].items[0].poster, "http://p/C1.jpg");
+  assert.equal(st.home[0].img, "http://p/sC1.jpg");
+});
+
+test("enrichArt: tope MAX=40 y respeta el deadline", async () => {
+  const { enrichArt } = await import("../src/screen.js");
+  const mk = () => [{ id: "R", items: Array.from({ length: 60 }, (_, i) => ({ id: "I" + i, title: "T" + i, kind: "movie", poster: "x" })) }];
+  let n = 0;
+  const tmdb = { art: async () => { n++; return { poster: "P", backdrop: "B", backdropLarge: "L" }; } };
+  const rows = mk();
+  await enrichArt(rows, [], tmdb, Date.now() + 9000);
+  assert.equal(n, 40);
+  assert.equal(rows[0].items[0].poster, "P");
+  assert.equal(rows[0].items[59].poster, "x");
+  n = 0;
+  await enrichArt(mk(), [], tmdb, Date.now() + 100); // menos de 500 ms: nada
+  assert.equal(n, 0);
+  await enrichArt(mk(), [], { art: async () => { throw new Error("x"); } }); // no rompe
 });

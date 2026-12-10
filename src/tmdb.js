@@ -41,16 +41,16 @@ export function parseSeriesByImdb(body) {
 }
 
 /**
- * The series a TMDB /search/tv answer clearly means by `title` (for a portal title with no IMDb id), or null (a wrong id
- * would paint another series' information). Exactly one result whose name or original name IS the title (accents, case and
+ * Picks the TMDB result a /search answer clearly means by `title` (for a portal title with no IMDb id), or null (a wrong id
+ * would paint another title's information). Exactly one result whose name or original name IS the title (accents, case and
  * punctuation ignored); else, among the results holding every word of the title, exactly one, or the clearly most popular.
  */
-export function pickSeriesByTitle(body, title) {
+function pickRaw(body, title, nameKey, origKey) {
   const o = isObj(body) ? body : null;
   const want = plainWords(title);
   if (!o || !Array.isArray(o.results) || want === "") return null;
   const hits = o.results.filter((r) => isObj(r) && optInt(r.id) > 0).slice(0, 10);
-  const forms = (r) => [plainWords(text(r.name)), plainWords(text(r.original_name))];
+  const forms = (r) => [plainWords(text(r[nameKey])), plainWords(text(r[origKey]))];
   const exact = hits.filter((r) => forms(r).includes(want));
   let r = null;
   if (exact.length === 1) r = exact[0];
@@ -63,7 +63,21 @@ export function pickSeriesByTitle(body, title) {
       if ((Number(ranked[0].popularity) || 0) >= 2 * (Number(ranked[1].popularity) || 0) && (Number(ranked[0].popularity) || 0) > 0) r = ranked[0];
     }
   }
+  return r;
+}
+
+export function pickSeriesByTitle(body, title) {
+  const r = pickRaw(body, title, "name", "original_name");
   return r === null ? null : { tmdbId: optInt(r.id), title: text(r.name), poster: imageUrl(r.poster_path, "w500"), backdrop: imageUrl(r.backdrop_path, "w1280") };
+}
+
+const POSTER_SIZE = "w342", BACKDROP_SIZE = "w780", BACKDROP_LARGE = "w1280";
+const artOf = (r) => ({ tmdbId: optInt(r.id), poster: imageUrl(r.poster_path, POSTER_SIZE), backdrop: imageUrl(r.backdrop_path, BACKDROP_SIZE), backdropLarge: imageUrl(r.backdrop_path, BACKDROP_LARGE) });
+
+/** Movie twin of pickSeriesByTitle over /search/movie (same rigor); art at tile sizes, or null. */
+export function pickMovieByTitle(body, title) {
+  const r = pickRaw(body, title, "title", "original_title");
+  return r === null ? null : { ...artOf(r), title: text(r.title) };
 }
 
 /**
@@ -139,5 +153,18 @@ export function makeTmdb({ now = () => Date.now() } = {}) {
     return body === null ? null : parseSeasonEpisodes(body);
   }
 
-  return { seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
+  /** `{ poster, backdrop, backdropLarge }` (sized urls) of the movie/series a portal title clearly means, or null. */
+  async function art({ title, year, kind } = {}, deadline) {
+    if (typeof title !== "string" || title.trim() === "") return null;
+    const tv = kind === "series";
+    const y = /^\d{4}$/.test(String(year || "")) ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
+    const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
+    if (body === null) return null;
+    const r = tv ? pickRaw(body, title, "name", "original_name") : pickRaw(body, title, "title", "original_title");
+    if (r === null) return null;
+    const a = artOf(r);
+    return a.poster || a.backdrop ? { poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge } : null;
+  }
+
+  return { art, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
 }
