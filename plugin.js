@@ -4893,7 +4893,8 @@ var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcS
 function genreTiles(rows) {
   const tile = (r) => {
     const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
-    const kids = r.img ? [
+    const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t("\u26BD", "\u26BD", { style: "hero" })] };
+    const kids = r.id === "en-vivo-ahora" ? [ball, label] : r.img ? [
       { type: "Image", url: r.img, fit: "cover", alt: r.title, altEn: r.titleEn || r.title, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       label
@@ -5304,12 +5305,6 @@ var adultUnlocked = () => {
     return false;
   }
 };
-var setAdultUnlocked = () => {
-  try {
-    globalThis.kino?.storage?.set?.(ADULT_FLAG, "1");
-  } catch (_) {
-  }
-};
 var parentalOn = () => {
   try {
     if (adultUnlocked()) return false;
@@ -5439,23 +5434,41 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult":
     case "adultUnlock": {
-      if (name === "toAdult" && parentalOn()) return { dialog: {
-        title: "Contenido para adultos",
-        titleEn: "Adult content",
-        body: "Est\xE1 bloqueado por el control parental de TeleLatino. \xBFDesactivarlo y entrar?",
-        bodyEn: "It's blocked by TeleLatino's parental control. Turn it off and enter?",
-        buttons: [
-          { label: "Desactivar y entrar", labelEn: "Turn off and enter", event: "adultUnlock", variant: "primary" },
-          { label: "Cancelar", labelEn: "Cancel", variant: "text" }
-        ]
-      } };
-      if (name === "adultUnlock") setAdultUnlocked();
-      const unlock = name === "adultUnlock" ? { config: { parental: false } } : {};
-      if (state.adultCats) return { ...unlock, route: { push: "adultos" } };
+      if (name === "toAdult") {
+        const cfg = globalThis.kino && globalThis.kino.config;
+        let raw;
+        try {
+          raw = cfg && cfg.get ? cfg.get("parental") : "no get()";
+        } catch (e) {
+          raw = "ERR:" + e;
+        }
+        let all;
+        try {
+          all = cfg && cfg.all ? JSON.stringify(cfg.all()) : "no all()";
+        } catch (e) {
+          all = "ERR:" + e;
+        }
+        const dbg = "parental=" + JSON.stringify(raw) + " (" + typeof raw + "), all=" + all + ", flag=" + adultUnlocked() + ", parentalOn=" + parentalOn();
+        try {
+          globalThis.kino && globalThis.kino.log && globalThis.kino.log("tltv+18 DBG " + dbg);
+        } catch (_) {
+        }
+        return { dialog: {
+          title: "DBG +18",
+          titleEn: "DBG +18",
+          body: dbg,
+          bodyEn: dbg,
+          buttons: [
+            { label: "Entrar", labelEn: "Enter", event: "adultUnlock", variant: "primary" },
+            { label: "Cancelar", labelEn: "Cancel", variant: "text" }
+          ]
+        } };
+      }
+      if (state.adultCats) return { route: { push: "adultos" } };
       try {
-        return { ...unlock, route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } };
+        return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } };
       } catch (e) {
-        return { ...unlock, route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } };
+        return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } };
       }
     }
     case "adultSearch": {
