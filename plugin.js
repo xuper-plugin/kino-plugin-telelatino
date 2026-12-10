@@ -3566,214 +3566,6 @@ function isGenericEpisodeName(name) {
   return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t2.slice(0, cut).trim();
 }
 
-// src/catalog.js
-var PAGE_SIZE = 25;
-function posterFrom(list) {
-  if (!Array.isArray(list)) return "";
-  const by = (t2) => list.find((p) => p && p.fileType === t2 && p.fileUrl);
-  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
-}
-var IMDB_ID = /^tt\d{5,10}$/;
-function detailInfo(a) {
-  const x2 = a || {};
-  const out = {};
-  if (x2.name) out.title = String(x2.name);
-  const poster = posterFrom(x2.posterList);
-  if (poster) out.poster = poster;
-  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  if (stage) out.backdrop = stage.fileUrl;
-  if (x2.description) out.overview = String(x2.description);
-  const year = String(x2.releaseTime || "").slice(0, 4);
-  if (/^\d{4}$/.test(year)) out.year = year;
-  const rating = Number(x2.score);
-  if (Number.isFinite(rating) && rating > 0 && rating <= 10) out.rating = rating;
-  const genres = String(x2.tags || "").split(",").map((g) => g.trim()).filter((g) => g && g.length <= 30).slice(0, 5);
-  if (genres.length) out.genres = genres;
-  const hms = /^(\d+):(\d{2}):(\d{2})$/.exec(String(x2.duration || ""));
-  const minutes = hms ? Number(hms[1]) * 60 + Number(hms[2]) : 0;
-  if (minutes >= 1 && minutes <= 1e3) out.runtimeMinutes = minutes;
-  const imdb = String(x2.keyWords || "").trim();
-  if (IMDB_ID.test(imdb)) out.ids = { imdb };
-  return out;
-}
-async function details(ref, { fetchImpl } = {}) {
-  try {
-    const d = decodeRef(ref);
-    if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
-    const ans = await withAuth(
-      (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
-      { fetchImpl }
-    );
-    const info = detailInfo(ans?.data?.assetData);
-    return Object.keys(info).length ? info : null;
-  } catch (_) {
-    return null;
-  }
-}
-function mapResource(r) {
-  const x2 = r || {};
-  const id = x2.contentId || x2.id;
-  const sf = x2.seriesFlag;
-  const isSeries = sf !== void 0 && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "" || String(x2.type) === "0";
-  const kind = isSeries ? "series" : "movie";
-  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  const score = Number(x2.score);
-  return {
-    id: id == null ? id : String(id),
-    ref: itemRef(id, kind === "series" ? "0" : "1"),
-    title: x2.name || x2.title || "",
-    kind,
-    poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList),
-    year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
-    overview: x2.description || x2.intro || "",
-    backdrop: stage ? stage.fileUrl : "",
-    ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
-  };
-}
-function rawList(ans) {
-  const rr = ans?.data?.resourceResult;
-  const list = rr?.list || rr?.resourceList;
-  return Array.isArray(list) ? list : [];
-}
-function extractList(list) {
-  const items = list.map(mapResource).filter((i2) => i2.id);
-  return collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
-    (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
-  );
-}
-async function searchPage(value, page2, fetchImpl) {
-  const ans = await withAuth(
-    (sess) => call(
-      sess,
-      "searchResourceOrPerson",
-      { value, type: "4", pageNum: page2, pageSize: PAGE_SIZE },
-      { fetchImpl }
-    ),
-    { fetchImpl }
-  );
-  const list = rawList(ans);
-  return { items: extractList(list), full: list.length === PAGE_SIZE };
-}
-async function search(query, { fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  return (await searchPage(query, 1, fetchImpl)).items;
-}
-async function categories({ fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  const ans = await withAuth(
-    (sess) => call(sess, "v3/filterGenre", { language: "en" }, { fetchImpl }),
-    { fetchImpl }
-  );
-  const tags = ans?.data?.tags;
-  return Array.isArray(tags) ? tags.map((t2) => ({ id: t2, title: t2 })) : [];
-}
-async function browse(ref, cursor, { fetchImpl } = {}) {
-  if (!hasSession()) return { items: [] };
-  const d = decodeRef(ref);
-  const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
-  const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
-  const { items, full } = await searchPage(genre, page2, fetchImpl);
-  const next = full ? String(page2 + 1) : void 0;
-  return next ? { items, next } : { items };
-}
-var GENRE_ES = {
-  Action: "Acci\xF3n",
-  Drama: "Drama",
-  Adventure: "Aventura",
-  Crime: "Crimen",
-  "Sci-Fi": "Ciencia ficci\xF3n",
-  Cartoon: "Animados",
-  Comedy: "Comedia",
-  Horror: "Terror",
-  Romance: "Romance",
-  Thriller: "Suspenso",
-  Documentary: "Documental",
-  Animation: "Animaci\xF3n",
-  Family: "Familia",
-  Fantasy: "Fantas\xEDa",
-  War: "Guerra",
-  Western: "Western",
-  Mystery: "Misterio",
-  Music: "M\xFAsica",
-  History: "Historia",
-  Biography: "Biograf\xEDa",
-  Sport: "Deporte",
-  Musical: "Musical",
-  News: "Noticias",
-  Reality: "Reality",
-  Kids: "Infantil"
-};
-var genreEs = (en) => GENRE_ES[en] || en;
-async function homeByGenres({ fetchImpl } = {}) {
-  const cats = (await categories({ fetchImpl })).slice(0, 6);
-  const rows = await Promise.all(cats.map(async (cat, i2) => {
-    try {
-      const ref = catRef(cat.id);
-      const { items } = await browse(ref, null, { fetchImpl });
-      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + i2;
-      return items.length ? { id, title: genreEs(cat.title), titleEn: cat.title, ref, items: items.slice(0, 20) } : null;
-    } catch (_) {
-      return null;
-    }
-  }));
-  return rows.filter(Boolean);
-}
-async function section(columnCode, { fetchImpl } = {}) {
-  const ans = await withAuth(
-    (sess) => call(sess, "getNextColumns", { columnCode, pageNum: 1, pageSize: 10, version: "" }, { fetchImpl }),
-    { fetchImpl }
-  );
-  const l = ans?.data?.recommendList;
-  return Array.isArray(l) ? l : [];
-}
-async function home({ fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  const secs = await Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => [])));
-  const seen = /* @__PURE__ */ new Set();
-  const rows = [];
-  for (const fila of secs.flat()) {
-    const name = String(fila?.name || "").trim();
-    if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
-    const items = fila.assetList.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
-    if (!items.length) continue;
-    seen.add(name);
-    const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
-    rows.push({ id, title: name, titleEn: name, ref: catRef(name), items });
-    if (rows.length >= 12) break;
-  }
-  return rows.length ? rows : homeByGenres({ fetchImpl });
-}
-async function featured({ fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  try {
-    const ans = await withAuth(
-      (sess) => call(sess, "v3/getRecommends", { recommendCodeArr: FEATURED_CODES }, { fetchImpl }),
-      { fetchImpl }
-    );
-    const l = ans?.data?.recommendList;
-    return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x2) => {
-      const it = mapResource(x2);
-      const banner = (x2.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
-      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
-    }).filter((i2) => i2.id).slice(0, 5);
-  } catch (_) {
-    return [];
-  }
-}
-async function related(contentId, type, { fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  try {
-    const ans = await withAuth(
-      (sess) => call(sess, "v3/searchByContent", { contentId, type: type || "0", start: 0, rows: 10, end: 50 }, { fetchImpl }),
-      { fetchImpl }
-    );
-    const l = ans?.data?.assetList;
-    return (Array.isArray(l) ? l : []).map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 12);
-  } catch (_) {
-    return [];
-  }
-}
-
 // src/seasonRuns.js
 function parseSeasonCounts(body) {
   const o = typeof body === "string" ? safeParse(body) : body;
@@ -3942,7 +3734,7 @@ async function enrich(raw, tmdb, deadline) {
 var TMDB_LANGUAGE = "es-MX";
 var MIN_LEFT_MS = 500;
 var IMG = "https://image.tmdb.org/t/p";
-var IMDB_ID2 = /^tt\d{7,}$/;
+var IMDB_ID = /^tt\d{7,}$/;
 var AIR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 var INT2 = /^[+-]?\d+$/;
 var MIN_RUNTIME = 1;
@@ -4027,7 +3819,7 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     }
   }
   async function seriesByImdb(imdbId, deadline) {
-    if (typeof imdbId !== "string" || !IMDB_ID2.test(imdbId)) return null;
+    if (typeof imdbId !== "string" || !IMDB_ID.test(imdbId)) return null;
     const body = await read(`/find/${imdbId}`, { external_source: "imdb_id", language: TMDB_LANGUAGE }, deadline);
     return body === null ? null : parseSeriesByImdb(body);
   }
@@ -4337,7 +4129,7 @@ async function liveCategories({ fetchImpl } = {}) {
     return [...epg.length ? [EPG_NOW] : [], ...cats];
   }, { fetchImpl });
 }
-var PAGE_SIZE2 = 50;
+var PAGE_SIZE = 50;
 async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
   if (categoryId === EPG_NOW.id) return epgNow({ fetchImpl });
@@ -4350,7 +4142,7 @@ async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
       data = (await call(
         sess,
         "v4/getLiveData",
-        { columnId, pageNum, pageSize: PAGE_SIZE2 },
+        { columnId, pageNum, pageSize: PAGE_SIZE },
         { fetchImpl }
       )).data || {};
     } catch (e) {
@@ -4368,7 +4160,7 @@ async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
       if (logo) item.logo = logo;
       items.push(item);
     }
-    const next = list.length >= PAGE_SIZE2 ? String(pageNum + 1) : void 0;
+    const next = list.length >= PAGE_SIZE ? String(pageNum + 1) : void 0;
     return next ? { items, next } : { items };
   }, { fetchImpl });
 }
@@ -4436,6 +4228,223 @@ async function epgItems(sess, { fetchImpl } = {}) {
 }
 async function epgNow({ fetchImpl } = {}) {
   return withAuth(async (sess) => ({ items: await epgItems(sess, { fetchImpl }) }), { fetchImpl });
+}
+function liveNow({ fetchImpl } = {}) {
+  return withAuth((sess) => epgItems(sess, { fetchImpl }), { fetchImpl });
+}
+
+// src/catalog.js
+var PAGE_SIZE2 = 25;
+function posterFrom(list) {
+  if (!Array.isArray(list)) return "";
+  const by = (t2) => list.find((p) => p && p.fileType === t2 && p.fileUrl);
+  return (by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl || "";
+}
+var IMDB_ID2 = /^tt\d{5,10}$/;
+function detailInfo(a) {
+  const x2 = a || {};
+  const out = {};
+  if (x2.name) out.title = String(x2.name);
+  const poster = posterFrom(x2.posterList);
+  if (poster) out.poster = poster;
+  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  if (stage) out.backdrop = stage.fileUrl;
+  if (x2.description) out.overview = String(x2.description);
+  const year = String(x2.releaseTime || "").slice(0, 4);
+  if (/^\d{4}$/.test(year)) out.year = year;
+  const rating = Number(x2.score);
+  if (Number.isFinite(rating) && rating > 0 && rating <= 10) out.rating = rating;
+  const genres = String(x2.tags || "").split(",").map((g) => g.trim()).filter((g) => g && g.length <= 30).slice(0, 5);
+  if (genres.length) out.genres = genres;
+  const hms = /^(\d+):(\d{2}):(\d{2})$/.exec(String(x2.duration || ""));
+  const minutes = hms ? Number(hms[1]) * 60 + Number(hms[2]) : 0;
+  if (minutes >= 1 && minutes <= 1e3) out.runtimeMinutes = minutes;
+  const imdb = String(x2.keyWords || "").trim();
+  if (IMDB_ID2.test(imdb)) out.ids = { imdb };
+  return out;
+}
+async function details(ref, { fetchImpl } = {}) {
+  try {
+    const d = decodeRef(ref);
+    if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
+    const ans = await withAuth(
+      (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
+      { fetchImpl }
+    );
+    const info = detailInfo(ans?.data?.assetData);
+    return Object.keys(info).length ? info : null;
+  } catch (_) {
+    return null;
+  }
+}
+function mapResource(r) {
+  const x2 = r || {};
+  const id = x2.contentId || x2.id;
+  const sf = x2.seriesFlag;
+  const isSeries = sf !== void 0 && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "" || String(x2.type) === "0";
+  const kind = isSeries ? "series" : "movie";
+  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  const score = Number(x2.score);
+  return {
+    id: id == null ? id : String(id),
+    ref: itemRef(id, kind === "series" ? "0" : "1"),
+    title: x2.name || x2.title || "",
+    kind,
+    poster: x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList),
+    year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
+    overview: x2.description || x2.intro || "",
+    backdrop: stage ? stage.fileUrl : "",
+    ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
+  };
+}
+function rawList(ans) {
+  const rr = ans?.data?.resourceResult;
+  const list = rr?.list || rr?.resourceList;
+  return Array.isArray(list) ? list : [];
+}
+function extractList(list) {
+  const items = list.map(mapResource).filter((i2) => i2.id);
+  return collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
+    (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
+  );
+}
+async function searchPage(value, page2, fetchImpl) {
+  const ans = await withAuth(
+    (sess) => call(
+      sess,
+      "searchResourceOrPerson",
+      { value, type: "4", pageNum: page2, pageSize: PAGE_SIZE2 },
+      { fetchImpl }
+    ),
+    { fetchImpl }
+  );
+  const list = rawList(ans);
+  return { items: extractList(list), full: list.length === PAGE_SIZE2 };
+}
+async function search(query, { fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  return (await searchPage(query, 1, fetchImpl)).items;
+}
+async function categories({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  const ans = await withAuth(
+    (sess) => call(sess, "v3/filterGenre", { language: "en" }, { fetchImpl }),
+    { fetchImpl }
+  );
+  const tags = ans?.data?.tags;
+  return Array.isArray(tags) ? tags.map((t2) => ({ id: t2, title: t2 })) : [];
+}
+async function browse(ref, cursor, { fetchImpl } = {}) {
+  if (!hasSession()) return { items: [] };
+  const d = decodeRef(ref);
+  const genre = d.kind === "category" ? d.name : typeof ref === "string" ? ref : ref?.id || ref?.genre;
+  const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
+  const { items, full } = await searchPage(genre, page2, fetchImpl);
+  const next = full ? String(page2 + 1) : void 0;
+  return next ? { items, next } : { items };
+}
+var GENRE_ES = {
+  Action: "Acci\xF3n",
+  Drama: "Drama",
+  Adventure: "Aventura",
+  Crime: "Crimen",
+  "Sci-Fi": "Ciencia ficci\xF3n",
+  Cartoon: "Animados",
+  Comedy: "Comedia",
+  Horror: "Terror",
+  Romance: "Romance",
+  Thriller: "Suspenso",
+  Documentary: "Documental",
+  Animation: "Animaci\xF3n",
+  Family: "Familia",
+  Fantasy: "Fantas\xEDa",
+  War: "Guerra",
+  Western: "Western",
+  Mystery: "Misterio",
+  Music: "M\xFAsica",
+  History: "Historia",
+  Biography: "Biograf\xEDa",
+  Sport: "Deporte",
+  Musical: "Musical",
+  News: "Noticias",
+  Reality: "Reality",
+  Kids: "Infantil"
+};
+var genreEs = (en) => GENRE_ES[en] || en;
+async function homeByGenres({ fetchImpl } = {}) {
+  const cats = (await categories({ fetchImpl })).slice(0, 6);
+  const rows = await Promise.all(cats.map(async (cat, i2) => {
+    try {
+      const ref = catRef(cat.id);
+      const { items } = await browse(ref, null, { fetchImpl });
+      const id = String(cat.id).replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + i2;
+      return items.length ? { id, title: genreEs(cat.title), titleEn: cat.title, ref, items: items.slice(0, 20) } : null;
+    } catch (_) {
+      return null;
+    }
+  }));
+  return rows.filter(Boolean);
+}
+async function section(columnCode, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "getNextColumns", { columnCode, pageNum: 1, pageSize: 10, version: "" }, { fetchImpl }),
+    { fetchImpl }
+  );
+  const l = ans?.data?.recommendList;
+  return Array.isArray(l) ? l : [];
+}
+async function home({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  const [secs, live] = await Promise.all([
+    Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => []))),
+    liveNow({ fetchImpl }).catch(() => [])
+  ]);
+  const seen = /* @__PURE__ */ new Set();
+  const rows = [];
+  for (const fila of secs.flat()) {
+    const name = String(fila?.name || "").trim();
+    if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
+    const items = fila.assetList.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
+    if (!items.length) continue;
+    seen.add(name);
+    const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
+    rows.push({ id, title: name, titleEn: name, ref: catRef(name), items });
+    if (rows.length >= 12) break;
+  }
+  const vodRows = rows.length ? rows : await homeByGenres({ fetchImpl });
+  const liveItems = (Array.isArray(live) ? live : []).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
+  if (!liveItems.length) return vodRows;
+  return [{ id: "en-vivo-ahora", title: "\u26BD En vivo ahora", titleEn: "\u26BD Live now", items: liveItems }, ...vodRows];
+}
+async function featured({ fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/getRecommends", { recommendCodeArr: FEATURED_CODES }, { fetchImpl }),
+      { fetchImpl }
+    );
+    const l = ans?.data?.recommendList;
+    return (Array.isArray(l) ? l : []).map((r) => r?.contentList?.[0]).filter(Boolean).map((x2) => {
+      const it = mapResource(x2);
+      const banner = (x2.posterList || []).find((p) => p && p.fileType === "banner" && p.fileUrl);
+      return { ...it, backdrop: banner ? banner.fileUrl : it.backdrop || it.poster };
+    }).filter((i2) => i2.id).slice(0, 5);
+  } catch (_) {
+    return [];
+  }
+}
+async function related(contentId, type, { fetchImpl } = {}) {
+  if (!hasSession()) return [];
+  try {
+    const ans = await withAuth(
+      (sess) => call(sess, "v3/searchByContent", { contentId, type: type || "0", start: 0, rows: 10, end: 50 }, { fetchImpl }),
+      { fetchImpl }
+    );
+    const l = ans?.data?.assetList;
+    return (Array.isArray(l) ? l : []).map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 12);
+  } catch (_) {
+    return [];
+  }
 }
 
 // src/sign-o3.js

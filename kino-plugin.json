@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",

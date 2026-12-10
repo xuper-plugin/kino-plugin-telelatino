@@ -126,3 +126,8 @@ async function epgItems(sess, { fetchImpl } = {}) {
 async function epgNow({ fetchImpl } = {}) {
   return withAuth(async (sess) => ({ items: await epgItems(sess, { fetchImpl }) }), { fetchImpl });
 }
+
+// Partidos en vivo ahora, para la fila "En vivo ahora" del home() (catalog.js los marca kind:"live").
+export function liveNow({ fetchImpl } = {}) {
+  return withAuth((sess) => epgItems(sess, { fetchImpl }), { fetchImpl });
+}

@@ -218,3 +218,25 @@ test("featured: banner preferido en backdrop, máx 5, [] si falla", async () => 
   assert.ok(out[0].ref && out[0].title);
   assert.deepEqual(await featured({ fetchImpl: fakeFetch({}) }), []);
 });
+
+test("home antepone fila 'En vivo ahora' (kind:live, sin ref) cuando hay partidos, y la omite si no", async () => {
+  const games = [{ gameName: "A vs B", gameState: "in", channelInfoList: [{ channelCode: "CH1" }] }];
+  const f = async (url) => {
+    const ep = epOf(url);
+    let payload = trialRoute(ep, 1);
+    if (!payload) payload = ep.startsWith("epg/v4/getNearestMatch")
+      ? { returnCode: "0", data: { teamList: games } }
+      : ep === "getNextColumns" ? { returnCode: "0", data: { recommendList: [{ name: "Pelis", code: "c1", assetList: [asset("A")] }] } }
+      : { returnCode: "1", errorMessage: "no route" };
+    return { status: 200, headers: {}, text: async () => JSON.stringify(payload) };
+  };
+  const rows = await home({ fetchImpl: f });
+  assert.equal(rows[0].id, "en-vivo-ahora");
+  assert.equal(rows[0].ref, undefined); // sin "ver más"
+  assert.deepEqual(rows[0].items.map((i) => [i.ref, i.kind]), [["live:CH1", "live"]]);
+  assert.ok(rows.slice(1).some((r) => r.id === "Pelis")); // las filas VOD siguen debajo
+
+  games.length = 0; // sin partidos -> sin fila live
+  const rows2 = await home({ fetchImpl: f });
+  assert.ok(!rows2.some((r) => r.id === "en-vivo-ahora"));
+});
