@@ -6,3 +6,4 @@ contract.json
 .kino-storage.json
 .kino-cookies.json
 .kino-shared.json
+.claude/
