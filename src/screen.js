@@ -1,7 +1,7 @@
 // Pantalla del plugin: paywall → activar trial anónimo → Home.
 // Sin credenciales: cada "Ingresar" crea un device con 3 días de trial.
 import { getSession, activate, resetSession, membershipExpired, daysLeft } from "./auth.js";
-import { home, featured } from "./catalog.js";
+import { home, featured, browse } from "./catalog.js";
 import { makeTmdb } from "./tmdb.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
@@ -374,9 +374,19 @@ export async function screen({ state, route, caps, insets }) {
   if (route && route.name === "adultos" && state.account) return adultPage(state);
   if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id);
   if (route && route.name === "category" && Array.isArray(state.home)) {
-    const row = state.home.find((r) => r.id === (route.params && route.params.id));
-    if (row) return page(bar(row.title, row.titleEn || row.title, backBtn),
-      [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, ref: row.ref, columns: 3 }]);
+    const id = route.params && route.params.id;
+    const row = state.home.find((r) => r.id === id);
+    const head = row ? [row.title, row.titleEn || row.title] : ["", ""];
+    if (state.catId === id) { // browse real paginado (openGenre/catMore)
+      const body = [];
+      if (state.catError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.catError });
+      if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
+      else if (!state.catItems.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
+      else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: "catMore", loadingMore: !!state.catLoading, done: !state.catNext });
+      return page(bar(head[0], head[1], backBtn), body);
+    }
+    if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
+      [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: 3 }]);
   }
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
@@ -432,8 +442,24 @@ export async function screenEvent({ name, value, arg, state = {} }) {
       return { go: { url: { href: CAFECITO, title: "TeleLatino" } } };
     case "back":
       return { route: { pop: true } };
-    case "openGenre":
-      return { route: { push: "category", params: { id: arg ?? value } } };
+    case "openGenre": {
+      const id = arg ?? value;
+      const route = { push: "category", params: { id } };
+      const row = (Array.isArray(state.home) ? state.home : []).find((r) => r.id === id);
+      if (!row || !row.ref) return { route }; // sin ref (p.ej. la fila en vivo): cae a los ítems cacheados
+      try { const { items, next } = await browse(row.ref);
+        return { route, state: { catId: id, catItems: items, catNext: next || null, catError: null } }; }
+      catch (e) { return { route, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } }; }
+    }
+    case "catMore": {
+      const id = state.catId, row = (Array.isArray(state.home) ? state.home : []).find((r) => r.id === id);
+      if (!row || !row.ref || !state.catNext) return null;
+      try { const { items, next } = await browse(row.ref, state.catNext);
+        const seen = new Set((state.catItems || []).map((i) => i.id));
+        const fresh = items.filter((i) => !seen.has(i.id)); // el browse por nombre puede repetir entre páginas
+        return { state: { catItems: [...(state.catItems || []), ...fresh], catNext: next || null } }; }
+      catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
+    }
     case "toFilter": {
       if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
       const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };

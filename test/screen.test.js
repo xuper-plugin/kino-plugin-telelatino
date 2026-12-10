@@ -132,14 +132,20 @@ test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de
   assert.equal(has(tree.body, "brandPill"), false);
 });
 
-test("openGenre abre la pantalla de la categoría (titleGrid)", async () => {
+test("openGenre carga la categoría con browse real y la pinta paginada", async () => {
   const ans = await screenEvent({ name: "openGenre", arg: "B", state: homeState() });
-  assert.deepEqual(ans, { route: { push: "category", params: { id: "B" } } });
-  const tree = JSON.parse(JSON.stringify(await screen({ state: homeState(), route: { name: "category", params: { id: "B" } } })));
+  assert.equal(ans.route.push, "category");
+  assert.equal(ans.route.params.id, "B");
+  assert.equal(ans.state.catId, "B"); // guardó el browse en el estado (no reusa el preview del home)
+  // render con ítems cargados a mano (browse no corre sin sesión en el test)
+  const st = homeState({ catId: "B", catItems: [item(1), item(2)], catNext: "2" });
+  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "category", params: { id: "B" } } })));
   assert.equal(tree.appBar.title, "Drama");
   const grid = tree.body.children[0].children.find((n) => n.type === "titleGrid");
-  assert.equal(grid.ref, "g:B");
-  assert.equal(grid.items.length, 1);
+  assert.equal(grid.items.length, 2);
+  assert.equal(grid.onEndReached, "catMore"); // pagina al llegar al final
+  assert.equal(grid.done, false); // hay catNext
+  assert.equal(await screenEvent({ name: "catMore", state: homeState({ catId: "B", catItems: [item(1)], catNext: null }) }), null); // sin next no pagina
 });
 
 test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin imagen solo el texto", async () => {
