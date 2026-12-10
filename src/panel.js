@@ -49,7 +49,6 @@ export async function panelAction(event) {
 
 // ---- Fútbol en vivo (kind:"live"): marcador + pestañas Resumen / Cronología / Alineaciones ----
 const TABS = [
-  { id: "resumen", label: "Resumen", labelEn: "Summary" },
   { id: "crono", label: "Cronología", labelEn: "Timeline" },
   { id: "form", label: "Alineaciones", labelEn: "Line-ups" },
 ];
@@ -92,14 +91,13 @@ async function livePanel(channelCode, title, tabWanted) {
   let m = null;
   try { m = channelCode ? await matchByChannelCode(channelCode) : null; } catch (_) {}
   if (!m) return { ...base, elements: [] };
-  const tab = TABS.some((t) => t.id === tabWanted) ? tabWanted : "resumen";
+  const tab = TABS.some((t) => t.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
     if (tab === "form") body = lineupEls(m, await lineUps(m.gameId));
     else {
       const tl = await timeline(m.gameId);
-      const evs = tab === "crono" ? tl : tl.filter((e) => e.kind === "goal");
-      if (evs.length) body = [{ type: "section", title: tab === "crono" ? "Cronología" : "Goles", titleEn: tab === "crono" ? "Timeline" : "Goals" }, lines(evs.map((e) => evLine(m, e)))];
+      if (tl.length) body = [{ type: "section", title: "Cronología", titleEn: "Timeline" }, lines(tl.map((e) => evLine(m, e)))];
     }
   } catch (_) {}
   if (!body.length) body = [{ type: "status", text: "Sin datos por ahora", textEn: "No data yet" }];

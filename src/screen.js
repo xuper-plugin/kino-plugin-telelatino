@@ -6,6 +6,7 @@ import { makeTmdb } from "./tmdb.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
+import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO } from "./paywall.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
@@ -81,6 +82,7 @@ function homePage(state, caps = [], insets = {}) {
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
+  const adult = { type: "IconButton", icon: "lock", labelText: "Adulto +18", labelTextEn: "Adult +18", onPressed: "toAdult" };
   const settings = { type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings",
     ...(days === null ? {} : { badge: { text: days + "d" } }) };
 
@@ -106,6 +108,7 @@ function homePage(state, caps = [], insets = {}) {
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
+        { type: "Stack", key: "adultHolder", w: 48, h: 48, radius: "full", background: "surface", children: [adult] },
         pill("settingsPill", { onTap: "toSettings", tooltip: "Configuración", tooltipEn: "Settings" },
           [{ type: "Icon", name: "settings" }, ...(days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })])]),
       ] },
@@ -130,7 +133,7 @@ function homePage(state, caps = [], insets = {}) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
   return immersive
     ? { type: "Scaffold", immersive: true, body }
-    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, settings] }, body };
+    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, adult, settings] }, body };
 }
 
 export function slimHome(rows) {
@@ -292,6 +295,46 @@ async function runFilter(filter) {
   } catch (e) { return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) }; }
 }
 
+// ── Adulto +18 ──
+
+function adultPage(state) {
+  const cats = state.adultCats;
+  const body = [];
+  if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
+  body.push({ type: "textInput", key: "adultq", label: "Buscar en +18", hint: "Buscar en +18", onSubmit: "adultSearch" });
+  const found = state.adultSearchItems;
+  if (Array.isArray(found)) {
+    body.push({ type: "TextButton", key: "aclear", icon: "close", labelText: "Limpiar búsqueda", labelTextEn: "Clear search", onPressed: "adultClear" });
+    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t("Sin resultados", "No results", { color: "muted" }));
+  } else if (!cats) body.push({ type: "Skeleton", key: "aload", lines: 4 });
+  else body.push({ type: "GridView", key: "acats", columns: 2, gap: 8, children: cats.map((c) => {
+    const label = t(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const kids = c.poster
+      ? [{ type: "Image", url: c.poster, fit: "cover", alt: c.name, altEn: c.name, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+         { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } }, label]
+      : [label];
+    return { type: "Card", key: "acat-" + c.id, flush: true, radius: "large", background: "surfaceVariant",
+      onTap: { event: "openAdultCat", arg: { id: c.id, name: c.name } }, children: [{ type: "Stack", h: 96, children: kids }] };
+  }) });
+  return page(bar("Adulto +18", "Adult +18", backBtn), body);
+}
+
+function adultCatPage(state, id) {
+  const cat = (state.adultCats || []).find((c) => c.id === id) || { name: "Adulto +18" };
+  const items = state.adultItems;
+  const body = [];
+  if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
+  if (!items) body.push({ type: "Skeleton", key: "aiload", lines: 4 });
+  else if (!items.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
+  else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: 3 });
+  return page(bar(cat.name, cat.name, backBtn), body);
+}
+
+// Control parental: activo salvo que el ajuste valga exactamente false.
+const parentalOn = () => {
+  try { return globalThis.kino?.config?.get("parental") !== false; } catch (_) { return true; }
+};
+
 // ── Routing ──
 
 export async function screen({ state, route, caps, insets }) {
@@ -301,6 +344,8 @@ export async function screen({ state, route, caps, insets }) {
     const p = filterPickPage(state, route.params && route.params.facet);
     if (p) return p;
   }
+  if (route && route.name === "adultos" && state.account) return adultPage(state);
+  if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
     if (row) return page(bar(row.title, row.titleEn || row.title, backBtn),
@@ -382,6 +427,29 @@ export async function screenEvent({ name, value, arg, state = {} }) {
     }
     case "clearFilter":
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
+    case "toAdult": {
+      if (parentalOn()) return { dialog: { title: "Control parental", titleEn: "Parental control",
+        body: "Para ver contenido +18 debes desactivar el Control Parental en Ajustes.",
+        bodyEn: "To watch +18 content, turn off Parental Control in Settings.", buttons: [{ label: "Entendido", labelEn: "OK" }] } };
+      if (state.adultCats) return { route: { push: "adultos" } };
+      try { return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
+      catch (e) { return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } }; }
+    }
+    case "adultSearch": {
+      const q = String((typeof value === "string" ? value : arg) ?? (state.inputs || {}).adultq ?? "").trim();
+      if (!q) return null;
+      try { return { state: { adultSearchItems: (await adultSearch(q)).items, adultError: null } }; }
+      catch (e) { return { state: { adultSearchItems: [], adultError: errorText(e) } }; }
+    }
+    case "adultClear":
+      return { state: { adultSearchItems: null, adultError: null } };
+    case "openAdultCat": {
+      const a = arg ?? value ?? {};
+      if (!a.id || parentalOn()) return null;
+      const route = { push: "adultos-cat", params: { id: String(a.id) } };
+      try { return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } }; }
+      catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }
+    }
     case "toSettings":
       return { route: { push: "settings" } };
     default:

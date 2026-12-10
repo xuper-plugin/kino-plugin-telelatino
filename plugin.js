@@ -4742,6 +4742,46 @@ async function filterResults({ columnId = DEFAULT_SECTION, tags = "", year = "",
   return { items: slimItems(d.assetList), total: Number(d.totalSize) || 0 };
 }
 
+// src/adult.js
+var ADULT_COLUMN = 3730;
+function parseAdultCategories(data) {
+  const list = Array.isArray(data?.columnList) ? data.columnList : [];
+  return list.filter((c) => c && c.id != null).map((c) => {
+    const pl = Array.isArray(c.posterList) ? c.posterList.filter((p2) => p2 && p2.fileUrl) : [];
+    const p = pl.find((x2) => x2.fileType === "icon") || pl[0];
+    return { id: String(c.id), name: String(c.name || ""), poster: p ? https(p.fileUrl) : "" };
+  });
+}
+var slimAdultItems = slimItems;
+async function adultCategories({ fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "getRecommendColumnContents", { columnId: ADULT_COLUMN, isAv1: "0", pageNum: 1, pageSize: 100 }, { fetchImpl }),
+    { fetchImpl }
+  );
+  return parseAdultCategories(ans?.data);
+}
+function parseAdultSearch(data) {
+  const groups = Array.isArray(data?.searchItemList) ? data.searchItemList : [];
+  return slimAdultItems(groups.flatMap((g) => Array.isArray(g?.itemList) ? g.itemList : []));
+}
+async function adultSearch(value, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "blSearchByName", { value: String(value), type: "1", pageNum: 1, pageSize: 30 }, { fetchImpl }),
+    { fetchImpl }
+  );
+  const items = parseAdultSearch(ans?.data);
+  return { items, total: Number(ans?.data?.totalSize) || items.length };
+}
+async function adultTitles(columnId, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "v3/getShelveData", { columnId, columnType: "2", encryptVersion: 0, pageNum: 1, pageSize: 30 }, { fetchImpl }),
+    { fetchImpl }
+  );
+  const d = ans?.data || {};
+  const items = slimAdultItems(d.assetList);
+  return { items, total: Number(d.totalSize) || items.length };
+}
+
 // src/paywall.js
 var KOFI = "https://ko-fi.com/xuperplugins";
 var CAFECITO = "https://cafecito.app/xuperpluginx";
@@ -4828,6 +4868,7 @@ function homePage(state, caps = [], insets = {}) {
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
+  const adult = { type: "IconButton", icon: "lock", labelText: "Adulto +18", labelTextEn: "Adult +18", onPressed: "toAdult" };
   const settings = {
     type: "IconButton",
     icon: "settings",
@@ -4872,6 +4913,7 @@ function homePage(state, caps = [], insets = {}) {
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
+        { type: "Stack", key: "adultHolder", w: 48, h: 48, radius: "full", background: "surface", children: [adult] },
         pill(
           "settingsPill",
           { onTap: "toSettings", tooltip: "Configuraci\xF3n", tooltipEn: "Settings" },
@@ -4896,7 +4938,7 @@ function homePage(state, caps = [], insets = {}) {
     for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
-  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, settings] }, body };
+  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, adult, settings] }, body };
 }
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -5089,6 +5131,52 @@ async function runFilter(filter) {
     return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) };
   }
 }
+function adultPage(state) {
+  const cats = state.adultCats;
+  const body = [];
+  if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
+  body.push({ type: "textInput", key: "adultq", label: "Buscar en +18", hint: "Buscar en +18", onSubmit: "adultSearch" });
+  const found = state.adultSearchItems;
+  if (Array.isArray(found)) {
+    body.push({ type: "TextButton", key: "aclear", icon: "close", labelText: "Limpiar b\xFAsqueda", labelTextEn: "Clear search", onPressed: "adultClear" });
+    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t("Sin resultados", "No results", { color: "muted" }));
+  } else if (!cats) body.push({ type: "Skeleton", key: "aload", lines: 4 });
+  else body.push({ type: "GridView", key: "acats", columns: 2, gap: 8, children: cats.map((c) => {
+    const label = t(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const kids = c.poster ? [
+      { type: "Image", url: c.poster, fit: "cover", alt: c.name, altEn: c.name, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+      { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+      label
+    ] : [label];
+    return {
+      type: "Card",
+      key: "acat-" + c.id,
+      flush: true,
+      radius: "large",
+      background: "surfaceVariant",
+      onTap: { event: "openAdultCat", arg: { id: c.id, name: c.name } },
+      children: [{ type: "Stack", h: 96, children: kids }]
+    };
+  }) });
+  return page(bar("Adulto +18", "Adult +18", backBtn), body);
+}
+function adultCatPage(state, id) {
+  const cat = (state.adultCats || []).find((c) => c.id === id) || { name: "Adulto +18" };
+  const items = state.adultItems;
+  const body = [];
+  if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
+  if (!items) body.push({ type: "Skeleton", key: "aiload", lines: 4 });
+  else if (!items.length) body.push(t("Sin t\xEDtulos", "No titles", { color: "muted" }));
+  else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: 3 });
+  return page(bar(cat.name, cat.name, backBtn), body);
+}
+var parentalOn = () => {
+  try {
+    return globalThis.kino?.config?.get("parental") !== false;
+  } catch (_) {
+    return true;
+  }
+};
 async function screen({ state, route, caps, insets }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
@@ -5096,6 +5184,8 @@ async function screen({ state, route, caps, insets }) {
     const p = filterPickPage(state, route.params && route.params.facet);
     if (p) return p;
   }
+  if (route && route.name === "adultos" && state.account) return adultPage(state);
+  if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
     if (row) return page(
@@ -5173,6 +5263,42 @@ async function screenEvent({ name, value, arg, state = {} }) {
     }
     case "clearFilter":
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
+    case "toAdult": {
+      if (parentalOn()) return { dialog: {
+        title: "Control parental",
+        titleEn: "Parental control",
+        body: "Para ver contenido +18 debes desactivar el Control Parental en Ajustes.",
+        bodyEn: "To watch +18 content, turn off Parental Control in Settings.",
+        buttons: [{ label: "Entendido", labelEn: "OK" }]
+      } };
+      if (state.adultCats) return { route: { push: "adultos" } };
+      try {
+        return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } };
+      } catch (e) {
+        return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } };
+      }
+    }
+    case "adultSearch": {
+      const q = String((typeof value === "string" ? value : arg) ?? (state.inputs || {}).adultq ?? "").trim();
+      if (!q) return null;
+      try {
+        return { state: { adultSearchItems: (await adultSearch(q)).items, adultError: null } };
+      } catch (e) {
+        return { state: { adultSearchItems: [], adultError: errorText(e) } };
+      }
+    }
+    case "adultClear":
+      return { state: { adultSearchItems: null, adultError: null } };
+    case "openAdultCat": {
+      const a = arg ?? value ?? {};
+      if (!a.id || parentalOn()) return null;
+      const route = { push: "adultos-cat", params: { id: String(a.id) } };
+      try {
+        return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } };
+      } catch (e) {
+        return { route, state: { adultItems: [], adultError: errorText(e) } };
+      }
+    }
     case "toSettings":
       return { route: { push: "settings" } };
     default:
@@ -5275,7 +5401,6 @@ async function panelAction(event) {
   return { message: "No se pudo abrir este t\xEDtulo" };
 }
 var TABS = [
-  { id: "resumen", label: "Resumen", labelEn: "Summary" },
   { id: "crono", label: "Cronolog\xEDa", labelEn: "Timeline" },
   { id: "form", label: "Alineaciones", labelEn: "Line-ups" }
 ];
@@ -5318,14 +5443,13 @@ async function livePanel(channelCode, title, tabWanted) {
   } catch (_) {
   }
   if (!m) return { ...base, elements: [] };
-  const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "resumen";
+  const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
     if (tab === "form") body = lineupEls(m, await lineUps(m.gameId));
     else {
       const tl = await timeline(m.gameId);
-      const evs = tab === "crono" ? tl : tl.filter((e) => e.kind === "goal");
-      if (evs.length) body = [{ type: "section", title: tab === "crono" ? "Cronolog\xEDa" : "Goles", titleEn: tab === "crono" ? "Timeline" : "Goals" }, lines(evs.map((e) => evLine(m, e)))];
+      if (tl.length) body = [{ type: "section", title: "Cronolog\xEDa", titleEn: "Timeline" }, lines(tl.map((e) => evLine(m, e)))];
     }
   } catch (_) {
   }

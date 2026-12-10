@@ -28,6 +28,7 @@ globalThis.kino = {
     if (tr) return enc(tr);
     if (ep === "getNextColumns") return enc({ returnCode: "0", data: { recommendList: rowsAns } });
     if (ep === "v3/getRecommends") return enc({ returnCode: "0", data: { recommendList: featAns } });
+    if (ep === "blSearchByName") return enc({ returnCode: "0", data: { searchItemList: [{ itemList: [asset("X1"), asset("X2")] }] } });
     return enc({ returnCode: "1", errorMessage: "no route " + ep });
   },
   error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }),
@@ -272,4 +273,22 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
     assert.deepEqual(d.state.filter, { columnId: 3724, tags: "", year: "", audio: "", originalCountry: "" });
     assert.equal(seen.length, 4); // 1 filterByContent por cambio
   } finally { globalThis.kino.fetch = prev; }
+});
+
+test("toAdult: control parental activo -> dialog; desactivado -> push adultos", async () => {
+  globalThis.kino.config = { get: () => true };
+  const r = await screenEvent({ name: "toAdult", state: {} });
+  assert.ok(r.dialog && !r.route);
+  assert.match(r.dialog.body, /Control Parental/);
+  globalThis.kino.config = { get: () => false };
+  const r2 = await screenEvent({ name: "toAdult", state: { adultCats: [] } });
+  assert.deepEqual(r2, { route: { push: "adultos" } });
+  delete globalThis.kino.config;
+});
+
+test("adultSearch: parcha adultSearchItems; vacio no rompe", async () => {
+  const r = await screenEvent({ name: "adultSearch", value: "hola", state: {} });
+  assert.deepEqual(r.state.adultSearchItems.map((i) => i.id), ["X1", "X2"]);
+  assert.equal(await screenEvent({ name: "adultSearch", value: "  ", state: {} }), null);
+  assert.deepEqual((await screenEvent({ name: "adultClear", state: {} })).state.adultSearchItems, null);
 });

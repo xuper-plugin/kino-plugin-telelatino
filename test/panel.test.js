@@ -62,15 +62,15 @@ function footballRoutes(state = "in") {
   routes["epg/v2/getLineUps"] = okEpg({ team_a: { squad: "4-4-2", goalkeeper: { name: "Arq", number: "1" }, playerList: [[{ name: "Dos", number: "2" }]] }, team_b: {} });
 }
 
-test("live: marcador, pestañas y goles; refresh solo en juego", async () => {
+test("live: marcador, pestañas y cronología; refresh solo en juego", async () => {
   footballRoutes("in");
   const p = await panel({ kind: "live", ref: "live:cyx_match_7_720p", title: "Match 7" });
-  assert.deepEqual(p.tabs.map((t) => t.id), ["resumen", "crono", "form"]);
-  assert.equal(p.tab, "resumen");
+  assert.deepEqual(p.tabs.map((t) => t.id), ["crono", "form"]);
+  assert.equal(p.tab, "crono");
   assert.equal(p.refreshMs, 15000);
   assert.ok(p.elements.some((e) => e.type === "status" && /Alfa\s+1\s+-\s+0\s+Beta/.test(e.text)));
   assert.ok(JSON.stringify(p.elements).includes("⚽ 50' Pepe (ALF)"));
-  assert.ok(!JSON.stringify(p.elements).includes("Juan"));
+  assert.ok(JSON.stringify(p.elements).includes("🟨 10'")); // crono = todos los eventos, no solo goles
   footballRoutes("post");
   assert.equal((await panel({ kind: "live", ref: "live:cyx_match_7_720p" })).refreshMs, undefined);
 });
