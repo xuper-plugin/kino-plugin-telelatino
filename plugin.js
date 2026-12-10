@@ -3592,6 +3592,9 @@ function isGenericEpisodeName(name) {
   return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t2.slice(0, cut).trim();
 }
 
+// src/badges.js
+var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png" };
+
 // src/teamLogos.js
 var KEY = "tltv:badges";
 var LIMIT = 1;
@@ -3626,6 +3629,7 @@ async function badgeFor(name, { fetchImpl } = {}) {
   try {
     const norm = String(name || "").trim().toLowerCase();
     if (!norm) return "";
+    if (typeof badges_default[norm] === "string" && badges_default[norm]) return badges_default[norm];
     const cached = loadCache();
     if (typeof cached[norm] === "string") return cached[norm];
     const f = fetchImpl || globalThis.kino?.fetch;
@@ -4925,7 +4929,8 @@ function genreTiles(rows) {
 }
 var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function footballSection(row) {
-  const logo = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
+  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t("\u26BD", "\u26BD", { style: "h3" })] };
+  const logo = (u, alt) => ({ type: "Image", ...String(u).startsWith("https://") ? { url: u } : {}, aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
   const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name),
     t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })

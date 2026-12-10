@@ -65,9 +65,9 @@ const isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.
 
 // Fila de partidos en vivo con tarjetas propias (escudo vs escudo + nombres); go.play reproduce el canal al tocar.
 function footballSection(row) {
-  const logo = (u, alt) => String(u).startsWith("https://")
-    ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt }
-    : { type: "Column", w: 48, h: 48, children: [] }; // hueco aunque el escudo no cargue
+  // fallback balón: si el escudo no carga (URL muerta del portal) o no hay, dibuja ⚽ en vez de la imagen rota.
+  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t("⚽", "⚽", { style: "h3" })] };
+  const logo = (u, alt) => ({ type: "Image", ...(String(u).startsWith("https://") ? { url: u } : {}), aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
   const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name), t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" }) ] });
   const card = (m) => ({ type: "Card", key: "live-" + m.id, radius: "large", background: "surfaceVariant",

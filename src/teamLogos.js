@@ -1,4 +1,5 @@
 // Escudos estables de TheSportsDB por nombre de equipo, cacheados en kino.storage ("tltv:badges"). Nunca lanza.
+import BADGES from "./badges.js"; // mapa estático nombre(normalizado)->escudo, pre-bajado: evita el 429 de la API en el device
 const KEY = "tltv:badges";
 const LIMIT = 1; // secuencial: la key gratis "123" devuelve 429 ante un burst; 1-por-vez + cache evita gatillarlo
 
@@ -23,6 +24,7 @@ export async function badgeFor(name, { fetchImpl } = {}) {
   try {
     const norm = String(name || "").trim().toLowerCase();
     if (!norm) return "";
+    if (typeof BADGES[norm] === "string" && BADGES[norm]) return BADGES[norm]; // mapa estático: sin llamada a la API (cero 429)
     const cached = loadCache();
     if (typeof cached[norm] === "string") return cached[norm];
     const f = fetchImpl || globalThis.kino?.fetch;
