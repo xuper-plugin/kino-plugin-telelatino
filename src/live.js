@@ -4,7 +4,7 @@
 // "live", sign_type "cfl") -> manifiesto HLS firmado. El Content-Auth lo refresca sign() en cada segmento (sign-o3.js).
 import { hasSession, withAuth } from "./auth.js";
 import { posterFrom } from "./catalog.js";
-import { call } from "./portal.js";
+import { call, PortalError } from "./portal.js";
 import { decodeRef, liveRef } from "./refs.js";
 import { GETSLBINFO_BEAN, parseQuery } from "./vod.js";
 
@@ -22,17 +22,29 @@ export async function liveCategories({ fetchImpl } = {}) {
   }, { fetchImpl });
 }
 
-export async function liveChannels({ categoryId } = {}, { fetchImpl } = {}) {
+const PAGE_SIZE = 50; // páginas chicas: cada getLiveData descifra poco. "ChannelList" (78830) tiene >1000 canales;
+                      // pedida entera tardaba 11-20 s en QuickJS y pegaba el timeout de 20 s de Kino (log del Samsung).
+
+export async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
   const columnId = Number(categoryId != null ? categoryId : DEFAULT_COLUMN);
   if (!Number.isSafeInteger(columnId) || columnId < 1) return { items: [] };
+  const pageNum = Math.max(1, parseInt(cursor, 10) || 1); // Kino reenvía el `next` como cursor al hacer scroll
   return withAuth(async (sess) => {
-    // shortcut: sin paginar. Las categorías reales (hijas de 78000) son subdivisiones (< 500 canales) y Kino muestra
-    // hasta 500 por categoría; si alguna llegara a superar 500 habría que paginar (cursor -> pageNum + devolver `next`).
-    const data = (await call(sess, "v4/getLiveData",
-      { columnId, pageNum: 1, pageSize: 1000 }, { fetchImpl })).data || {};
+    // Paginado como el app: una página por llamada; Kino pide la siguiente con `next`.
+    let data;
+    try {
+      data = (await call(sess, "v4/getLiveData",
+        { columnId, pageNum, pageSize: PAGE_SIZE }, { fetchImpl })).data || {};
+    } catch (e) {
+      // portal100023 = "当前栏目不存在" (la columna no existe): categoría muerta en el portal (Colombia 78906,
+      // México 78904, España 78915, EEUU 79094). El app tampoco la carga -> vacía, no error.
+      if (e instanceof PortalError && String(e.returnCode) === "portal100023") return { items: [] };
+      throw e;
+    }
+    const list = Array.isArray(data.channelList) ? data.channelList : [];
     const items = [];
-    for (const ch of Array.isArray(data.channelList) ? data.channelList : []) {
+    for (const ch of list) {
       const id = String((ch && ch.channelCode) || "");
       const title = String((ch && ch.name) || "");
       if (!ID_RE.test(id) || !title) continue;
@@ -41,7 +53,9 @@ export async function liveChannels({ categoryId } = {}, { fetchImpl } = {}) {
       if (logo) item.logo = logo;
       items.push(item);
     }
-    return { items };
+    // Hay más si el portal devolvió una página llena.
+    const next = list.length >= PAGE_SIZE ? String(pageNum + 1) : undefined;
+    return next ? { items, next } : { items };
   }, { fetchImpl });
 }
 

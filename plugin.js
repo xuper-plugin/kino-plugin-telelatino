@@ -4235,19 +4235,28 @@ async function liveCategories({ fetchImpl } = {}) {
     return (data.childColumnList || []).map((c) => ({ id: String(c && c.id != null ? c.id : ""), title: String(c && c.name || "") })).filter((c) => /^\d+$/.test(c.id) && c.title);
   }, { fetchImpl });
 }
-async function liveChannels({ categoryId } = {}, { fetchImpl } = {}) {
+var PAGE_SIZE2 = 50;
+async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
   const columnId = Number(categoryId != null ? categoryId : DEFAULT_COLUMN);
   if (!Number.isSafeInteger(columnId) || columnId < 1) return { items: [] };
+  const pageNum = Math.max(1, parseInt(cursor, 10) || 1);
   return withAuth(async (sess) => {
-    const data = (await call(
-      sess,
-      "v4/getLiveData",
-      { columnId, pageNum: 1, pageSize: 1e3 },
-      { fetchImpl }
-    )).data || {};
+    let data;
+    try {
+      data = (await call(
+        sess,
+        "v4/getLiveData",
+        { columnId, pageNum, pageSize: PAGE_SIZE2 },
+        { fetchImpl }
+      )).data || {};
+    } catch (e) {
+      if (e instanceof PortalError && String(e.returnCode) === "portal100023") return { items: [] };
+      throw e;
+    }
+    const list = Array.isArray(data.channelList) ? data.channelList : [];
     const items = [];
-    for (const ch of Array.isArray(data.channelList) ? data.channelList : []) {
+    for (const ch of list) {
       const id = String(ch && ch.channelCode || "");
       const title = String(ch && ch.name || "");
       if (!ID_RE.test(id) || !title) continue;
@@ -4256,7 +4265,8 @@ async function liveChannels({ categoryId } = {}, { fetchImpl } = {}) {
       if (logo) item.logo = logo;
       items.push(item);
     }
-    return { items };
+    const next = list.length >= PAGE_SIZE2 ? String(pageNum + 1) : void 0;
+    return next ? { items, next } : { items };
   }, { fetchImpl });
 }
 async function resolve2(ref, { fetchImpl } = {}) {
