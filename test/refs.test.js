@@ -23,3 +23,9 @@ test("decodeRef desconocido no lanza", () => {
   assert.equal(decodeRef("").kind, "unknown");
   assert.equal(decodeRef("basura").kind, "unknown");
 });
+
+test("decodeRef desenvuelve el ref del panel (plg1:<id>:<base64 {r}>)", () => {
+  // {"id":"cyx_match_7_720p","k":"live","r":"live:cyx_match_7_720p"}
+  const wrapped = "plg1:telelatino-tv:eyJpZCI6ImN5eF9tYXRjaF83XzcyMHAiLCJrIjoibGl2ZSIsInIiOiJsaXZlOmN5eF9tYXRjaF83XzcyMHAifQ";
+  assert.deepEqual(decodeRef(wrapped), { kind: "live", channelCode: "cyx_match_7_720p" });
+});

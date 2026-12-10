@@ -3465,8 +3465,34 @@ function catRef(name) {
 function liveRef(channelCode) {
   return `live:${channelCode}`;
 }
-function decodeRef(ref) {
+var B64_ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function b64ToStr(s) {
+  const t2 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
+  let out = "", buf = 0, bits2 = 0;
+  for (let k = 0; k < t2.length; k++) {
+    buf = buf << 6 | B64_ALPH.indexOf(t2[k]);
+    bits2 += 6;
+    if (bits2 >= 8) {
+      bits2 -= 8;
+      out += String.fromCharCode(buf >> bits2 & 255);
+    }
+  }
+  return out;
+}
+function unwrapPluginRef(ref) {
   const s = String(ref == null ? "" : ref);
+  if (!s.startsWith("plg1:")) return s;
+  const i2 = s.indexOf(":", s.indexOf(":") + 1);
+  if (i2 < 0) return s;
+  try {
+    const obj = JSON.parse(b64ToStr(s.slice(i2 + 1)));
+    if (obj && typeof obj.r === "string") return obj.r;
+  } catch (_) {
+  }
+  return s;
+}
+function decodeRef(ref) {
+  const s = unwrapPluginRef(ref);
   const i2 = s.indexOf(":");
   const kind = i2 < 0 ? s : s.slice(0, i2);
   const rest = i2 < 0 ? "" : s.slice(i2 + 1);
@@ -5175,11 +5201,6 @@ function parseMatch(list, channelCode) {
 function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   return withAuth(async (sess) => {
     const d = await get(sess, "epg/v4/getNearestMatch?appId=" + APK + "&pageSize=30&appLanguage=en", fetchImpl);
-    try {
-      const codes = (Array.isArray(d.teamList) ? d.teamList : []).flatMap((x2) => (Array.isArray(x2 && x2.channelInfoList) ? x2.channelInfoList : []).map((c) => c && c.channelCode)).filter(Boolean);
-      console.log("DBGmatch want=" + channelCode + " games=" + (Array.isArray(d.teamList) ? d.teamList.length : "nil") + " has=" + codes.includes(channelCode) + " sample=" + codes.slice(0, 4).join(","));
-    } catch (_) {
-    }
     return parseMatch(d.teamList, channelCode);
   }, { fetchImpl });
 }
@@ -5218,10 +5239,6 @@ var KEY_RE = /^t-([A-Za-z0-9._~]+)-([01])$/;
 async function panel(context = {}) {
   const d = decodeRef(context.ref);
   const title = context.title || "TeleLatino";
-  try {
-    console.log("DBGpanel kind=" + context.kind + " ref=" + JSON.stringify(context.ref) + " code=" + d.channelCode);
-  } catch (_) {
-  }
   if (context.kind === "live") return livePanel(d.channelCode, title, context.tab);
   if (d.kind === "episode" && d.seriesContentId) {
     return { title, titleEn: title, elements: [{ type: "episodes", ref: itemRef(d.seriesContentId, "0") }] };
@@ -5241,7 +5258,7 @@ async function panel(context = {}) {
     }));
     return { title, titleEn: title, elements: [head, ...cards] };
   }
-  return { title, titleEn: title, elements: [{ type: "status", text: "DBG2 kind=" + context.kind + " ref=" + String(context.ref).slice(0, 40) }] };
+  return { title, titleEn: title, elements: [] };
 }
 async function panelAction(event) {
   const m = KEY_RE.exec(String(event && event.key || ""));
@@ -5298,13 +5315,9 @@ async function livePanel(channelCode, title, tabWanted) {
   let m = null;
   try {
     m = channelCode ? await matchByChannelCode(channelCode) : null;
-  } catch (e) {
-    try {
-      console.log("DBGlive error " + e);
-    } catch (_) {
-    }
+  } catch (_) {
   }
-  if (!m) return { ...base, elements: [{ type: "status", text: "DBG live code=" + (channelCode || "?") }] };
+  if (!m) return { ...base, elements: [] };
   const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "resumen";
   let body = [];
   try {
