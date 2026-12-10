@@ -2308,25 +2308,12 @@ function _getOwnOption2(opts, key) {
   }
   return void 0;
 }
-function u32(arr) {
-  return new Uint32Array(arr.buffer, arr.byteOffset, Math.floor(arr.byteLength / 4));
-}
 function clean(...arrays) {
   for (let i2 = 0; i2 < arrays.length; i2++) {
     arrays[i2].fill(0);
   }
 }
 var isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
-function byteSwap(word) {
-  return word << 24 & 4278190080 | word << 8 & 16711680 | word >>> 8 & 65280 | word >>> 24 & 255;
-}
-function byteSwap32(arr) {
-  for (let i2 = 0; i2 < arr.length; i2++) {
-    arr[i2] = byteSwap(arr[i2]);
-  }
-  return arr;
-}
-var swap32IfBE = isLE ? (u) => u : byteSwap32;
 function overlapBytes(a, b) {
   if (!a.byteLength || !b.byteLength)
     return false;
@@ -2554,20 +2541,6 @@ function expandKeyDecInto(key, out) {
   }
   return totalWords;
 }
-function expandKeyLE(key) {
-  abytes3(key, void 0, "aes key");
-  validateKeyLength(key);
-  const xk = new Uint32Array(key.length + 28);
-  expandKeyInto(key, xk);
-  return xk;
-}
-function expandKeyDecLE(key) {
-  abytes3(key, void 0, "aes key");
-  validateKeyLength(key);
-  const xk = new Uint32Array(key.length + 28);
-  expandKeyDecInto(key, xk);
-  return xk;
-}
 function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   const rkEnd = totalWords - 4;
   s0 ^= XK[0];
@@ -2593,62 +2566,6 @@ function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   BLK[1] = (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
   BLK[2] = (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
   BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ XK[rkEnd + 3];
-}
-function encrypt(xk, s0, s1, s2, s3) {
-  const rkEnd = xk.length - 4;
-  s0 ^= xk[0];
-  s1 ^= xk[1];
-  s2 ^= xk[2];
-  s3 ^= xk[3];
-  let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
-  for (let k = 4; k < rkEnd - 4; k += 8) {
-    t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ xk[k];
-    t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ xk[k + 1];
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ xk[k + 2];
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ xk[k + 3];
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ xk[k + 4];
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ xk[k + 5];
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ xk[k + 6];
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ xk[k + 7];
-  }
-  t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ xk[rkEnd - 4];
-  t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ xk[rkEnd - 3];
-  t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ xk[rkEnd - 2];
-  t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ xk[rkEnd - 1];
-  return {
-    s0: (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ xk[rkEnd],
-    s1: (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ xk[rkEnd + 1],
-    s2: (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ xk[rkEnd + 2],
-    s3: (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ xk[rkEnd + 3]
-  };
-}
-function decrypt(xk, s0, s1, s2, s3) {
-  const rkEnd = xk.length - 4;
-  s0 ^= xk[0];
-  s1 ^= xk[1];
-  s2 ^= xk[2];
-  s3 ^= xk[3];
-  let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
-  for (let k = 4; k < rkEnd - 4; k += 8) {
-    t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ xk[k];
-    t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ xk[k + 1];
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ xk[k + 2];
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ xk[k + 3];
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ xk[k + 4];
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ xk[k + 5];
-    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ xk[k + 6];
-    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ xk[k + 7];
-  }
-  t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ xk[rkEnd - 4];
-  t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ xk[rkEnd - 3];
-  t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ xk[rkEnd - 2];
-  t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ xk[rkEnd - 1];
-  return {
-    s0: (invSbox[t0 & 255] | invSbox[t3 >>> 8 & 255] << 8 | invSbox[t2 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ xk[rkEnd],
-    s1: (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t3 >>> 16 & 255] << 16 | invSbox[t2 >>> 24] << 24) ^ xk[rkEnd + 1],
-    s2: (invSbox[t2 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t3 >>> 24] << 24) ^ xk[rkEnd + 2],
-    s3: (invSbox[t3 & 255] | invSbox[t2 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ xk[rkEnd + 3]
-  };
 }
 var MAX_ALIGNED_CHUNK = 1073741824;
 function validateBlockDecrypt(data, dst) {
@@ -2679,14 +2596,6 @@ function validateBlockEncrypt(plaintext, pkcs5, dst) {
   }
   return outLen;
 }
-function prepareBlockEncrypt(plaintext, outLen, dst) {
-  if (dst === void 0)
-    dst = new Uint8Array(outLen);
-  if (!isLE || !isAligned32(plaintext))
-    plaintext = copyBytes2(plaintext);
-  const o = u32(dst);
-  return { b: plaintext, o, out: dst };
-}
 function validatePKCS(data, pkcs5) {
   if (!pkcs5)
     return data;
@@ -2708,67 +2617,10 @@ function validatePKCS(data, pkcs5) {
   }
   return data.subarray(0, len - lastByte);
 }
-function padPCKS(left) {
-  const tmp = new Uint8Array(16);
-  const tmp32 = u32(tmp);
-  tmp.set(left);
-  const paddingByte = BLOCK_SIZE - left.length;
-  for (let i2 = BLOCK_SIZE - paddingByte; i2 < BLOCK_SIZE; i2++)
-    tmp[i2] = paddingByte;
-  return tmp32;
-}
 function paddingEnabled(opts) {
   const { disablePadding = false } = checkOpts({ disablePadding: false }, opts);
   return !abool3(disablePadding, "disablePadding");
 }
-var ecb = /* @__PURE__ */ wrapCipher({ blockSize: 16 }, function aesecb(key, opts = {}) {
-  const pkcs5 = paddingEnabled(opts);
-  return {
-    encrypt(plaintext, dst) {
-      const outLen = validateBlockEncrypt(plaintext, pkcs5, dst);
-      const xk = expandKeyLE(key);
-      const { b: input, o, out: _out } = prepareBlockEncrypt(plaintext, outLen, dst);
-      const b = u32(input);
-      swap32IfBE(b);
-      let i2 = 0;
-      for (; i2 + 4 <= b.length; ) {
-        const { s0, s1, s2, s3 } = encrypt(xk, b[i2 + 0], b[i2 + 1], b[i2 + 2], b[i2 + 3]);
-        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
-      }
-      if (pkcs5) {
-        const tmp32 = padPCKS(plaintext.subarray(i2 * 4));
-        swap32IfBE(tmp32);
-        const { s0, s1, s2, s3 } = encrypt(xk, tmp32[0], tmp32[1], tmp32[2], tmp32[3]);
-        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
-        clean(tmp32);
-      }
-      swap32IfBE(o);
-      clean(xk);
-      if (input !== plaintext)
-        clean(input);
-      return _out;
-    },
-    decrypt(ciphertext, dst) {
-      validateBlockDecrypt(ciphertext, dst);
-      const xk = expandKeyDecLE(key);
-      if (dst === void 0)
-        dst = new Uint8Array(ciphertext.length);
-      const toClean = [xk];
-      if (!isLE || !isAligned32(ciphertext))
-        toClean.push(ciphertext = copyBytes2(ciphertext));
-      const b = u32(ciphertext);
-      const o = u32(dst);
-      swap32IfBE(b);
-      for (let i2 = 0; i2 + 4 <= b.length; ) {
-        const { s0, s1, s2, s3 } = decrypt(xk, b[i2 + 0], b[i2 + 1], b[i2 + 2], b[i2 + 3]);
-        o[i2++] = s0, o[i2++] = s1, o[i2++] = s2, o[i2++] = s3;
-      }
-      swap32IfBE(o);
-      clean(...toClean);
-      return validatePKCS(dst, pkcs5);
-    }
-  };
-});
 function cbcEncLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   const k0 = XK[0], k1 = XK[1], k2 = XK[2], k3 = XK[3];
   const k4 = XK[4], k5 = XK[5], k6 = XK[6], k7 = XK[7];
@@ -3072,10 +2924,11 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
 });
 
 // src/constants.js
-var PORTAL_HOST = "dcs.oytlaz.com";
-var PORTAL_HOST_SPARE = "dcs.lhnab.com";
-var APK = "com.global.latinomob";
-var APK_VER = "41107";
+var PORTAL_HOST = "dcs.xifhzu.com";
+var PORTAL_HOST_SPARE = "dcs.dfhlnb.com";
+var PORTAL_CODE = "latinotvod";
+var APK = "com.spanish.latinotvod";
+var APK_VER = "54608";
 var SPKG_VER = "15";
 var DEVICE = {
   appLanguage: "en",
@@ -3084,9 +2937,9 @@ var DEVICE = {
   loginType: "3",
   model: "Samsung Galaxy A54",
   product: "a54xq",
-  apkVersion: "41107",
-  appId: "com.global.latinomob",
-  portalCode: "ltmob",
+  apkVersion: "54608",
+  appId: "com.spanish.latinotvod",
+  portalCode: "latinotvod",
   sysVersion: "15"
 };
 var PWD_SALT = "ntFT65w6itH!lHCPw7D=@qnsFC5adD28";
@@ -3219,29 +3072,6 @@ function customB64Decode(str2) {
 }
 function contentEncrypt(plain, keyD) {
   return customB64Encode(cbc(keyD, keyD).encrypt(plain));
-}
-var STD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function stdB64Encode(bytes) {
-  let out = "";
-  let i2 = 0;
-  for (; i2 + 2 < bytes.length; i2 += 3) {
-    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8 | bytes[i2 + 2];
-    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + STD_B64[n & 63];
-  }
-  const rem = bytes.length - i2;
-  if (rem === 1) {
-    const n = bytes[i2] << 16;
-    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + "==";
-  } else if (rem === 2) {
-    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8;
-    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + "=";
-  }
-  return out;
-}
-function bindPassword(pwd, salt) {
-  const md52 = md5Hex(pwd + salt);
-  const key = utf8(salt).slice(0, 16);
-  return md52 + stdB64Encode(ecb(key).encrypt(utf8(pwd)));
 }
 function contentDecrypt(blob, keyD) {
   return cbc(keyD, keyD).decrypt(customB64Decode(blob));
@@ -3379,59 +3209,7 @@ async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {
 }
 
 // src/auth.js
-var ACCEPTED_DOMAINS = /* @__PURE__ */ new Set([
-  "@gmail.com",
-  "@gmail.com.br",
-  "@hotmail.com",
-  "@hotmail.com.br",
-  "@outlook.com",
-  "@outlook.com.br",
-  "@live.com",
-  "@uol.com.br",
-  "@bol.com.br",
-  "@yahoo.com",
-  "@yahoo.com.br",
-  "@ymail.com",
-  "@globomail.com",
-  "@msn.com",
-  "@aol.com",
-  "@live.cl",
-  "@hotmail.cl",
-  "@outlook.es",
-  "@outlook.com.mx",
-  "@outlook.com.ar",
-  "@outlook.com.pe",
-  "@outlook.com.co",
-  "@outlook.cl",
-  "@hotmail.br",
-  "@hotmail.es",
-  "@hotmail.com.mx",
-  "@hotmail.com.ar",
-  "@hotmail.com.pe",
-  "@hotmail.com.co",
-  "@yahoo.es",
-  "@yahoo.com.mx",
-  "@yahoo.com.ar",
-  "@yahoo.com.pe",
-  "@yahoo.com.co",
-  "@yahoo.cl",
-  "@live.com.cl",
-  "@live.com.ar",
-  "@live.com.mx"
-]);
 var _cached = null;
-function cfg(key) {
-  const c = globalThis.kino && globalThis.kino.config;
-  const v = c && typeof c.get === "function" ? c.get(key) : void 0;
-  return typeof v === "string" ? v.trim() : "";
-}
-function authError(msg) {
-  const k = globalThis.kino;
-  if (k && typeof k.error === "function") return k.error("auth_required", msg);
-  const e = new Error(msg);
-  e.code = "auth_required";
-  return e;
-}
 function log(...args) {
   try {
     const k = globalThis.kino;
@@ -3439,40 +3217,54 @@ function log(...args) {
   } catch (_) {
   }
 }
+function store() {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+}
+var STORE_KEY = "tltv:session";
+function loadStored() {
+  const st = store();
+  if (!st) return null;
+  try {
+    const o = JSON.parse(st.get(STORE_KEY) || "null");
+    if (!o || !o.scalar || !o.userToken) return null;
+    const sess = sessionFromScalar(hexToBytes3(o.scalar));
+    sess.userToken = o.userToken;
+    sess.userId = o.userId || "";
+    sess.sn = o.sn || "";
+    sess.meta = o.meta || null;
+    return sess;
+  } catch (_) {
+    return null;
+  }
+}
+function saveStored(sess) {
+  const st = store();
+  if (!st) return;
+  try {
+    st.set(STORE_KEY, JSON.stringify({
+      scalar: bytesToHex3(sess.scalar),
+      sn: sess.sn,
+      userToken: sess.userToken,
+      userId: sess.userId,
+      meta: sess.meta || null
+    }));
+  } catch (_) {
+  }
+}
+function stale(sess, now = Date.now()) {
+  return !sess.meta || sess.meta.tokenExp > 0 && now >= sess.meta.tokenExp;
+}
 function hasSession() {
-  if (cfg("email") && cfg("password")) return true;
   if (_cached && !stale(_cached)) return true;
   const s = loadStored();
   return !!(s && !stale(s));
-}
-function credentials() {
-  const email = cfg("email");
-  const password = cfg("password");
-  if (!email || !password) throw authError("Inicia sesi\xF3n en la pantalla de TeleLatino");
-  return { email, password };
-}
-function loginBean({ email, password } = credentials()) {
-  return {
-    accountType: "2",
-    areaCode: "",
-    channel: "default",
-    macAddr: "02:00:00:00:00:00",
-    matadata: "",
-    // (sic) así lo espera el portal
-    password: md5Hex(password + PWD_SALT),
-    signdata: "",
-    type: "1",
-    userName: email,
-    verificationCode: "",
-    verificationToken: ""
-  };
 }
 function jwtPayload(token) {
   const seg = String(token || "").split(".")[1] || "";
   const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const out = [];
-  let val = 0;
-  let bits2 = 0;
+  let val = 0, bits2 = 0;
   for (const c of seg) {
     const i2 = A.indexOf(c);
     if (i2 < 0) continue;
@@ -3505,7 +3297,10 @@ function accountMeta(data, now = Date.now()) {
     loginAt: now,
     tokenExp: jwt && Number(jwt.exp) > 0 ? Number(jwt.exp) * 1e3 : 0,
     remainingDays: Number.isFinite(days) ? days : null,
-    memberUntil: until || ""
+    memberUntil: until || "",
+    getFreeAuthFlag: data.getFreeAuthFlag || "no",
+    getFreeAuthDays: data.getFreeAuthDays || "",
+    hasFreeAuth: data.hasFreeAuth || "0"
   };
 }
 function membershipExpired(meta, now = Date.now()) {
@@ -3515,6 +3310,9 @@ function membershipExpired(meta, now = Date.now()) {
   if (typeof days === "number" && Number.isFinite(days) && meta.loginAt) return now >= meta.loginAt + days * 864e5;
   return false;
 }
+function canActivateTrial(meta) {
+  return meta?.getFreeAuthFlag === "yes" && meta?.hasFreeAuth !== "1";
+}
 function daysLeft(meta, now = Date.now()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
   let end = null;
@@ -3522,16 +3320,6 @@ function daysLeft(meta, now = Date.now()) {
   else if (typeof meta?.remainingDays === "number" && Number.isFinite(meta.remainingDays) && meta.loginAt) end = meta.loginAt + meta.remainingDays * 864e5;
   return end === null ? null : Math.max(0, Math.ceil((end - now) / 864e5));
 }
-async function login(sess, { fetchImpl, creds } = {}) {
-  const ans = await call(sess, "v8/login", loginBean(creds), { authed: false, fetchImpl });
-  const data = ans.data || {};
-  if (!data.userToken) throw new Error("login TeleLatino: el portal no devolvi\xF3 userToken");
-  sess.userToken = data.userToken;
-  sess.userId = data.userId || "";
-  sess.meta = accountMeta(data);
-  return sess;
-}
-var SNTOKEN_SALT = PWD_SALT;
 function randHex(n) {
   const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
   if (typeof rb === "function") {
@@ -3551,9 +3339,8 @@ async function anonSession({ fetchImpl } = {}) {
   const tokData = (await call(sess, "v3/snToken", fp, { authed: false, fetchImpl })).data || {};
   const snTok = tokData.snToken;
   if (!snTok) throw new Error("TeleLatino no devolvi\xF3 snToken");
-  const sn = (tokData.sn || md5Hex(snTok + SNTOKEN_SALT)).toLowerCase();
+  const sn = (tokData.sn || md5Hex(snTok + PWD_SALT)).toLowerCase();
   sess.sn = sn;
-  log("register: snToken ok", { snTok: snTok.slice(0, 8), sn: sn.slice(0, 8) });
   const act = (await call(sess, "v8/active", {
     snToken: snTok,
     authVersion: "",
@@ -3569,123 +3356,10 @@ async function anonSession({ fetchImpl } = {}) {
   }, { authed: false, fetchImpl })).data || {};
   sess.userToken = act.userToken || "";
   sess.userId = act.userId || "";
-  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n an\xF3nima");
-  log("register: active ok", { userId: sess.userId });
+  sess.meta = accountMeta(act);
+  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n");
+  log("anon: active ok", { userId: sess.userId, free: act.getFreeAuthFlag });
   return sess;
-}
-var REG_KEY = "tl:reg";
-function saveReg(sess, email) {
-  const st = store();
-  if (!st) return;
-  try {
-    st.set(REG_KEY, JSON.stringify({
-      scalar: bytesToHex3(sess.scalar),
-      sn: sess.sn,
-      userId: sess.userId,
-      userToken: sess.userToken,
-      email
-    }));
-  } catch (_) {
-  }
-}
-function loadReg() {
-  const st = store();
-  if (!st) return null;
-  try {
-    const o = JSON.parse(st.get(REG_KEY) || "null");
-    if (!o || !o.scalar || !o.userToken) return null;
-    const sess = sessionFromScalar(hexToBytes3(o.scalar));
-    sess.sn = o.sn || "";
-    sess.userId = o.userId || "";
-    sess.userToken = o.userToken;
-    return { sess, email: o.email || "" };
-  } catch (_) {
-    return null;
-  }
-}
-function clearReg() {
-  const st = store();
-  if (st && typeof st.remove === "function") {
-    try {
-      st.remove(REG_KEY);
-    } catch (_) {
-    }
-  }
-}
-async function sendEmailCode(email, { fetchImpl } = {}) {
-  log("register: sendEmailCode", { email });
-  const at = email.lastIndexOf("@");
-  if (at < 0 || !ACCEPTED_DOMAINS.has(email.slice(at).toLowerCase()))
-    throw authError("Correo no aceptado por TeleLatino. Usa Gmail, Hotmail, Yahoo u Outlook.");
-  const sess = await anonSession({ fetchImpl });
-  await call(sess, "v2/sendEmailVerifyCode", { email, type: "1" }, { fetchImpl });
-  log("register: sendEmailVerifyCode ok", { email });
-  saveReg(sess, email);
-}
-async function validateCode(code, { fetchImpl } = {}) {
-  const reg = loadReg();
-  if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
-  const { sess, email } = reg;
-  log("register: validateCode", { email });
-  await call(sess, "v2/validateVerifyCode", { email, type: "1", verifyCode: code }, { fetchImpl });
-  log("register: validateVerifyCode ok");
-}
-async function registerByEmail(password, { fetchImpl } = {}) {
-  const reg = loadReg();
-  if (!reg) throw authError("Pide el c\xF3digo de verificaci\xF3n otra vez");
-  const { sess, email } = reg;
-  log("register: registerByEmail start", { email });
-  await call(sess, "v2/bindEmail", { email, type: "1", pwd: bindPassword(password, PWD_SALT) }, { fetchImpl });
-  log("register: bindEmail ok");
-  clearReg();
-  const acc = await signIn(email, password, { fetchImpl });
-  log("register: signIn ok", { email: acc.email, remainingDays: acc.remainingDays });
-  return acc;
-}
-function store() {
-  const s = globalThis.kino && globalThis.kino.storage;
-  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
-}
-function storeKey(email = cfg("email")) {
-  return email ? "tl:session:" + md5Hex(email) : null;
-}
-function loadStored() {
-  const st = store();
-  const key = storeKey();
-  if (!st || !key) return null;
-  try {
-    const raw = st.get(key);
-    if (!raw) return null;
-    const o = JSON.parse(raw);
-    if (!o || typeof o.scalar !== "string" || !o.userToken) return null;
-    const sess = sessionFromScalar(hexToBytes3(o.scalar));
-    sess.userToken = o.userToken;
-    sess.userId = o.userId || "";
-    sess.meta = o.meta || null;
-    return sess;
-  } catch (_) {
-    return null;
-  }
-}
-function saveStored(sess, email) {
-  const st = store();
-  const key = storeKey(email);
-  if (!st || !key) return;
-  try {
-    st.set(
-      key,
-      JSON.stringify({
-        scalar: bytesToHex3(sess.scalar),
-        userToken: sess.userToken,
-        userId: sess.userId,
-        meta: sess.meta || null
-      })
-    );
-  } catch (_) {
-  }
-}
-function stale(sess, now = Date.now()) {
-  return !sess.meta || sess.meta.tokenExp > 0 && now >= sess.meta.tokenExp;
 }
 async function getSession({ fetchImpl } = {}) {
   if (_cached && !stale(_cached)) return _cached;
@@ -3707,29 +3381,26 @@ async function getSession({ fetchImpl } = {}) {
     } catch (_) {
     }
   }
-  const sess = await login(newSession(), { fetchImpl });
+  return null;
+}
+async function activate({ fetchImpl } = {}) {
+  const sess = await anonSession({ fetchImpl });
+  if (canActivateTrial(sess.meta)) {
+    await call(sess, "v2/getFree", { portalCode: PORTAL_CODE }, { fetchImpl });
+    const auth = (await call(sess, "v9/getAuthInfo", { type: "1", lang: "en" }, { fetchImpl })).data || {};
+    sess.meta = { ...sess.meta, ...accountMeta(auth) };
+    log("activate: trial ok", { days: sess.meta.remainingDays });
+  }
   _cached = sess;
   saveStored(sess);
   return sess;
 }
-async function signIn(email, password, { fetchImpl } = {}) {
-  const sess = await login(newSession(), { fetchImpl, creds: { email, password } });
-  _cached = sess;
-  saveStored(sess, email);
-  return { email, ...sess.meta };
-}
-async function account({ fetchImpl } = {}) {
-  if (!cfg("email") || !cfg("password")) return null;
-  const sess = await getSession({ fetchImpl });
-  return { email: cfg("email"), ...sess.meta };
-}
 function resetSession() {
   _cached = null;
   const st = store();
-  const key = storeKey();
-  if (st && key && typeof st.remove === "function") {
+  if (st && typeof st.remove === "function") {
     try {
-      st.remove(key);
+      st.remove(STORE_KEY);
     } catch (_) {
     }
   }
@@ -3741,13 +3412,14 @@ function isExpired(e) {
   return code.startsWith("aaa") || msg.includes("\u767B\u5F55");
 }
 async function withAuth(fn, { fetchImpl } = {}) {
-  const sess = await getSession({ fetchImpl });
+  let sess = await getSession({ fetchImpl });
+  if (!sess) sess = await activate({ fetchImpl });
   try {
     return await fn(sess);
   } catch (e) {
     if (!isExpired(e)) throw e;
     resetSession();
-    const fresh = await getSession({ fetchImpl });
+    const fresh = await activate({ fetchImpl });
     return await fn(fresh);
   }
 }
@@ -4625,7 +4297,6 @@ function paywallView(ctx) {
 }
 
 // src/screen.js
-var EMAIL_RE = "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
 var t = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
 function bar(title, titleEn, leading) {
   return { type: "AppBar", mergeWithKinoBar: true, dense: true, title, titleEn, leading };
@@ -4639,12 +4310,6 @@ function page(appBar, children) {
     body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: { compact: 16, expanded: 32 }, gap: 16, children }] }
   };
 }
-var pad2 = (n) => String(n).padStart(2, "0");
-function fmtDate(ms) {
-  if (!ms) return "";
-  const d = new Date(ms);
-  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
 function fmtPortalDay(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
@@ -4657,155 +4322,32 @@ var logoHero = {
   children: [
     { type: "Column", padding: 24, gap: 12, crossAxisAlignment: "center", children: [
       { type: "Image", key: "heroLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
-      t("TeleLatino", "TeleLatino", { style: "h2", bold: true })
+      t("TeleLatino TV", "TeleLatino TV", { style: "h2", bold: true })
     ] }
   ]
 };
-function welcome(expired) {
-  return page(bar("TeleLatino", "TeleLatino", closeBtn), [
-    ...expired ? [{
+function expiredView() {
+  return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
+    logoHero,
+    {
       type: "MaterialBanner",
       role: "warning",
       title: "Tu prueba termin\xF3",
       titleEn: "Your trial ended",
-      text: "Los 7 d\xEDas de esta cuenta se acabaron. Crea una cuenta nueva o entra con otra.",
-      textEn: "This account's 7 days are over. Create a new account or sign in with another."
-    }] : [],
-    logoHero,
-    t("Pel\xEDculas y series, directo en Kino", "Movies and series, right inside Kino", { style: "h2", bold: true }),
-    t(
-      "Para verlas necesitas una cuenta de TeleLatino. Cr\xE9ala aqu\xED mismo en un minuto.",
-      "You need a TeleLatino account to watch. Create one right here in a minute.",
-      { color: "muted" }
-    ),
-    { type: "Button", key: "goRegister", variant: "primary", icon: "person", labelText: "Crear cuenta \xB7 7 d\xEDas de prueba", labelTextEn: "Create account \xB7 7-day trial", onPressed: "toRegister" },
-    { type: "Button", key: "goLogin", variant: "secondary", icon: "lock", labelText: "Ya tengo cuenta", labelTextEn: "I already have an account", onPressed: "toLogin" },
-    t("Kino guarda tu sesi\xF3n y vuelve a entrar sola cuando vence.", "Kino keeps your session and signs in again on its own when it expires.", { style: "caption", color: "muted", textAlign: "center" })
+      text: "Los 3 d\xEDas de esta sesi\xF3n se acabaron.",
+      textEn: "This session's 3 days are over."
+    },
+    {
+      type: "Button",
+      key: "renew",
+      variant: "primary",
+      icon: "refresh",
+      labelText: "Renovar prueba",
+      labelTextEn: "Renew trial",
+      onPressed: { event: "renewTrial", timeoutMs: 15e3 }
+    },
+    t("Se crea una sesi\xF3n nueva con 3 d\xEDas m\xE1s.", "A new session with 3 more days is created.", { style: "caption", color: "muted", textAlign: "center" })
   ]);
-}
-function stepBar(step) {
-  const names = [["Correo", "Email"], ["C\xF3digo", "Code"], ["Contrase\xF1a", "Password"]];
-  const mark = (i2, s) => (i2 < step ? "\u2713 " : i2 + 1 + ". ") + s;
-  const col = ([es, en], i2) => ({ type: "Column", flex: 1, gap: 8, children: [
-    { type: "LinearProgressIndicator", key: "stepbar-" + i2, value: i2 <= step ? 1 : 0 },
-    t(mark(i2, es), mark(i2, en), { style: "caption", bold: i2 === step, color: i2 <= step ? "primary" : "muted" })
-  ] });
-  return [{ type: "Row", key: "steps", gap: 8, crossAxisAlignment: "start", children: names.map(col) }];
-}
-function registerPage(state) {
-  const step = !state.registerEmail ? 0 : !state.codeValidated ? 1 : 2;
-  const children = [...stepBar(step)];
-  if (!state.registerEmail) {
-    children.push(t("\xBFCu\xE1l es tu correo?", "What's your email?", { style: "h2", bold: true }));
-    children.push(t("Ingresa tu correo y te enviamos un c\xF3digo de verificaci\xF3n.", "Enter your email and we'll send you a verification code.", { color: "muted" }));
-    if (state.codeError) {
-      children.push({ type: "MaterialBanner", role: "error", title: "No se pudo enviar el c\xF3digo", titleEn: "Could not send the code", text: state.codeError });
-    }
-    children.push({
-      type: "Form",
-      key: "sendCode",
-      onSubmitted: "sendCode",
-      children: [
-        {
-          type: "TextField",
-          key: "email",
-          kind: "email",
-          labelText: "Correo electr\xF3nico",
-          labelTextEn: "Email",
-          required: true,
-          pattern: EMAIL_RE,
-          errorText: "Revisa el correo",
-          errorTextEn: "Check the email"
-        },
-        { type: "ElevatedButton", key: "submit", icon: "send", labelText: "Enviar c\xF3digo", labelTextEn: "Send code", submit: true }
-      ]
-    });
-  } else if (!state.codeValidated) {
-    children.push(t("Revisa tu correo", "Check your email", { style: "h2", bold: true }));
-    children.push(t(
-      `Enviamos un c\xF3digo a ${state.registerEmail}. Ingr\xE9salo para continuar.`,
-      `We sent a code to ${state.registerEmail}. Enter it to continue.`,
-      { color: "muted" }
-    ));
-    if (state.codeError) {
-      children.push({ type: "MaterialBanner", role: "error", title: "C\xF3digo incorrecto", titleEn: "Wrong code", text: state.codeError });
-    }
-    children.push({
-      type: "Form",
-      key: "validateCode",
-      onSubmitted: "validateCode",
-      children: [
-        { type: "TextField", key: "code", keyboardType: "number", labelText: "C\xF3digo de verificaci\xF3n", labelTextEn: "Verification code", required: true },
-        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Validar c\xF3digo", labelTextEn: "Validate code", submit: true }
-      ]
-    });
-    children.push({ type: "TextButton", key: "resend", labelText: "Reenviar c\xF3digo", labelTextEn: "Resend code", onPressed: "sendCode" });
-  } else {
-    children.push(t("Elige tu contrase\xF1a", "Choose your password", { style: "h2", bold: true }));
-    children.push(t("Correo verificado. Con esta contrase\xF1a entras tambi\xE9n en la app de TeleLatino.", "Email verified. This password also signs you in to the TeleLatino app.", { color: "muted" }));
-    if (state.registerError) {
-      children.push({ type: "MaterialBanner", role: "error", title: "Error al crear la cuenta", titleEn: "Could not create account", text: state.registerError });
-    }
-    children.push({
-      type: "Form",
-      key: "register",
-      onSubmitted: { event: "register", timeoutMs: 28e3 },
-      children: [
-        { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a nueva", labelTextEn: "New password", required: true },
-        { type: "TextField", key: "confirm", obscureText: true, labelText: "Confirmar contrase\xF1a", labelTextEn: "Confirm password", required: true },
-        { type: "ElevatedButton", key: "submit", icon: "check", labelText: "Crear cuenta", labelTextEn: "Create account", submit: true }
-      ]
-    });
-  }
-  return page(bar("Registro", "Sign up", backBtn), children);
-}
-function loginPage(state) {
-  const children = [
-    t("Bienvenido de vuelta", "Welcome back", { style: "h2", bold: true }),
-    t("El mismo correo y contrase\xF1a de la app de TeleLatino.", "The same email and password as the TeleLatino app.", { color: "muted" })
-  ];
-  if (state.loginError) {
-    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo entrar", titleEn: "Could not sign in", text: state.loginError });
-  }
-  children.push({
-    type: "Form",
-    key: "login",
-    onSubmitted: { event: "login", timeoutMs: 28e3 },
-    children: [
-      {
-        type: "TextField",
-        key: "email",
-        kind: "email",
-        labelText: "Correo",
-        labelTextEn: "Email",
-        required: true,
-        pattern: EMAIL_RE,
-        errorText: "Revisa el correo",
-        errorTextEn: "Check the email"
-      },
-      { type: "TextField", key: "password", obscureText: true, labelText: "Contrase\xF1a", labelTextEn: "Password", required: true },
-      { type: "ElevatedButton", key: "submit", icon: "lock", labelText: "Entrar", labelTextEn: "Sign in", submit: true }
-    ]
-  });
-  children.push({ type: "TextButton", key: "toRegister", labelText: "\xBFNo tienes cuenta? Cr\xE9ala gratis", labelTextEn: "No account? Create one free", onPressed: "toRegister" });
-  return page(bar("Iniciar sesi\xF3n", "Sign in", backBtn), children);
-}
-function membership(a) {
-  if (a.remainingDays == null) return t("Membres\xEDa: sin datos del portal", "Membership: no data from the portal", { color: "muted" });
-  const until = fmtPortalDay(a.memberUntil);
-  if (a.remainingDays <= 0) {
-    return {
-      type: "MaterialBanner",
-      role: "warning",
-      title: "Membres\xEDa vencida",
-      titleEn: "Membership expired",
-      text: "Renu\xE9vala en la app oficial de TeleLatino para seguir viendo.",
-      textEn: "Renew it in the official TeleLatino app to keep watching."
-    };
-  }
-  const es = `Membres\xEDa activa: quedan ${a.remainingDays} d\xEDa${a.remainingDays === 1 ? "" : "s"}${until ? ` (hasta el ${until})` : ""}`;
-  const en = `Active membership: ${a.remainingDays} day${a.remainingDays === 1 ? "" : "s"} left${until ? ` (until ${until})` : ""}`;
-  return t(es, en, { color: a.remainingDays <= 3 ? "warning" : "primary" });
 }
 var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
@@ -4844,7 +4386,6 @@ function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
   const cell = (c, i2) => ({ type: "Stack", key: "top-" + c.id, w: fit(shift + Math.round(h * 2 / 3)), h, onTap: goTitle(c), children: [
-    // en un Stack el primero va al fondo: el número asoma por detrás del póster
     t(String(i2 + 1), String(i2 + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
     { type: "Image", url: c.poster, aspect: "2:3", fit: "cover", h, radius: "medium", alt: c.title, altEn: c.title, positioned: { left: shift, top: 0 } }
   ] });
@@ -4920,10 +4461,9 @@ function homePage(state, caps = [], insets = {}) {
       children: children2
     });
     heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino", "TeleLatino", { style: "h4", bold: true })]),
+      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
-        // la cuenta como píldora "⚙ 8d": una insignia dentro de la cápsula se recortaría
         pill(
           "settingsPill",
           { onTap: "toSettings", tooltip: "Configuraci\xF3n", tooltipEn: "Settings" },
@@ -4948,7 +4488,7 @@ function homePage(state, caps = [], insets = {}) {
     for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
-  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), actions: [search3, settings] }, body };
+  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, settings] }, body };
 }
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -5003,48 +4543,56 @@ async function loadHome() {
   }
 }
 function settingsPage(a) {
-  const session = a.tokenExp ? [
-    `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Vale hasta el ${fmtDate(a.tokenExp)} y se renueva sola.`,
-    `Signed in on ${fmtDate(a.loginAt)}. Valid until ${fmtDate(a.tokenExp)}, renewed on its own.`
-  ] : [
-    `Sesi\xF3n iniciada el ${fmtDate(a.loginAt)}. Se renueva sola si el portal la cierra.`,
-    `Signed in on ${fmtDate(a.loginAt)}. Renewed on its own if the portal closes it.`
-  ];
   const until = fmtPortalDay(a.memberUntil);
-  const accountCard = { type: "Card", key: "account", radius: "large", background: "surface", children: [
-    { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
-      { type: "Image", key: "avatar", url: LOGO, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover", alt: "", altEn: "" },
-      { type: "Column", gap: 4, flex: 1, children: [
-        t(a.email, a.email, { bold: true, maxLines: 1 }),
-        t("Cuenta de TeleLatino", "TeleLatino account", { style: "caption", color: "muted" })
-      ] }
-    ] }
-  ] };
-  const membershipCard = a.remainingDays != null && a.remainingDays > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
+  const days = a.remainingDays;
+  const expired = days != null && days <= 0;
+  const membershipCard = days != null && days > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
     { type: "Column", padding: 16, gap: 12, children: [
       { type: "Row", mainAxisAlignment: "spaceBetween", children: [
         t("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
         ...until ? [t("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
       ] },
       { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
-        t(String(a.remainingDays), String(a.remainingDays), { style: "hero", bold: true }),
+        t(String(days), String(days), { style: "hero", bold: true }),
         t("d\xEDas restantes", "days left", { color: "muted" })
       ] },
-      { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, a.remainingDays / 7)) },
-      t(session[0], session[1], { style: "caption", color: "muted" })
+      { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, days / 3)) }
     ] }
-  ] } : membership(a);
-  return page(bar("Configuraci\xF3n", "Settings", backBtn), [
-    accountCard,
-    membershipCard,
-    { type: "Button", variant: "secondary", key: "switch", icon: "sync", labelText: "Cambiar de cuenta", labelTextEn: "Switch account", onPressed: "switchAccount" },
-    { type: "TextButton", key: "logout", icon: "lock", labelText: "Cerrar sesi\xF3n", labelTextEn: "Sign out", onPressed: "logout" },
-    t("TeleLatino \xB7 plugin de Kino", "TeleLatino \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" })
-  ]);
+  ] } : {
+    type: "MaterialBanner",
+    role: "warning",
+    title: "Prueba vencida",
+    titleEn: "Trial expired",
+    text: "Se acabaron los 3 d\xEDas de esta sesi\xF3n.",
+    textEn: "This session's 3 days are over."
+  };
+  const children = [
+    { type: "Card", key: "account", radius: "large", background: "surface", children: [
+      { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
+        { type: "Image", key: "avatar", url: LOGO, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover", alt: "", altEn: "" },
+        { type: "Column", gap: 4, flex: 1, children: [
+          t("Sesi\xF3n an\xF3nima", "Anonymous session", { bold: true }),
+          t("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
+        ] }
+      ] }
+    ] },
+    membershipCard
+  ];
+  if (expired) {
+    children.push({
+      type: "Button",
+      variant: "primary",
+      key: "renew",
+      icon: "refresh",
+      labelText: "Renovar prueba",
+      labelTextEn: "Renew trial",
+      onPressed: { event: "renewTrial", timeoutMs: 15e3 }
+    });
+  }
+  children.push(t("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
+  return page(bar("Configuraci\xF3n", "Settings", backBtn), children);
 }
 async function screen({ state, route, caps, insets, device }) {
-  if (route && route.name === "register") return registerPage(state);
-  if (route && route.name === "login") return loginPage(state);
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const row = state.home.find((r) => r.id === (route.params && route.params.id));
@@ -5053,126 +4601,69 @@ async function screen({ state, route, caps, insets, device }) {
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, ref: row.ref, columns: 3 }]
     );
   }
-  if (!state.ready) {
-    return page(bar("TeleLatino", "TeleLatino", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
-  }
+  if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
-    return page(bar("TeleLatino", "TeleLatino", closeBtn), [
+    return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
       { type: "MaterialBanner", role: "error", title: "Sin conexi\xF3n con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  if (state.welcomed !== true && (!route || route.name === "main")) return paywallView({ device });
-  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : welcome(state.expired);
+  if (!state.welcomed) return paywallView({ device });
+  if (state.expired) return expiredView();
+  return state.account ? homePage(state, Array.isArray(caps) ? caps : [], insets || {}) : paywallView({ device });
 }
 function errorText(e) {
-  if (e instanceof PortalError) {
-    const msg = String(e.message || "");
-    return /pass|pwd|密码|账号|account|user/i.test(msg) ? "Correo o contrase\xF1a incorrectos." : "El portal respondi\xF3: " + msg;
-  }
+  if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
 }
 async function load() {
   const welcomed = isWelcomed();
   try {
-    const acc = await account();
-    if (!acc) return { state: { ready: true, welcomed, loadError: null, account: null, expired: false, home: null, homeError: null } };
-    if (membershipExpired(acc)) return { state: { ready: true, welcomed, loadError: null, account: null, expired: true, home: null, homeError: null } };
-    return { state: { ready: true, welcomed, loadError: null, account: acc, expired: false, ...await loadHome() } };
+    const sess = await getSession();
+    if (!sess) return { state: { ready: true, welcomed, account: null, expired: false } };
+    if (membershipExpired(sess.meta)) return { state: { ready: true, welcomed, account: null, expired: true } };
+    return { state: { ready: true, welcomed, account: sess.meta, expired: false, ...await loadHome() } };
   } catch (e) {
     return { state: { ready: true, welcomed, account: null, loadError: errorText(e) } };
   }
 }
-var signedOut = (toast, toastEn) => {
-  resetSession();
-  return { config: { email: null, password: null }, state: { account: null, home: null, homeError: null }, route: { pop: true }, toast, toastEn };
-};
 async function screenEvent({ name, value, arg, state = {} }) {
   switch (name) {
     case "open":
     case "retry":
       return load();
-    case "toLogin":
-      return { state: { loginError: null }, route: { push: "login" } };
-    case "toRegister":
-      return { state: { registerEmail: null, codeValidated: false, codeError: null, registerError: null }, route: { push: "register" } };
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
       return { go: { url: { href: CAFECITO, title: "TeleLatino" } } };
-    case "pwEnter":
+    case "pwEnter": {
       markWelcomed();
-      return { state: { welcomed: true } };
+      try {
+        const sess = await activate();
+        return {
+          state: { ready: true, welcomed: true, loadError: null, expired: false, account: sess.meta, ...await loadHome() },
+          toast: "Prueba activada \xB7 3 d\xEDas",
+          toastEn: "Trial activated \xB7 3 days"
+        };
+      } catch (e) {
+        return { state: { ready: true, welcomed: true, loadError: errorText(e), account: null } };
+      }
+    }
+    case "renewTrial": {
+      resetSession();
+      try {
+        const sess = await activate();
+        return {
+          state: { ready: true, loadError: null, expired: false, account: sess.meta, ...await loadHome() },
+          toast: "Prueba renovada \xB7 3 d\xEDas",
+          toastEn: "Trial renewed \xB7 3 days"
+        };
+      } catch (e) {
+        return { state: { loadError: errorText(e) } };
+      }
+    }
     case "back":
       return { route: { pop: true } };
-    case "sendCode": {
-      const email = String(value && value.email || state.registerEmail || "").trim();
-      try {
-        await sendEmailCode(email);
-        return { state: { registerEmail: email, codeValidated: false, codeError: null, registerError: null } };
-      } catch (e) {
-        return { state: { codeError: errorText(e) } };
-      }
-    }
-    case "validateCode": {
-      const code = String(value && value.code || "").trim();
-      try {
-        await validateCode(code);
-        return { state: { codeValidated: true, codeError: null, registerError: null } };
-      } catch (e) {
-        return { state: { codeError: errorText(e) } };
-      }
-    }
-    case "register": {
-      const password = String(value && value.password || "");
-      const confirm = String(value && value.confirm || "");
-      if (password !== confirm) return { state: { registerError: "Las contrase\xF1as no coinciden." } };
-      try {
-        const acc = await registerByEmail(password);
-        return {
-          config: { email: acc.email, password },
-          state: {
-            ready: true,
-            loadError: null,
-            registerEmail: null,
-            codeValidated: false,
-            registerError: null,
-            expired: false,
-            account: acc,
-            ...membershipExpired(acc) ? {} : await loadHome()
-          },
-          route: { pop: true },
-          toast: "Cuenta creada",
-          toastEn: "Account created"
-        };
-      } catch (e) {
-        return { state: { registerError: errorText(e) } };
-      }
-    }
-    case "login": {
-      const email = String(value && value.email || "").trim();
-      const password = String(value && value.password || "");
-      try {
-        const acc = await signIn(email, password);
-        if (membershipExpired(acc)) {
-          resetSession();
-          return { state: { loginError: "Esa cuenta ya no tiene d\xEDas de prueba. Crea una cuenta nueva." } };
-        }
-        return {
-          config: { email, password },
-          state: { ready: true, loadError: null, loginError: null, expired: false, account: acc, ...await loadHome() },
-          route: { pop: true },
-          toast: "Sesi\xF3n iniciada",
-          toastEn: "Signed in"
-        };
-      } catch (e) {
-        return { state: { loginError: errorText(e) } };
-      }
-    }
-    case "logout":
-      return signedOut("Sesi\xF3n cerrada", "Signed out");
-    case "switchAccount":
-      return signedOut("Entra con otra cuenta", "Sign in with another account");
     case "openGenre":
       return { route: { push: "category", params: { id: arg ?? value } } };
     case "toSettings":

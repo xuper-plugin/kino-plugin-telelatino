@@ -1,12 +1,12 @@
 {
-  "id": "telelatino",
-  "name": "TeleLatino",
-  "version": "0.5.16",
+  "id": "telelatino-tv",
+  "name": "TeleLatino TV",
+  "version": "0.1.0",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
   "theme": { "accent": "#FF7A45", "onAccent": "#1A0E07", "background": "#0D0E13", "surface": "#171922", "highlight": "#F4F1EC" },
-  "description": "Películas y series de TeleLatino (VOD). Crea tu cuenta y entra desde la pantalla del plugin.",
+  "description": "Películas y series de TeleLatino TV. Entra con un toque y disfruta 3 días de prueba gratis.",
   "discoverable": true,
   "capabilities": [
     "search",
@@ -22,23 +22,11 @@
     "series"
   ],
   "hosts": [
-    "dcs.oytlaz.com",
-    "dcs.lhnab.com"
+    "dcs.xifhzu.com",
+    "dcs.dfhlnb.com"
   ],
   "streamHosts": "any",
-  "settings": [
-    {
-      "key": "email",
-      "label": "Correo de TeleLatino",
-      "type": "text",
-      "hint": "tucorreo@ejemplo.com"
-    },
-    {
-      "key": "password",
-      "label": "Contraseña",
-      "type": "password"
-    }
-  ],
+  "settings": [],
   "screen": {
     "label": "TeleLatino",
     "labelEn": "TeleLatino",

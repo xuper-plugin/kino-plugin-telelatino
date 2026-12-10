@@ -1,9 +1,9 @@
-export const PORTAL_HOST = "dcs.oytlaz.com";
-export const PORTAL_HOST_SPARE = "dcs.lhnab.com";
-export const PORTAL_CODE = "ltmob";
+export const PORTAL_HOST = "dcs.xifhzu.com";
+export const PORTAL_HOST_SPARE = "dcs.dfhlnb.com";
+export const PORTAL_CODE = "latinotvod";
 
-export const APK = "com.global.latinomob";
-export const APK_VER = "41107";
+export const APK = "com.spanish.latinotvod";
+export const APK_VER = "54608";
 export const SPKG_VER = "15";
 
 export const DEVICE = {
@@ -13,9 +13,9 @@ export const DEVICE = {
   loginType: "3",
   model: "Samsung Galaxy A54",
   product: "a54xq",
-  apkVersion: "41107",
-  appId: "com.global.latinomob",
-  portalCode: "ltmob",
+  apkVersion: "54608",
+  appId: "com.spanish.latinotvod",
+  portalCode: "latinotvod",
   sysVersion: "15",
 };
 
