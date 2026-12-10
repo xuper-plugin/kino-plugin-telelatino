@@ -276,11 +276,14 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
   } finally { globalThis.kino.fetch = prev; }
 });
 
-test("toAdult: control parental activo -> dialog; desactivado -> push adultos", async () => {
+test("toAdult: parental activo -> dialog con botón de desactivar; adultUnlock apaga el setting y entra", async () => {
   globalThis.kino.config = { get: () => true };
   const r = await screenEvent({ name: "toAdult", state: {} });
   assert.ok(r.dialog && !r.route);
-  assert.match(r.dialog.body, /Control Parental/);
+  assert.match(r.dialog.body, /control parental/i);
+  assert.ok(r.dialog.buttons.some((b) => b.event === "adultUnlock")); // botón que desactiva y entra
+  const u = await screenEvent({ name: "adultUnlock", state: { adultCats: [] } });
+  assert.deepEqual(u, { config: { parental: false }, route: { push: "adultos" } }); // escribe el setting en false y entra
   globalThis.kino.config = { get: () => false };
   const r2 = await screenEvent({ name: "toAdult", state: { adultCats: [] } });
   assert.deepEqual(r2, { route: { push: "adultos" } });

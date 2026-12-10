@@ -432,14 +432,21 @@ export async function screenEvent({ name, value, arg, state = {} }) {
     }
     case "clearFilter":
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
-    case "toAdult": {
-      try { const g = globalThis.kino, raw = g?.config?.get?.("parental"); console.log("DBGparental raw=" + JSON.stringify(raw) + " type=" + (typeof raw) + " hasConfig=" + (!!g?.config) + " all=" + JSON.stringify(g?.config?.all?.())); } catch (e) { console.log("DBGparental err " + e); }
-      if (parentalOn()) return { dialog: { title: "Control parental", titleEn: "Parental control",
-        body: "Para ver contenido +18 debes desactivar el Control Parental en Ajustes.",
-        bodyEn: "To watch +18 content, turn off Parental Control in Settings.", buttons: [{ label: "Entendido", labelEn: "OK" }] } };
-      if (state.adultCats) return { route: { push: "adultos" } };
-      try { return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
-      catch (e) { return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } }; }
+    case "toAdult":
+    case "adultUnlock": {
+      if (name === "toAdult" && parentalOn()) return { dialog: {
+        title: "Contenido para adultos", titleEn: "Adult content",
+        body: "Está bloqueado por el control parental de TeleLatino. ¿Desactivarlo y entrar?",
+        bodyEn: "It's blocked by TeleLatino's parental control. Turn it off and enter?",
+        buttons: [
+          { label: "Desactivar y entrar", labelEn: "Turn off and enter", event: "adultUnlock", variant: "primary" },
+          { label: "Cancelar", labelEn: "Cancel", variant: "text" },
+        ] } };
+      // adultUnlock apaga nuestro propio setting desde el código (write confiable), evitando que el usuario tenga que hallar el toggle.
+      const unlock = name === "adultUnlock" ? { config: { parental: false } } : {};
+      if (state.adultCats) return { ...unlock, route: { push: "adultos" } };
+      try { return { ...unlock, route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
+      catch (e) { return { ...unlock, route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } }; }
     }
     case "adultSearch": {
       const q = String((typeof value === "string" ? value : arg) ?? (state.inputs || {}).adultq ?? "").trim();
