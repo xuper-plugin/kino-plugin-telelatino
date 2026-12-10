@@ -5238,7 +5238,7 @@ function adultPage(state) {
       flush: true,
       radius: "large",
       background: "surfaceVariant",
-      onTap: { event: "openAdultCat", arg: { id: c.id, name: c.name } },
+      onTap: { event: "openAdultCat", arg: c.id },
       children: [{ type: "Stack", h: 96, children: kids }]
     };
   }) });
@@ -5396,11 +5396,11 @@ async function screenEvent({ name, value, arg, state = {} }) {
     case "adultClear":
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
-      const a = arg ?? value ?? {};
-      if (!a.id) return null;
-      const route = { push: "adultos-cat", params: { id: String(a.id) } };
+      const id = String(arg ?? value ?? "");
+      if (!id) return null;
+      const route = { push: "adultos-cat", params: { id } };
       try {
-        return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } };
+        return { route, state: { adultItems: (await adultTitles(id)).items, adultError: null } };
       } catch (e) {
         return { route, state: { adultItems: [], adultError: errorText(e) } };
       }

@@ -319,7 +319,7 @@ function adultPage(state) {
          { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } }, label]
       : [label];
     return { type: "Card", key: "acat-" + c.id, flush: true, radius: "large", background: "surfaceVariant",
-      onTap: { event: "openAdultCat", arg: { id: c.id, name: c.name } }, children: [{ type: "Stack", h: 96, children: kids }] };
+      onTap: { event: "openAdultCat", arg: c.id }, children: [{ type: "Stack", h: 96, children: kids }] };
   }) });
   return page(bar("Adulto +18", "Adult +18", backBtn), body);
 }
@@ -461,10 +461,10 @@ export async function screenEvent({ name, value, arg, state = {} }) {
     case "adultClear":
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
-      const a = arg ?? value ?? {};
-      if (!a.id) return null; // el gate va solo en la entrada (toAdult); adentro los clicks no re-chequean
-      const route = { push: "adultos-cat", params: { id: String(a.id) } };
-      try { return { route, state: { adultItems: (await adultTitles(a.id)).items, adultError: null } }; }
+      const id = String(arg ?? value ?? ""); // arg string (como los tiles de género); Kino no entrega bien un arg objeto
+      if (!id) return null; // el gate va solo en la entrada (toAdult); adentro los clicks no re-chequean
+      const route = { push: "adultos-cat", params: { id } };
+      try { return { route, state: { adultItems: (await adultTitles(id)).items, adultError: null } }; }
       catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }
     }
     case "toSettings":

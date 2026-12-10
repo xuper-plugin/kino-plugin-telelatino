@@ -301,3 +301,10 @@ test("adultSearch: parcha adultSearchItems; vacio no rompe", async () => {
   assert.equal(await screenEvent({ name: "adultSearch", value: "  ", state: {} }), null);
   assert.deepEqual((await screenEvent({ name: "adultClear", state: {} })).state.adultSearchItems, null);
 });
+
+test("openAdultCat: arg string empuja la ruta con ese id (no objeto)", async () => {
+  const r = await screenEvent({ name: "openAdultCat", arg: "4030", state: { adultCats: [{ id: "4030", name: "X" }] } });
+  assert.equal(r.route.push, "adultos-cat");
+  assert.equal(r.route.params.id, "4030"); // arg objeto daría "[object Object]"
+  assert.equal(await screenEvent({ name: "openAdultCat", arg: "", state: {} }), null);
+});
