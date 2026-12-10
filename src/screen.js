@@ -48,7 +48,11 @@ function genreTiles(rows) {
     return { type: "Card", key: "genre-" + r.id, flush: true, radius: "large", background: "surfaceVariant",
       onTap: { event: "openGenre", arg: r.id }, children: [{ type: "Stack", h: 96, children: kids }] };
   };
-  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
+  const adultTile = { type: "Card", key: "genre-adult", flush: true, radius: "large", background: "primaryContainer", onTap: "toAdult",
+    children: [{ type: "Stack", h: 96, children: [
+      t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } }),
+    ] }] };
+  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
 }
 
 function top10Rows(items) {
@@ -82,7 +86,6 @@ function homePage(state, caps = [], insets = {}) {
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const adult = { type: "IconButton", icon: "lock", labelText: "Adulto +18", labelTextEn: "Adult +18", onPressed: "toAdult" };
   const settings = { type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings",
     ...(days === null ? {} : { badge: { text: days + "d" } }) };
 
@@ -108,7 +111,6 @@ function homePage(state, caps = [], insets = {}) {
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
-        { type: "Stack", key: "adultHolder", w: 48, h: 48, radius: "full", background: "surface", children: [adult] },
         pill("settingsPill", { onTap: "toSettings", tooltip: "Configuración", tooltipEn: "Settings" },
           [{ type: "Icon", name: "settings" }, ...(days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })])]),
       ] },
@@ -133,7 +135,7 @@ function homePage(state, caps = [], insets = {}) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
   return immersive
     ? { type: "Scaffold", immersive: true, body }
-    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, adult, settings] }, body };
+    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, settings] }, body };
 }
 
 export function slimHome(rows) {

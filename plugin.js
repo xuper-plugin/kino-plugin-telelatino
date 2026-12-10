@@ -4826,7 +4826,18 @@ function genreTiles(rows) {
       children: [{ type: "Stack", h: 96, children: kids }]
     };
   };
-  return [heading("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: rows.map(tile) }];
+  const adultTile = {
+    type: "Card",
+    key: "genre-adult",
+    flush: true,
+    radius: "large",
+    background: "primaryContainer",
+    onTap: "toAdult",
+    children: [{ type: "Stack", h: 96, children: [
+      t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
+    ] }]
+  };
+  return [heading("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
 }
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
@@ -4868,7 +4879,6 @@ function homePage(state, caps = [], insets = {}) {
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const adult = { type: "IconButton", icon: "lock", labelText: "Adulto +18", labelTextEn: "Adult +18", onPressed: "toAdult" };
   const settings = {
     type: "IconButton",
     icon: "settings",
@@ -4913,7 +4923,6 @@ function homePage(state, caps = [], insets = {}) {
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
-        { type: "Stack", key: "adultHolder", w: 48, h: 48, radius: "full", background: "surface", children: [adult] },
         pill(
           "settingsPill",
           { onTap: "toSettings", tooltip: "Configuraci\xF3n", tooltipEn: "Settings" },
@@ -4938,7 +4947,7 @@ function homePage(state, caps = [], insets = {}) {
     for (const r of rows.slice(1)) children.push(titleRail(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
-  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, adult, settings] }, body };
+  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, settings] }, body };
 }
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);

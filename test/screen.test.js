@@ -148,8 +148,9 @@ test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin 
   const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } })));
   const kids = tree.body.children[0].children;
   const cards = kids.find((n) => n.type === "GridView").children;
-  assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B"]);
+  assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B", "genre-adult"]);
   assert.deepEqual(cards[1].onTap, { event: "openGenre", arg: "B" });
+  assert.equal(cards[2].onTap, "toAdult"); // el tile +18 siempre está y abre el gate
   const stack = cards[0].children[0];
   assert.equal(stack.type, "Stack");
   assert.deepEqual(stack.children.map((n) => n.type), ["Image", "Column", "Text"]);
