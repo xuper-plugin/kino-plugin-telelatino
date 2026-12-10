@@ -3394,13 +3394,6 @@ function membershipExpired(meta, now = Date.now()) {
 function canActivateTrial(meta) {
   return meta?.getFreeAuthFlag === "yes" && meta?.hasFreeAuth !== "1";
 }
-function daysLeft(meta, now = Date.now()) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(meta?.memberUntil || ""));
-  let end = null;
-  if (m) end = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
-  else if (typeof meta?.remainingDays === "number" && Number.isFinite(meta.remainingDays) && meta.loginAt) end = meta.loginAt + meta.remainingDays * 864e5;
-  return end === null ? null : Math.max(0, Math.ceil((end - now) / 864e5));
-}
 function randHex(n) {
   const rb = globalThis.kino && globalThis.kino.crypto && globalThis.kino.crypto.randomBytes;
   if (typeof rb === "function") {
@@ -4968,7 +4961,6 @@ function homePage(state, caps = [], insets = {}) {
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
   const featured2 = Array.isArray(state.featured) ? state.featured : [];
-  const days = daysLeft(state.account);
   const search3 = {
     type: "IconButton",
     icon: "search",
@@ -4977,14 +4969,6 @@ function homePage(state, caps = [], insets = {}) {
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const settings = {
-    type: "IconButton",
-    icon: "settings",
-    labelText: "Configuraci\xF3n",
-    labelTextEn: "Settings",
-    onPressed: "toSettings",
-    ...days === null ? {} : { badge: { text: days + "d" } }
-  };
   const heroH = immersive ? fit(top + 520) : 320;
   const slides = featured2.map((f) => ({
     type: "heroCard",
@@ -5020,12 +5004,7 @@ function homePage(state, caps = [], insets = {}) {
       pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
-        { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
-        pill(
-          "settingsPill",
-          { onTap: "toSettings", tooltip: "Configuraci\xF3n", tooltipEn: "Settings" },
-          [{ type: "Icon", name: "settings" }, ...days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })]]
-        )
+        { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] }
       ] }
     );
   }
@@ -5046,7 +5025,7 @@ function homePage(state, caps = [], insets = {}) {
     for (const r of rows.slice(1)) children.push(...railOrLive(r, "medium"));
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
-  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter, settings] }, body };
+  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
 }
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);

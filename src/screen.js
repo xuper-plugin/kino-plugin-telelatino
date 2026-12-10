@@ -1,6 +1,6 @@
 // Pantalla del plugin: paywall → activar trial anónimo → Home.
 // Sin credenciales: cada "Ingresar" crea un device con 3 días de trial.
-import { getSession, activate, resetSession, membershipExpired, daysLeft } from "./auth.js";
+import { getSession, activate, resetSession, membershipExpired } from "./auth.js";
 import { home, featured, browse } from "./catalog.js";
 import { makeTmdb } from "./tmdb.js";
 import { PortalError } from "./portal.js";
@@ -106,12 +106,9 @@ function homePage(state, caps = [], insets = {}) {
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
   const featured = Array.isArray(state.featured) ? state.featured : [];
-  const days = daysLeft(state.account);
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const settings = { type: "IconButton", icon: "settings", labelText: "Configuración", labelTextEn: "Settings", onPressed: "toSettings",
-    ...(days === null ? {} : { badge: { text: days + "d" } }) };
 
   const heroH = immersive ? fit(top + 520) : 320;
   const slides = featured.map((f) => ({
@@ -135,8 +132,6 @@ function homePage(state, caps = [], insets = {}) {
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
-        pill("settingsPill", { onTap: "toSettings", tooltip: "Configuración", tooltipEn: "Settings" },
-          [{ type: "Icon", name: "settings" }, ...(days === null ? [] : [t(days + "d", days + "d", { bold: true, color: "primary" })])]),
       ] },
     );
   }
@@ -160,7 +155,7 @@ function homePage(state, caps = [], insets = {}) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
   return immersive
     ? { type: "Scaffold", immersive: true, body }
-    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter, settings] }, body };
+    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter] }, body };
 }
 
 export function slimHome(rows) {

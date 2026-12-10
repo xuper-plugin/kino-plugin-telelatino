@@ -56,8 +56,7 @@ test("open activa el trial anónimo, carga las filas reales del portal y main di
   assert.deepEqual(ans.state.home.map((r) => r.title), ["2026 Películas", "Telenovelas"]);
   const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
   assert.match(tree, /titleRail/);
-  assert.match(tree, /toSettings/);
-  // Configuración: sesión anónima y días de prueba (sin cuentas ni cerrar sesión)
+  // Configuración (sin icono en el UI, pero el handler/página siguen): sesión anónima y días de prueba
   assert.deepEqual((await screenEvent({ name: "toSettings", state: ans.state })).route, { push: "settings" });
   const set = JSON.stringify(await screen({ state: ans.state, route: { name: "settings" } }));
   assert.match(set, /días restantes/);
@@ -116,10 +115,10 @@ test("Home inmersivo: Scaffold immersive sin appBar, con hero, chips, engranaje 
   assert.equal(tree.type, "Scaffold");
   assert.equal(tree.immersive, true);
   assert.equal(tree.appBar, undefined);
-  for (const t of ["PageView", "heroCard", "GridView", "toSettings", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
-  // header como Megavideo: cápsulas surface; los días van dentro de la píldora de ajustes, no como insignia
-  for (const k of ["brandPill", "searchHolder", "settingsPill"]) assert.ok(has(tree, `"key":"${k}"`), k);
-  assert.match(JSON.stringify(tree), /"text":"\d+d"/);
+  for (const t of ["PageView", "heroCard", "GridView", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
+  // header como Megavideo: cápsulas surface (sin icono de ajustes)
+  for (const k of ["brandPill", "searchHolder"]) assert.ok(has(tree, `"key":"${k}"`), k);
+  assert.equal(has(tree, "settingsPill"), false); // icono de ajustes quitado del header
   assert.equal(has(tree, "searchScreen"), false);
   assert.equal(has(tree, '"close"'), false); // el Cerrar flotante es de Kino
 });
@@ -129,7 +128,7 @@ test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de
   assert.equal(tree.immersive, undefined);
   assert.equal(tree.appBar.mergeWithKinoBar, true);
   assert.ok(has(tree.appBar.actions, "searchScreen"));
-  assert.ok(has(tree.appBar.actions, "toSettings"));
+  assert.equal(has(tree.appBar.actions, "toSettings"), false); // icono de ajustes quitado de la barra
   assert.equal(has(tree.body, "brandPill"), false);
 });
 
