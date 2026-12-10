@@ -5275,6 +5275,12 @@ async function screenEvent({ name, value, arg, state = {} }) {
     case "clearFilter":
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult": {
+      try {
+        const g = globalThis.kino, raw = g?.config?.get?.("parental");
+        console.log("DBGparental raw=" + JSON.stringify(raw) + " type=" + typeof raw + " hasConfig=" + !!g?.config + " all=" + JSON.stringify(g?.config?.all?.()));
+      } catch (e) {
+        console.log("DBGparental err " + e);
+      }
       if (parentalOn()) return { dialog: {
         title: "Control parental",
         titleEn: "Parental control",
