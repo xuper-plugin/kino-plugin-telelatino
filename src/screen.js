@@ -172,7 +172,7 @@ export async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.n
   feat.forEach((i) => add(i, true));
   rows.forEach((r) => add(r.items.find((i) => i.backdrop) || r.items.find((i) => i.poster), false));
   rows.forEach((r) => r.items.forEach((i) => add(i, false)));
-  for (let n = 0; n < todo.length && deadline - Date.now() > 500; n += BATCH) {
+  for (let n = 0; n < todo.length && deadline - Date.now() > 2000; n += BATCH) {
     await Promise.all(todo.slice(n, n + BATCH).map(async ({ i, hero }) => {
       const a = await tmdb.art({ title: i.title, year: i.year, kind: i.kind }, deadline).catch(() => null);
       if (!a) return;
@@ -183,12 +183,12 @@ export async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.n
   }
 }
 
-async function loadHome() {
+async function loadHome(deadline = Date.now() + 11000) {
   try {
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
     const feat = feat0.map((i) => ({ ...i }));
-    await enrichArt(rows, feat).catch(() => {});
+    await enrichArt(rows, feat, undefined, deadline).catch(() => {});
     const s = slimHome(rows);
     return { ...s, ...(feat.length ? { featured: feat } : {}), homeError: null };
   }
@@ -255,13 +255,14 @@ function errorText(e) {
 }
 
 async function load() {
+  const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino
   try {
     let sess = await getSession();
     if (!sess || membershipExpired(sess.meta)) {
       resetSession();
       sess = await activate();
     }
-    return { state: { ready: true, account: sess.meta, ...(await loadHome()) } };
+    return { state: { ready: true, account: sess.meta, ...(await loadHome(deadline)) } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
