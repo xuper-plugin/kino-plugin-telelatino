@@ -3,6 +3,7 @@ import { related, detailInfo } from "./catalog.js";
 import { withAuth } from "./auth.js";
 import { call } from "./portal.js";
 import { decodeRef, itemRef } from "./refs.js";
+import { badgesFor } from "./teamLogos.js";
 import { matchByChannelCode, timeline, lineUps } from "./football.js";
 
 const keyOf = (i) => `t-${i.id}-${i.kind === "series" ? 0 : 1}`; // key del botón: t-<contentId>-<type>
@@ -62,11 +63,11 @@ const logoNode = (u, alt) =>
     ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt }
     : { type: "Column", w: 48, h: 48, children: [] }; // reserva el hueco aunque el host del logo esté caído
 
-function headerNode(m) {
+function headerNode(m, bg = {}) {
   const [es, en, col] = STATE[m.state] || ["", "", "muted"];
   const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
   const teamCol = (team) => ({ type: "Column", weight: 5, align: "center", gap: 6, children: [
-    logoNode(team.logo, team.name),
+    logoNode(bg[team.name] || team.logo, team.name),
     T(tname(team), null, { bold: true, maxLines: 2, textAlign: "center" }),
   ] });
   return { type: "Column", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
@@ -118,6 +119,8 @@ async function livePanel(channelCode, title, tabWanted, features) {
     // shortcut: apiVersion 30 siempre trae "screen"; fallback clásico mínimo por si acaso.
     return { ...base, elements: [{ type: "status", text: `${tname(m.teamA)}  ${m.score || "vs"}  ${tname(m.teamB)}` }] };
   }
+  let bg = {};
+  try { bg = await badgesFor([m.teamA.name, m.teamB.name], {}); } catch (_) {}
   const tab = TABS.some((t) => t.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
@@ -128,6 +131,6 @@ async function livePanel(channelCode, title, tabWanted, features) {
   return {
     ...base, format: "screen", accent: "#FF7A45", tabs: TABS, tab,
     ...(m.state === "in" ? { refreshMs: 15000 } : {}),
-    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m), ...body] },
+    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m, bg), ...body] },
   };
 }

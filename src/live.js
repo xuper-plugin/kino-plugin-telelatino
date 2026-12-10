@@ -7,6 +7,7 @@ import { posterFrom, https } from "./catalog.js";
 import { call, callGet, PortalError } from "./portal.js";
 import { APK } from "./constants.js";
 import { decodeRef, liveRef } from "./refs.js";
+import { badgesFor } from "./teamLogos.js";
 import { GETSLBINFO_BEAN, parseQuery } from "./vod.js";
 
 const DEFAULT_COLUMN = 78830; // "ChannelList" (telelatino/tele.py)
@@ -113,7 +114,11 @@ async function epgItems(sess, { fetchImpl } = {}) {
   const live = games.filter((g) => g && g.gameState === "in");
   const seen = new Set();
   const items = [];
-  for (const g of live.length ? live : games.filter((g) => g && g.gameState === "pre")) {
+  const shown = live.length ? live : games.filter((g) => g && g.gameState === "pre");
+  const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
+  let bg = {};
+  try { bg = await badgesFor(names, { fetchImpl }); } catch (_) {}
+  for (const g of shown) {
     const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
     const code = String((ch && ch.channelCode) || "");
     const title = String(g.gameName || (ch && ch.channelName) || "");
@@ -122,7 +127,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
     // El Home usa "poster" y la pestaña En Vivo usa "logo". http→https.
     // shortcut: el CDN de matchLogo suele estar caído (NXDOMAIN ~13/14 partidos) y no podemos testear el host desde el sandbox;
     // preferimos el escudo de equipo (más fresco, team_b el que más resuelve) y dejamos matchLogo de último. Revisar si el portal estabiliza su CDN.
-    const img = https((g.team_b && g.team_b.teamLogo) || (g.team_a && g.team_a.teamLogo) || g.matchLogo || "");
+    const img = https(bg[g.team_a?.teamName] || bg[g.team_b?.teamName] || (g.team_b && g.team_b.teamLogo) || (g.team_a && g.team_a.teamLogo) || g.matchLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
     items.push({ id: code, title, ref: liveRef(code), ...art });
   }

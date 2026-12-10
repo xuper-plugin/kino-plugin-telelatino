@@ -3592,6 +3592,72 @@ function isGenericEpisodeName(name) {
   return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t2.slice(0, cut).trim();
 }
 
+// src/teamLogos.js
+var KEY = "tltv:badges";
+var LIMIT = 6;
+function store2() {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+}
+function loadCache() {
+  try {
+    const o = JSON.parse(store2()?.get(KEY) || "{}");
+    return o && typeof o === "object" ? o : {};
+  } catch (_) {
+    return {};
+  }
+}
+function saveCache(norm, url) {
+  try {
+    const s = store2();
+    if (!s) return;
+    const c = loadCache();
+    c[norm] = url;
+    s.set(KEY, JSON.stringify(c));
+  } catch (_) {
+  }
+}
+function parseTeams(json) {
+  const teams = json && Array.isArray(json.teams) ? json.teams.filter(Boolean) : [];
+  const t2 = teams.find((x2) => x2.strSport === "Soccer") || teams[0];
+  return t2 && typeof t2.strBadge === "string" ? t2.strBadge : "";
+}
+async function badgeFor(name, { fetchImpl } = {}) {
+  try {
+    const norm = String(name || "").trim().toLowerCase();
+    if (!norm) return "";
+    const cached = loadCache();
+    if (typeof cached[norm] === "string") return cached[norm];
+    const f = fetchImpl || globalThis.kino?.fetch;
+    if (typeof f !== "function") return "";
+    const res = await f("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(name.trim()), {});
+    if (!res || res.ok === false || res.status && res.status >= 400) return "";
+    const json = typeof res.json === "function" ? await res.json() : JSON.parse(await res.text());
+    if (!json || typeof json !== "object") return "";
+    const url = parseTeams(json);
+    saveCache(norm, url);
+    return url;
+  } catch (_) {
+    return "";
+  }
+}
+async function badgesFor(names, { fetchImpl } = {}) {
+  const out = {};
+  try {
+    const uniq = [...new Set((names || []).filter((n) => typeof n === "string" && n.trim()))];
+    let i2 = 0;
+    const worker = async () => {
+      while (i2 < uniq.length) {
+        const n = uniq[i2++];
+        out[n] = await badgeFor(n, { fetchImpl });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(LIMIT, uniq.length) }, worker));
+  } catch (_) {
+  }
+  return out;
+}
+
 // src/seasonRuns.js
 function parseSeasonCounts(body) {
   const o = typeof body === "string" ? safeParse(body) : body;
@@ -4242,13 +4308,20 @@ async function epgItems(sess, { fetchImpl } = {}) {
   const live = games.filter((g) => g && g.gameState === "in");
   const seen = /* @__PURE__ */ new Set();
   const items = [];
-  for (const g of live.length ? live : games.filter((g2) => g2 && g2.gameState === "pre")) {
+  const shown = live.length ? live : games.filter((g) => g && g.gameState === "pre");
+  const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
+  let bg = {};
+  try {
+    bg = await badgesFor(names, { fetchImpl });
+  } catch (_) {
+  }
+  for (const g of shown) {
     const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
     const code = String(ch && ch.channelCode || "");
     const title = String(g.gameName || ch && ch.channelName || "");
     if (!ID_RE.test(code) || !title || seen.has(code)) continue;
     seen.add(code);
-    const img = https(g.team_b && g.team_b.teamLogo || g.team_a && g.team_a.teamLogo || g.matchLogo || "");
+    const img = https(bg[g.team_a?.teamName] || bg[g.team_b?.teamName] || g.team_b && g.team_b.teamLogo || g.team_a && g.team_a.teamLogo || g.matchLogo || "");
     const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
     items.push({ id: code, title, ref: liveRef(code), ...art });
   }
@@ -5425,11 +5498,11 @@ var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING"
 var tname = (t2) => t2.name || t2.alias || "?";
 var T = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
-function headerNode(m) {
+function headerNode(m, bg = {}) {
   const [es, en, col] = STATE[m.state] || ["", "", "muted"];
   const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
   const teamCol = (team2) => ({ type: "Column", weight: 5, align: "center", gap: 6, children: [
-    logoNode(team2.logo, team2.name),
+    logoNode(bg[team2.name] || team2.logo, team2.name),
     T(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
   ] });
   return { type: "Column", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
@@ -5480,6 +5553,11 @@ async function livePanel(channelCode, title, tabWanted, features) {
   if (!(features || []).includes("screen")) {
     return { ...base, elements: [{ type: "status", text: `${tname(m.teamA)}  ${m.score || "vs"}  ${tname(m.teamB)}` }] };
   }
+  let bg = {};
+  try {
+    bg = await badgesFor([m.teamA.name, m.teamB.name], {});
+  } catch (_) {
+  }
   const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
@@ -5495,7 +5573,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     tabs: TABS,
     tab,
     ...m.state === "in" ? { refreshMs: 15e3 } : {},
-    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m), ...body] }
+    root: { type: "Column", gap: 16, align: "stretch", children: [headerNode(m, bg), ...body] }
   };
 }
 
