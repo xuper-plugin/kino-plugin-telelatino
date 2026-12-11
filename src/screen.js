@@ -429,7 +429,7 @@ export async function screen({ state, route, caps, insets, device }) {
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: device === "tv" ? 6 : 3, flex: 1, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
-      if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "ElevatedButton", key: "catMoreBtn", icon: "expand_more", labelText: "Cargar más", labelTextEn: "Load more", onPressed: { event: "catMore" } }); // botón: hay Kinos donde onEndReached no dispara
+      if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "Text", key: "catMoreHint", text: "Cargando más contenido…", textEn: "Loading more…", style: "caption", color: "muted", textAlign: "center" }); // aviso: la página siguiente llega sola al bajar (onEndReached)
       const catTree = gridPage(bar(head[0], head[1], backBtn), body);
       if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" }; // enriquecido TMDB de fondo
       return catTree;

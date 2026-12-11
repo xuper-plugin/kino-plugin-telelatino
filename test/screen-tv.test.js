@@ -151,14 +151,14 @@ test("TV: el fondo de TMDB se guarda corto (/<id>.jpg); uno largo que no es de T
   assert.equal(slimHome([{ id: "t2", title: "T", ref: "x", items: [{ id: "A2", ref: "v:A2:1", title: "A", kind: "movie", backdrop: "https://x/" + "y".repeat(200) }] }]).home[0].items[0].bd, undefined);
 });
 
-test("TV mundo: secMoreBtn solo con secNext, mismo evento secMore, sin descartes y ≤600 nodos", async () => {
+test("TV mundo: secMoreHint solo con secNext, sin descartes y ≤600 nodos", async () => {
   const { checkScreenTree } = await import("../sdk/screen.mjs");
   const items = Array.from({ length: 12 }, (_, i) => item("m" + i));
   const w = await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: true });
-  assert.deepEqual(byKey(w, "secMoreBtn").onPressed, { event: "secMore" });
+  assert.equal(byKey(w, "secMoreHint").text, "Cargando más contenido…");
   assert.equal(byKey(w, "sec-3723").flex, 1);
   const r = checkScreenTree(w, "es", undefined, { apiVersion: 35 });
   assert.deepEqual(r.dropped, []);
   assert.ok(nodes(r.tree).length <= 600);
-  assert.equal(byKey(await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: false }), "secMoreBtn"), undefined);
+  assert.equal(byKey(await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: false }), "secMoreHint"), undefined);
 });

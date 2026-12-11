@@ -5102,7 +5102,7 @@ function worldView(ctx, sec) {
   const state = ctx.state || {};
   const c = caps(ctx);
   const loaded = state.secId === sec.column && Array.isArray(state.secItems);
-  const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }] : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }] : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin3("Sin t\xEDtulos", "No titles") }] : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...state.secNext ? [{ type: "ElevatedButton", key: "secMoreBtn", icon: "expand_more", labelText: "Cargar m\xE1s", labelTextEn: "Load more", onPressed: { event: "secMore" } }] : []];
+  const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }] : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }] : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin3("Sin t\xEDtulos", "No titles") }] : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...state.secNext ? [{ type: "Text", key: "secMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" }] : []];
   const body = { type: "Column", key: "secPage", flex: 1, gap: 12, padding: { top: 0, bottom: 0, start: sp(48 + c.insets.left), end: sp(16 + c.insets.right) }, children: [
     { type: "Text", key: "secTitle", style: "h4", bold: true, ...twin3(sec.label, sec.labelEn) },
     ...content
@@ -5665,7 +5665,7 @@ async function screen({ state, route, caps: caps2, insets, device }) {
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin t\xEDtulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: device === "tv" ? 6 : 3, flex: 1, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
-      if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "ElevatedButton", key: "catMoreBtn", icon: "expand_more", labelText: "Cargar m\xE1s", labelTextEn: "Load more", onPressed: { event: "catMore" } });
+      if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "Text", key: "catMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" });
       const catTree = gridPage(bar(head[0], head[1], backBtn), body);
       if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" };
       return catTree;
