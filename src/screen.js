@@ -8,7 +8,7 @@ import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO } from "./paywall.js";
-import { refreshConsts } from "./consts.js";
+import { refreshConsts, hasConsts } from "./consts.js";
 import { fetchHomeCache, liveRow, writeLiveCache } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
@@ -255,9 +255,9 @@ async function enrichRound(state, key, p) {
 const ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
 
 
-async function loadHome(deadline = Date.now() + 15000, enrich = true) {
+async function loadHome(deadline = Date.now() + 15000, enrich = true, hc0) {
   try {
-    const hc = await fetchHomeCache();
+    const hc = hc0 === undefined ? await fetchHomeCache() : hc0;
     if (hc) { // TMDB ya viene horneado; sin live (lo trae el tic liveLoad)
       const rows = hc.rows.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
       return { ...slimHome(rows), ...(hc.featured.length ? { featured: hc.featured } : {}), homeError: null, fromCache: true };
@@ -455,6 +455,7 @@ export async function screen({ state, route, caps, insets, device }) {
     : homePage(state, Array.isArray(caps) ? caps : [], insets || {});
   if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
+  else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
   return tree;
 }
 
@@ -475,17 +476,39 @@ function errorText(e) {
   return "No se pudo conectar con TeleLatino. Revisa tu internet e inténtalo otra vez.";
 }
 
-async function load() {
+// Snapshot del home ya armado (salida de slimHome) en kino.storage: el open lo usa siempre, sin bajar ni armar el catálogo;
+// con >= 2 h (el generador refresca cada 2 h) deja homeRefreshPending y el tic "homeRefresh" lo renueva de fondo.
+const HOME_SNAP_KEY = "homeSnap", HOME_SNAP_TTL_MS = 2 * 3600 * 1000, HOME_SNAP_MAX = 80 * 1024; // tope total del storage del plugin: 256 KB
+function readHomeSnap() {
+  try {
+    const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
+    const s = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? s : null;
+  } catch (_) { return null; }
+}
+function writeHomeSnap(h) {
+  try {
+    if (!Array.isArray(h.home) || !h.home.length) return;
+    const txt = JSON.stringify({ v: 1, at: Date.now(), home: h.home, featured: h.featured || [] });
+    if (txt.length <= HOME_SNAP_MAX) globalThis.kino.storage.set(HOME_SNAP_KEY, txt);
+  } catch (_) { /* sin espacio: sin snapshot */ }
+}
+
+// snap: el open puede usar el snapshot del home; "retry" lo ignora.
+async function load({ snap = false } = {}) {
   const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino
   try {
+    const sn = snap ? readHomeSnap() : null;
+    const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS);
     let sess = await getSession();
     if (!sess || membershipExpired(sess.meta)) {
       resetSession();
       sess = await activate();
     }
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
-    const home = await loadHome(deadline, false);
-    return { state: { ready: true, account: sess.meta, ...home, enrichPending: !home.fromCache && Array.isArray(home.home) && home.home.length > 0, livePending: !!home.fromCache && Array.isArray(home.home) && home.home.length > 0 } };
+    const home = sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : await loadHome(deadline, false);
+    if (!sn) writeHomeSnap(home);
+    return { state: { ready: true, account: sess.meta, ...home, homeRefreshPending: stale, enrichPending: !home.fromCache && Array.isArray(home.home) && home.home.length > 0, livePending: !!home.fromCache && Array.isArray(home.home) && home.home.length > 0 } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
@@ -495,7 +518,20 @@ async function load() {
 async function enrichTick() {
   const r = await loadHome(Date.now() + 15000, true);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
+  writeHomeSnap(r); // el snapshot guarda el home ya con pósters TMDB: la próxima apertura sale enriquecida
   return { state: { ...r, enrichPending: false } };
+}
+
+// Tic de fondo (una vez): el snapshot que se pintó tenía >= 2 h; baja el home fresco y lo reemplaza (conserva la fila en vivo y no toca navegación).
+async function homeRefreshTick(state = {}) {
+  const off = { homeRefreshPending: false };
+  try {
+    const r = await loadHome(Date.now() + 15000, false, await fetchHomeCache());
+    if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: off };
+    writeHomeSnap(r);
+    const live = (Array.isArray(state.home) ? state.home : []).find((x) => x.id === "en-vivo-ahora");
+    return { state: { ...off, home: live ? [live, ...r.home.filter((x) => x.id !== live.id)] : r.home, featured: r.featured, fromCache: r.fromCache, enrichPending: !r.fromCache } };
+  } catch (_) { return { state: off }; } // sin error visible: queda el snapshot
 }
 
 // Tic de fondo (una vez): trae el live DESPUÉS del home, antepone la fila y la cachea en storage para el home() nativo.
@@ -519,13 +555,24 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       return secMore(state);
     case "open":
     case "retry": {
+      const retry = name === "retry";
+      const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
+      const done = (out) => ({ ...out, state: { ...out.state, constsError: null } });
+      if (hasConsts()) {
+        // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV).
+        const before = rawBlob();
+        const [, out] = await Promise.all([refreshConsts(), load({ snap: !retry })]);
+        if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) { resetSession(); return done(await load({ snap: !retry })); } // la carga usó constantes viejas: una vez con las nuevas
+        return done(out);
+      }
       const r = await refreshConsts();
       if (!r.ok) return { state: { ready: true, account: null, constsError: r.code || "unavailable" } };
-      const out = await load();
-      return { ...out, state: { ...out.state, constsError: null } };
+      return done(await load({ snap: !retry }));
     }
     case "enrich":
       return enrichTick();
+    case "homeRefresh":
+      return state.homeRefreshPending ? homeRefreshTick(state) : null;
     case "liveLoad":
       return liveTick(state);
     case "catEnrich":

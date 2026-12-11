@@ -5467,9 +5467,9 @@ async function enrichRound(state, key, p) {
   return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
 }
 var ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
-async function loadHome(deadline = Date.now() + 15e3, enrich2 = true) {
+async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, hc0) {
   try {
-    const hc = await fetchHomeCache();
+    const hc = hc0 === void 0 ? await fetchHomeCache() : hc0;
     if (hc) {
       const rows2 = hc.rows.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
       return { ...slimHome(rows2), ...hc.featured.length ? { featured: hc.featured } : {}, homeError: null, fromCache: true };
@@ -5700,6 +5700,7 @@ async function screen({ state, route, caps: caps2, insets, device }) {
   const tree = device === "tv" ? tvMain({ state, caps: Array.isArray(caps2) ? caps2 : [], insets: insets || {} }, { footballSection, filterPage }) : homePage(state, Array.isArray(caps2) ? caps2 : [], insets || {});
   if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
+  else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
   return tree;
 }
 var CONSTS_MSG = {
@@ -5717,16 +5718,39 @@ function errorText(e) {
   if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
 }
-async function load() {
+var HOME_SNAP_KEY = "homeSnap";
+var HOME_SNAP_TTL_MS = 2 * 3600 * 1e3;
+var HOME_SNAP_MAX = 80 * 1024;
+function readHomeSnap() {
+  try {
+    const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
+    const s = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? s : null;
+  } catch (_) {
+    return null;
+  }
+}
+function writeHomeSnap(h) {
+  try {
+    if (!Array.isArray(h.home) || !h.home.length) return;
+    const txt = JSON.stringify({ v: 1, at: Date.now(), home: h.home, featured: h.featured || [] });
+    if (txt.length <= HOME_SNAP_MAX) globalThis.kino.storage.set(HOME_SNAP_KEY, txt);
+  } catch (_) {
+  }
+}
+async function load({ snap: snap2 = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
+    const sn = snap2 ? readHomeSnap() : null;
+    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS);
     let sess = await getSession();
     if (!sess || membershipExpired(sess.meta)) {
       resetSession();
       sess = await activate();
     }
-    const home3 = await loadHome(deadline, false);
-    return { state: { ready: true, account: sess.meta, ...home3, enrichPending: !home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0, livePending: !!home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0 } };
+    const home3 = sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : await loadHome(deadline, false);
+    if (!sn) writeHomeSnap(home3);
+    return { state: { ready: true, account: sess.meta, ...home3, homeRefreshPending: stale2, enrichPending: !home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0, livePending: !!home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0 } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
@@ -5734,7 +5758,20 @@ async function load() {
 async function enrichTick() {
   const r = await loadHome(Date.now() + 15e3, true);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
+  writeHomeSnap(r);
   return { state: { ...r, enrichPending: false } };
+}
+async function homeRefreshTick(state = {}) {
+  const off = { homeRefreshPending: false };
+  try {
+    const r = await loadHome(Date.now() + 15e3, false, await fetchHomeCache());
+    if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: off };
+    writeHomeSnap(r);
+    const live = (Array.isArray(state.home) ? state.home : []).find((x2) => x2.id === "en-vivo-ahora");
+    return { state: { ...off, home: live ? [live, ...r.home.filter((x2) => x2.id !== live.id)] : r.home, featured: r.featured, fromCache: r.fromCache, enrichPending: !r.fromCache } };
+  } catch (_) {
+    return { state: off };
+  }
 }
 async function liveTick(state) {
   const done = { livePending: false };
@@ -5757,13 +5794,32 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       return secMore(state);
     case "open":
     case "retry": {
+      const retry = name === "retry";
+      const rawBlob = () => {
+        try {
+          return JSON.stringify(globalThis.kino.storage.get("tltv:consts"));
+        } catch (_) {
+          return null;
+        }
+      };
+      const done = (out) => ({ ...out, state: { ...out.state, constsError: null } });
+      if (hasConsts()) {
+        const before = rawBlob();
+        const [, out] = await Promise.all([refreshConsts(), load({ snap: !retry })]);
+        if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) {
+          resetSession();
+          return done(await load({ snap: !retry }));
+        }
+        return done(out);
+      }
       const r = await refreshConsts();
       if (!r.ok) return { state: { ready: true, account: null, constsError: r.code || "unavailable" } };
-      const out = await load();
-      return { ...out, state: { ...out.state, constsError: null } };
+      return done(await load({ snap: !retry }));
     }
     case "enrich":
       return enrichTick();
+    case "homeRefresh":
+      return state.homeRefreshPending ? homeRefreshTick(state) : null;
     case "liveLoad":
       return liveTick(state);
     case "catEnrich":

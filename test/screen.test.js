@@ -38,7 +38,7 @@ globalThis.kino = withConsts({
 const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
-beforeEach(() => { resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
+beforeEach(() => { _store.delete("homeSnap"); resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
 
 test("accountMeta: exp del JWT y fin de la membresía activa", () => {
   const data = { jwtToken: JWT, remainingDays: 5, authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] };
@@ -94,7 +94,7 @@ test("featured: usa los destacados reales (banner) y, si no hay, deriva del Home
   assert.equal(open.state.featured[0].id, "F1");
   assert.equal(open.state.featured[0].backdrop, "https://p/bf.jpg");
   featAns = [];
-  resetSession();
+  resetSession(); _store.delete("homeSnap"); // el open usa el snapshot del home si lo hay
   open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.featured[0].id, "C1"); // derivado de la primera fila
   assert.equal(open.state.featured[0].backdrop, "https://p/sC1.jpg");
