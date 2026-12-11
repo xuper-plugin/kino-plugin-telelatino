@@ -2,6 +2,7 @@
 import { call } from "./portal.js";
 import { withAuth, hasSession } from "./auth.js";
 import { itemRef, catRef, shelfRef, decodeRef } from "./refs.js";
+import { filterResults, PAGE_SIZE as FILTER_PAGE } from "./filters.js";
 import { VOD_SECTIONS, FEATURED_CODES } from "./constants.js";
 import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 import { liveNow } from "./live.js";
@@ -149,8 +150,13 @@ async function shelveData(columnId, page, fetchImpl) {
 
 export async function browse(ref, cursor, { fetchImpl } = {}) {
   if (!hasSession()) return { items: [] };
-  const d = decodeRef(ref);
   const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
+  if (typeof ref === "string" && ref.startsWith("filter:")) { // fila por año del home (gen_home_v2): el filtro del portal, paginado
+    const [, cid, year = "", tags = ""] = ref.split(":");
+    const { items, total } = await filterResults({ columnId: Number(cid), year, tags, page }, { fetchImpl });
+    return items.length && page * FILTER_PAGE < total ? { items, next: String(page + 1) } : { items };
+  }
+  const d = decodeRef(ref);
   if (d.kind === "shelf" && d.columnId) { // shelf del Home: listado real paginado
     const { items, full } = await shelveData(d.columnId, page, fetchImpl);
     return full ? { items, next: String(page + 1) } : { items };

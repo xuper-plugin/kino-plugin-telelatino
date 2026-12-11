@@ -250,3 +250,13 @@ test("home antepone fila 'En vivo ahora' (kind:live, sin ref) cuando hay partido
   const rows2 = await home({ fetchImpl: f });
   assert.ok(!rows2.some((r) => r.id === "en-vivo-ahora"));
 });
+
+test("browse: una fila por año (filter:sección:año:género) pagina por el filtro del portal", async () => {
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ contentId: "F" + i, name: "N" + i, seriesFlag: 0 }));
+  const r1 = await browse("filter:3723:2026:Horror", null, { fetchImpl: fakeFetch({ "v3/filterByContent": { returnCode: "0", data: { assetList: mk(48), totalSize: 60 } } }) });
+  assert.equal(r1.items.length, 48);
+  assert.equal(r1.next, "2");
+  const r2 = await browse("filter:3723:2026:Horror", "2", { fetchImpl: fakeFetch({ "v3/filterByContent": { returnCode: "0", data: { assetList: mk(12), totalSize: 60 } } }) });
+  assert.equal(r2.items.length, 12);
+  assert.equal(r2.next, undefined);
+});
