@@ -494,6 +494,22 @@ function writeHomeSnap(h) {
   } catch (_) { /* sin espacio: sin snapshot */ }
 }
 
+// Kino llama al home() del plugin al instalarlo ("Preparando…") y desde su pestaña Inicio, sin clave (vault) ni sesión. El
+// catálogo pre-generado de GitHub no necesita clave: se baja ahí y queda como snapshot, así la primera apertura no lo descarga.
+// Solo si no hay snapshot o tiene >= 2 h (el Inicio de Kino llama seguido). Nunca lanza.
+export async function prefetchHomeSnap() {
+  try {
+    const sn = readHomeSnap();
+    if (sn && Date.now() - sn.at < HOME_SNAP_TTL_MS) return false;
+    const hc = await fetchHomeCache();
+    if (!hc) return false;
+    const h = await loadHome(Date.now() + 8000, false, hc);
+    if (h.homeError || !Array.isArray(h.home) || !h.home.length) return false;
+    writeHomeSnap(h);
+    return true;
+  } catch (_) { return false; }
+}
+
 // snap: el open puede usar el snapshot del home; "retry" lo ignora.
 async function load({ snap = false } = {}) {
   const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino

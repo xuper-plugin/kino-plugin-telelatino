@@ -170,3 +170,17 @@ test("constantes frescas pero la carga falla: open pide el vault igual", async (
   await screenEvent({ name: "open", state: {} });
   assert.ok(log.includes("vault:start"), log.join());
 });
+
+test("home() de Kino (al instalar) baja el catálogo de GitHub y lo deja como snapshot: la primera apertura no lo descarga", async () => {
+  const { home } = await import("../src/plugin.js");
+  store.delete("homeSnap");
+  await home();
+  assert.ok(log.includes("homeJson"), "bajó el catálogo");
+  assert.ok(store.get("homeSnap"), "quedó el snapshot");
+  log = [];
+  await home(); // el Inicio de Kino llama seguido: con snapshot fresco no vuelve a bajar
+  assert.ok(!log.includes("homeJson"), log.join());
+  const ans = await screenEvent({ name: "open", state: {} });
+  assert.ok(Array.isArray(ans.state.home) && ans.state.home.length);
+  assert.ok(!log.includes("homeJson"), "la apertura usa el snapshot");
+});

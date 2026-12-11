@@ -5751,6 +5751,20 @@ function writeHomeSnap(h) {
   } catch (_) {
   }
 }
+async function prefetchHomeSnap() {
+  try {
+    const sn = readHomeSnap();
+    if (sn && Date.now() - sn.at < HOME_SNAP_TTL_MS) return false;
+    const hc = await fetchHomeCache();
+    if (!hc) return false;
+    const h = await loadHome(Date.now() + 8e3, false, hc);
+    if (h.homeError || !Array.isArray(h.home) || !h.home.length) return false;
+    writeHomeSnap(h);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 async function load({ snap: snap2 = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
@@ -6144,6 +6158,7 @@ async function guard(fn) {
   }
 }
 async function home2() {
+  await prefetchHomeSnap();
   return guard(() => home());
 }
 async function search2(query) {

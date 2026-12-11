@@ -30,6 +30,7 @@ async function guard(fn) {
 }
 
 export async function home() {
+  await prefetchHomeSnap(); // al instalar ("Preparando…"): deja el catálogo listo para la primera apertura
   return guard(() => catalog.home());
 }
 export async function search(query) {
@@ -58,6 +59,7 @@ export async function liveChannels(query) {
 export { sign } from "./sign-o3.js";
 // Pantalla de cuenta (registro + login) que Kino abre antes del catálogo; maneja sus propios errores.
 export { screen, screenEvent } from "./screen.js";
+import { prefetchHomeSnap } from "./screen.js";
 
 // Panel del reproductor: capítulos (serie) o relacionados (película).
 export { panel, panelAction } from "./panel.js";
