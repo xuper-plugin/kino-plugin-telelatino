@@ -1,6 +1,6 @@
 // Transporte del portal (/api/portalCore/*): request cifrado con key_d, respuesta descifrada.
 import { gunzipSync } from "fflate";
-import { contentEncrypt, contentDecrypt, utf8Encode, utf8Decode } from "./crypto.js";
+import { contentEncrypt, contentDecrypt, contentDecryptNative, utf8Encode, utf8Decode } from "./crypto.js";
 import { cookieHeader } from "./session.js";
 import { PORTAL_HOST, PORTAL_HOST_SPARE } from "./constants.js";
 import { needConsts } from "./consts.js";
@@ -51,6 +51,25 @@ export function buildRequestBody(sess, endpoint, bean, { authed = true, host } =
   };
 }
 
+// Texto de la respuesta cifrada vía kino.crypto (gunzip nativo si hace falta); null => usar la ruta JS.
+function nativeText(txt, keyD) {
+  const b64 = contentDecryptNative(txt, keyD, "base64");
+  if (b64 === null) return null;
+  if (b64.startsWith("H4sI")) {
+    const k = globalThis.kino.crypto;
+    if (typeof k.gunzip !== "function") return null;
+    try {
+      const t = k.gunzip(b64);
+      return typeof t === "string" ? t : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  const k = globalThis.kino.crypto;
+  if (typeof k.convert === "function") { try { const t = k.convert(b64, "base64", "utf8"); if (typeof t === "string") return t; } catch (_) { /* segundo descifrado */ } }
+  return contentDecryptNative(txt, keyD, "utf8");
+}
+
 export function decodeResponse(rawText, keyD, status = 0) {
   const txt = String(rawText == null ? "" : rawText).trim();
   try {
@@ -68,9 +87,13 @@ export function decodeResponse(rawText, keyD, status = 0) {
   }
   let obj;
   try {
-    let pt = contentDecrypt(txt, keyD);
-    if (pt[0] === 0x1f && pt[1] === 0x8b) pt = gunzipSync(pt);
-    obj = JSON.parse(utf8Decode(pt));
+    let text = nativeText(txt, keyD);
+    if (text === null) {
+      let pt = contentDecrypt(txt, keyD);
+      if (pt[0] === 0x1f && pt[1] === 0x8b) pt = gunzipSync(pt);
+      text = utf8Decode(pt);
+    }
+    obj = JSON.parse(text);
   } catch (e) {
     throw new PortalError("decode", "respuesta no descifrable: " + (e && e.name), "portal");
   }

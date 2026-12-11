@@ -3133,11 +3133,92 @@ function customB64Decode(str3) {
   }
   return out;
 }
-function contentEncrypt(plain, keyD) {
+function contentEncryptJs(plain, keyD) {
   return customB64Encode(cbc(keyD, keyD).encrypt(plain));
 }
+var _mapFor = "";
+var _toStd = null;
+var _toCustom = null;
+function maps() {
+  const A = needConsts().b64;
+  if (_mapFor !== A) {
+    _toStd = {};
+    _toCustom = {};
+    for (let i2 = 0; i2 < 64; i2++) {
+      _toStd[A[i2]] = STD_B64[i2];
+      _toCustom[STD_B64[i2]] = A[i2];
+    }
+    _mapFor = A;
+  }
+}
+function customToStd(str3) {
+  let s = str3;
+  while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
+  if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
+  maps();
+  let out = "";
+  for (let i2 = 0; i2 < s.length; i2++) {
+    const c = _toStd[s[i2]];
+    if (c === void 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
+    out += c;
+  }
+  return out + "===".slice(0, (4 - s.length % 4) % 4);
+}
+function stdToCustom(b64) {
+  maps();
+  let out = "";
+  for (let i2 = 0; i2 < b64.length && b64[i2] !== "="; i2++) out += _toCustom[b64[i2]];
+  return out;
+}
+function nativeFn(name) {
+  const c = globalThis.kino && globalThis.kino.crypto;
+  return c && typeof c[name] === "function" ? c : null;
+}
+var AES = "aes-128-cbc";
+function contentDecryptNative(blob, keyD, outputEncoding) {
+  const c = nativeFn("decrypt");
+  if (!c) return null;
+  try {
+    const k = bytesToHex3(keyD);
+    const r = c.decrypt(AES, { key: k, keyEncoding: "hex", iv: k, ivEncoding: "hex", data: customToStd(blob), inputEncoding: "base64", outputEncoding });
+    return typeof r === "string" ? r : null;
+  } catch (_) {
+    return null;
+  }
+}
+function contentEncrypt(plain, keyD) {
+  const c = nativeFn("encrypt");
+  if (c) {
+    try {
+      const k = bytesToHex3(keyD);
+      const r = c.encrypt(AES, { key: k, keyEncoding: "hex", iv: k, ivEncoding: "hex", data: stdB64Encode(plain), inputEncoding: "base64", outputEncoding: "base64" });
+      if (typeof r === "string") return stdToCustom(r);
+    } catch (_) {
+    }
+  }
+  return contentEncryptJs(plain, keyD);
+}
+var STD_B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function stdB64Encode(bytes) {
+  let out = "";
+  let i2 = 0;
+  for (; i2 + 2 < bytes.length; i2 += 3) {
+    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8 | bytes[i2 + 2];
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + STD_B64[n & 63];
+  }
+  const rem = bytes.length - i2;
+  if (rem === 1) {
+    const n = bytes[i2] << 16;
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + "==";
+  } else if (rem === 2) {
+    const n = bytes[i2] << 16 | bytes[i2 + 1] << 8;
+    out += STD_B64[n >> 18 & 63] + STD_B64[n >> 12 & 63] + STD_B64[n >> 6 & 63] + "=";
+  }
+  return out;
+}
 function contentDecrypt(blob, keyD) {
-  return cbc(keyD, keyD).decrypt(customB64Decode(blob));
+  const hex = contentDecryptNative(blob, keyD, "hex");
+  return hex !== null ? hexToBytes3(hex) : cbc(keyD, keyD).decrypt(customB64Decode(blob));
 }
 function mintCookieS(f164) {
   return customB64Encode(concat(COOKIE_S_MAGIC, f164));
@@ -3221,6 +3302,29 @@ function buildRequestBody(sess, endpoint, bean, { authed = true, host } = {}) {
     body: wire
   };
 }
+function nativeText(txt, keyD) {
+  const b64 = contentDecryptNative(txt, keyD, "base64");
+  if (b64 === null) return null;
+  if (b64.startsWith("H4sI")) {
+    const k2 = globalThis.kino.crypto;
+    if (typeof k2.gunzip !== "function") return null;
+    try {
+      const t2 = k2.gunzip(b64);
+      return typeof t2 === "string" ? t2 : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  const k = globalThis.kino.crypto;
+  if (typeof k.convert === "function") {
+    try {
+      const t2 = k.convert(b64, "base64", "utf8");
+      if (typeof t2 === "string") return t2;
+    } catch (_) {
+    }
+  }
+  return contentDecryptNative(txt, keyD, "utf8");
+}
 function decodeResponse(rawText, keyD, status = 0) {
   const txt = String(rawText == null ? "" : rawText).trim();
   try {
@@ -3237,9 +3341,13 @@ function decodeResponse(rawText, keyD, status = 0) {
   }
   let obj;
   try {
-    let pt = contentDecrypt(txt, keyD);
-    if (pt[0] === 31 && pt[1] === 139) pt = gunzipSync(pt);
-    obj = JSON.parse(utf8Decode(pt));
+    let text2 = nativeText(txt, keyD);
+    if (text2 === null) {
+      let pt = contentDecrypt(txt, keyD);
+      if (pt[0] === 31 && pt[1] === 139) pt = gunzipSync(pt);
+      text2 = utf8Decode(pt);
+    }
+    obj = JSON.parse(text2);
   } catch (e) {
     throw new PortalError("decode", "respuesta no descifrable: " + (e && e.name), "portal");
   }

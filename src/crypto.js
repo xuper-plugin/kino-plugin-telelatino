@@ -168,8 +168,76 @@ export function customB64Decode(str) {
 }
 
 // AES-128-CBC key=iv=keyD, PKCS7 (default de noble), luego custom b64.
-export function contentEncrypt(plain, keyD) {
+function contentEncryptJs(plain, keyD) {
   return customB64Encode(cbc(keyD, keyD).encrypt(plain));
+}
+
+// ── ruta nativa (kino.crypto, síncrona): evita AES/base64 en JS puro, lento en QuickJS ARMv7 ──
+// customB64 = base64 estándar con alfabeto permutado y sin padding: se traduce por carácter (A[i] <-> STD[i]).
+let _mapFor = "";
+let _toStd = null;
+let _toCustom = null;
+function maps() {
+  const A = needConsts().b64;
+  if (_mapFor !== A) {
+    _toStd = {};
+    _toCustom = {};
+    for (let i = 0; i < 64; i++) {
+      _toStd[A[i]] = STD_B64[i];
+      _toCustom[STD_B64[i]] = A[i];
+    }
+    _mapFor = A;
+  }
+}
+function customToStd(str) {
+  let s = str;
+  while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
+  if (s.length % 4 === 1) throw new Error("custom_b64: longitud inválida");
+  maps();
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = _toStd[s[i]];
+    if (c === undefined) throw new Error("custom_b64: carácter fuera de alfabeto");
+    out += c;
+  }
+  return out + "===".slice(0, (4 - (s.length % 4)) % 4);
+}
+function stdToCustom(b64) {
+  maps();
+  let out = "";
+  for (let i = 0; i < b64.length && b64[i] !== "="; i++) out += _toCustom[b64[i]];
+  return out;
+}
+function nativeFn(name) {
+  const c = globalThis.kino && globalThis.kino.crypto;
+  return c && typeof c[name] === "function" ? c : null;
+}
+const AES = "aes-128-cbc";
+// Descifra con kino.crypto; devuelve el string en outputEncoding, o null si no hay nativo o falla (el llamador cae a JS).
+export function contentDecryptNative(blob, keyD, outputEncoding) {
+  const c = nativeFn("decrypt");
+  if (!c) return null;
+  try {
+    const k = bytesToHex(keyD);
+    const r = c.decrypt(AES, { key: k, keyEncoding: "hex", iv: k, ivEncoding: "hex", data: customToStd(blob), inputEncoding: "base64", outputEncoding });
+    return typeof r === "string" ? r : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function contentEncrypt(plain, keyD) {
+  const c = nativeFn("encrypt");
+  if (c) {
+    try {
+      const k = bytesToHex(keyD);
+      const r = c.encrypt(AES, { key: k, keyEncoding: "hex", iv: k, ivEncoding: "hex", data: stdB64Encode(plain), inputEncoding: "base64", outputEncoding: "base64" });
+      if (typeof r === "string") return stdToCustom(r);
+    } catch (_) {
+      // cae a JS
+    }
+  }
+  return contentEncryptJs(plain, keyD);
 }
 
 // base64 ESTÁNDAR (alfabeto normal + padding). Distinto del customB64 (alfabeto permutado).
@@ -201,7 +269,8 @@ export function bindPassword(pwd, salt) {
 }
 
 export function contentDecrypt(blob, keyD) {
-  return cbc(keyD, keyD).decrypt(customB64Decode(blob));
+  const hex = contentDecryptNative(blob, keyD, "hex");
+  return hex !== null ? hexToBytes(hex) : cbc(keyD, keyD).decrypt(customB64Decode(blob));
 }
 
 export function mintCookieS(f164) {
