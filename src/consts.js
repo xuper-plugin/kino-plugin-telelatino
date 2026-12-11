@@ -44,6 +44,14 @@ export function consts() {
 
 export const hasConsts = () => consts() != null;
 
+// La renovación desde el vault tarda ~1,5 s en el TV: con constantes guardadas y renovadas hace menos de 24 h el "open" no la
+// pide (si la carga falla, se pide igual y se reintenta). shortcut: un cambio de constantes en el server tarda hasta 24 h en
+// llegar a un TV que no falla; bajar CONSTS_FRESH_MS si hace falta.
+const AT_KEY = KEY + ":at", CONSTS_FRESH_MS = 24 * 3600 * 1000;
+export function constsFresh() {
+  try { return hasConsts() && Date.now() - Number(globalThis.kino.storage.get(AT_KEY) || 0) < CONSTS_FRESH_MS; } catch (_) { return false; }
+}
+
 // Para caminos de red: sin constantes no hay protocolo, y no hay valores de respaldo.
 export function needConsts() {
   const c = consts();
@@ -68,6 +76,7 @@ export async function refreshConsts() {
       _memo = null;
       throw Object.assign(new Error("no descifra"), { code: "unavailable" });
     }
+    try { k.storage.set(AT_KEY, String(Date.now())); } catch (_) { /* sin marca: se renueva en la próxima apertura */ }
     return { ok: true };
   } catch (e) {
     if (consts()) return { ok: true };

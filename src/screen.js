@@ -8,7 +8,7 @@ import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO } from "./paywall.js";
-import { refreshConsts, hasConsts } from "./consts.js";
+import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
 import { fetchHomeCache, liveRow, writeLiveCache } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
@@ -561,7 +561,9 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       if (hasConsts()) {
         // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV).
         const before = rawBlob();
-        const [, out] = await Promise.all([refreshConsts(), load({ snap: !retry })]);
+        const skipVault = !retry && constsFresh(); // renovadas hace < 24 h: ni se pide el vault
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load({ snap: !retry })]);
+        if ((out.state.loadError || out.state.homeError) && skipVault) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron
         if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) { resetSession(); return done(await load({ snap: !retry })); } // la carga usó constantes viejas: una vez con las nuevas
         return done(out);
       }

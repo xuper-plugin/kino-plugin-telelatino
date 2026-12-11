@@ -148,3 +148,25 @@ test("el tic enrich guarda el home enriquecido en el snapshot (la próxima apert
   const s = JSON.parse(snap);
   assert.ok(Array.isArray(s.home) && s.home.length && s.at > 0);
 });
+
+test("constantes renovadas hace < 24 h: open no pide el vault; viejas o retry sí", async () => {
+  store.set("tltv:consts:at", String(Date.now()));
+  await screenEvent({ name: "open", state: {} });
+  assert.ok(!log.includes("vault:start"), log.join());
+  log = [];
+  await screenEvent({ name: "retry", state: {} });
+  assert.ok(log.includes("vault:start"), "retry renueva");
+  log = [];
+  store.set("tltv:consts:at", String(Date.now() - 25 * 3600 * 1000));
+  await screenEvent({ name: "open", state: {} });
+  assert.ok(log.includes("vault:start"), "más de 24 h: renueva");
+  assert.ok(Date.now() - Number(store.get("tltv:consts:at")) < 60000, "la marca se actualiza");
+});
+
+test("constantes frescas pero la carga falla: open pide el vault igual", async () => {
+  store.set("tltv:consts:at", String(Date.now()));
+  store.delete("homeSnap");
+  netDown = true;
+  await screenEvent({ name: "open", state: {} });
+  assert.ok(log.includes("vault:start"), log.join());
+});

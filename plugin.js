@@ -2958,6 +2958,15 @@ function consts() {
   }
 }
 var hasConsts = () => consts() != null;
+var AT_KEY = KEY + ":at";
+var CONSTS_FRESH_MS = 24 * 3600 * 1e3;
+function constsFresh() {
+  try {
+    return hasConsts() && Date.now() - Number(globalThis.kino.storage.get(AT_KEY) || 0) < CONSTS_FRESH_MS;
+  } catch (_) {
+    return false;
+  }
+}
 function needConsts() {
   const c = consts();
   if (c) return c;
@@ -2978,6 +2987,10 @@ async function refreshConsts() {
       else k.storage.remove(KEY);
       _memo = null;
       throw Object.assign(new Error("no descifra"), { code: "unavailable" });
+    }
+    try {
+      k.storage.set(AT_KEY, String(Date.now()));
+    } catch (_) {
     }
     return { ok: true };
   } catch (e) {
@@ -5805,7 +5818,9 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       const done = (out) => ({ ...out, state: { ...out.state, constsError: null } });
       if (hasConsts()) {
         const before = rawBlob();
-        const [, out] = await Promise.all([refreshConsts(), load({ snap: !retry })]);
+        const skipVault = !retry && constsFresh();
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load({ snap: !retry })]);
+        if ((out.state.loadError || out.state.homeError) && skipVault) await refreshConsts();
         if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) {
           resetSession();
           return done(await load({ snap: !retry }));
