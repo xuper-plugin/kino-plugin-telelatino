@@ -182,3 +182,21 @@ test("TV focusLogo: el logo (lg) va en el focusData expandido y hay tvLogoSlot; 
   assert.equal(byKey(n, "tvLogoSlot"), undefined);
   assert.equal(nodes(n, (x) => x.focusData && x.focusData.logo).length, 0);
 });
+
+test("bienvenida: válida en el SDK sin descartes (TV y teléfono, ocupada y libre)", async () => {
+  const { checkScreenTree } = await import("../sdk/screen.mjs");
+  for (const device of ["tv", "phone"]) for (const state of [{}, { ready: true, welcomed: false, account: null }]) {
+    const r = checkScreenTree(await screen({ state, route: { name: "main" }, device }), "es", undefined, { apiVersion: 35 });
+    assert.deepEqual(r.dropped, [], device);
+  }
+});
+
+test("Ver todo es la última tarjeta de la fila, no un botón en la cabecera", async () => {
+  const { railNode } = await import("../src/tv/rows.js");
+  const n = railNode({ id: "g1", title: "Acción", ref: "genre:1", items: [{ id: "a", ref: "a", title: "A", kind: "movie" }] }, { focus: () => ({}) });
+  const row = n.children.find((c) => c.type === "SingleChildScrollView");
+  const last = row.children[row.children.length - 1];
+  assert.equal(last.key, "rail-g1-more");
+  assert.deepEqual(last.onTap, { go: { browse: { ref: "genre:1", title: "Acción", titleEn: "Acción" } } });
+  assert.ok(!JSON.stringify(n.children[0]).includes("Ver todo"));
+});

@@ -39,9 +39,9 @@ export function writeLiveCache(items) {
   try { globalThis.kino?.storage?.set?.(LIVE_KEY, JSON.stringify({ at: Date.now(), items })); } catch (_) { /* sin storage: no hay cache */ }
 }
 
-export function readLiveCache() {
+export function readLiveCache(maxAge = LIVE_MAX_AGE_MS) {
   try {
     const c = JSON.parse(globalThis.kino.storage.get(LIVE_KEY));
-    return Date.now() - c.at <= LIVE_MAX_AGE_MS && Array.isArray(c.items) ? c.items : [];
+    return Date.now() - c.at <= maxAge && Array.isArray(c.items) ? c.items : [];
   } catch (_) { return []; }
 }

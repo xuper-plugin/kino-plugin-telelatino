@@ -7,9 +7,9 @@ import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
-import { KOFI, CAFECITO } from "./paywall.js";
+import { KOFI, CAFECITO, paywallView, isWelcomed, markWelcomed } from "./paywall.js";
 import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
-import { fetchHomeCache, liveRow, writeLiveCache } from "./homeCache.js";
+import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
@@ -441,6 +441,9 @@ export async function screen({ state, route, caps, insets, device }) {
     if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]);
   }
+  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready }); // Ingresar ocupado hasta que el home esté listo; los errores salen tras "Ingresar"
+  // primera vez: la bienvenida desde el primer cuadro (no espera la clave ni la carga del "open")
+  if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, busy: true });
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
@@ -551,10 +554,23 @@ async function homeRefreshTick(state = {}) {
 }
 
 // Tic de fondo (una vez): trae el live DESPUÉS del home, antepone la fila y la cachea en storage para el home() nativo.
+// Al abrir: la última fila "En vivo" guardada, si tiene < 15 min (más vieja podría mostrar partidos ya terminados), se pinta
+// ya con el home; el tic liveLoad la reemplaza con la fresca.
+const LIVE_SHOW_MS = 15 * 60 * 1000;
+function withCachedLive(st) {
+  if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
+  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
+  return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
+}
+
 async function liveTick(state) {
   const done = { livePending: false };
   try {
+    const t0 = Date.now();
+    await getSession().catch(() => null); // medido aparte: la sesión (heartbeat/cookies) vs. la programación
+    const t1 = Date.now();
     const live = (await liveNow()).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    try { kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`); } catch (_) { /* sin log */ }
     writeLiveCache(live);
     const row = liveRow(live);
     if (!row || !Array.isArray(state.home)) return { state: done };
@@ -573,7 +589,8 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
     case "retry": {
       const retry = name === "retry";
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
-      const done = (out) => ({ ...out, state: { ...out.state, constsError: null } });
+      const welcomed = isWelcomed();
+      const done = (out) => ({ ...out, state: { ...withCachedLive(out.state), welcomed, constsError: null }, ...(welcomed ? {} : { focus: "pwEnter" }) }); // la TV abre con el foco en Ingresar
       if (hasConsts()) {
         // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV).
         const before = rawBlob();
@@ -584,13 +601,16 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
         return done(out);
       }
       const r = await refreshConsts();
-      if (!r.ok) return { state: { ready: true, account: null, constsError: r.code || "unavailable" } };
+      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable" }, ...(welcomed ? {} : { focus: "pwEnter" }) };
       return done(await load({ snap: !retry }));
     }
     case "enrich":
       return enrichTick();
     case "homeRefresh":
-      return state.homeRefreshPending ? homeRefreshTick(state) : null;
+      return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
+    case "pwEnter":
+      markWelcomed();
+      return { state: { welcomed: true } };
     case "liveLoad":
       return liveTick(state);
     case "catEnrich":

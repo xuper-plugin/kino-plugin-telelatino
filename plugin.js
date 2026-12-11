@@ -1677,7 +1677,7 @@ function edwards(params, extraOpts = {}) {
       throw new Error("EdwardsPoint expected");
   }
   const _Point = class _Point {
-    constructor(X, Y, Z, T2) {
+    constructor(X, Y, Z, T3) {
       __publicField(this, "X");
       __publicField(this, "Y");
       __publicField(this, "Z");
@@ -1685,7 +1685,7 @@ function edwards(params, extraOpts = {}) {
       this.X = acoord("x", X);
       this.Y = acoord("y", Y);
       this.Z = acoord("z", Z, true);
-      this.T = acoord("t", T2);
+      this.T = acoord("t", T3);
       Object.freeze(this);
     }
     static CURVE() {
@@ -1752,7 +1752,7 @@ function edwards(params, extraOpts = {}) {
       const { a, d } = CURVE;
       if (p.is0())
         throw new RangeError("bad point: ZERO");
-      const { X, Y, Z, T: T2 } = p;
+      const { X, Y, Z, T: T3 } = p;
       const X2 = Fp.sqr(X);
       const Y2 = Fp.sqr(Y);
       const Z2 = Fp.sqr(Z);
@@ -1763,7 +1763,7 @@ function edwards(params, extraOpts = {}) {
       if (!Fp.eql(left, right))
         throw new RangeError("bad point: equation left != right (1)");
       const XY = Fp.mul(X, Y);
-      const ZT = Fp.mul(Z, T2);
+      const ZT = Fp.mul(Z, T3);
       if (!Fp.eql(XY, ZT))
         throw new RangeError("bad point: equation left != right (2)");
     }
@@ -1811,10 +1811,10 @@ function edwards(params, extraOpts = {}) {
       aedpoint(other);
       const { d } = CURVE;
       const { X: X1, Y: Y1, Z: Z1, T: T1 } = this;
-      const { X: X2, Y: Y2, Z: Z2, T: T2 } = other;
+      const { X: X2, Y: Y2, Z: Z2, T: T22 } = other;
       const A = Fp.mul(X1, X2);
       const B2 = Fp.mul(Y1, Y2);
-      const C = Fp.mul(Fp.mulN(T1, d), T2);
+      const C = Fp.mul(Fp.mulN(T1, d), T22);
       const D = Fp.mul(Z1, Z2);
       const E2 = Fp.sub(Fp.subN(Fp.mulN(Fp.addN(X1, Y1), Fp.addN(X2, Y2)), A), B2);
       const F = Fp.subN(D, C);
@@ -4409,10 +4409,10 @@ function writeLiveCache(items) {
   } catch (_) {
   }
 }
-function readLiveCache() {
+function readLiveCache(maxAge = LIVE_MAX_AGE_MS) {
   try {
     const c = JSON.parse(globalThis.kino.storage.get(LIVE_KEY));
-    return Date.now() - c.at <= LIVE_MAX_AGE_MS && Array.isArray(c.items) ? c.items : [];
+    return Date.now() - c.at <= maxAge && Array.isArray(c.items) ? c.items : [];
   } catch (_) {
     return [];
   }
@@ -4867,6 +4867,85 @@ async function adultTitles(columnId, { fetchImpl } = {}) {
 // src/paywall.js
 var KOFI = "https://ko-fi.com/xuperplugins";
 var CAFECITO = "https://cafecito.app/xuperpluginx";
+var isWelcomed = () => {
+  try {
+    return !!kino.storage.get("welcomed");
+  } catch {
+    return false;
+  }
+};
+var markWelcomed = () => {
+  try {
+    kino.storage.set("welcomed", JSON.stringify({ at: Date.now() }));
+  } catch {
+  }
+};
+var T = {
+  es: {
+    title: "Bienvenido a TeleLatino",
+    body: "Este plugin conecta tu cuenta de TeleLatino con Kino: lo mantenemos y lo arreglamos cada vez que el servicio cambia, para que tus pel\xEDculas y series sigan cargando.",
+    pitch: "Apoyar es voluntario: si TeleLatino te sirve, con lo que quieras, desde 1 d\xF3lar, nos ayudas a mantenerlo vivo para ti y para todos.",
+    support: "\xBFQuieres apoyar?",
+    kofi: "\u2615 Apoyar en Ko-fi",
+    cafecito: "\u2615 Apoyar en Cafecito",
+    scan: "O escanea el c\xF3digo con tu celular:",
+    enter: "Ingresar a TeleLatino",
+    enterHint: "Puedes entrar ahora, apoyes o no."
+  },
+  en: {
+    title: "Welcome to TeleLatino",
+    body: "This plugin connects your TeleLatino account to Kino: we maintain it and fix it every time the service changes, so your movies and series keep loading.",
+    pitch: "Support is voluntary: if TeleLatino is useful to you, any amount from 1 dollar helps keep it alive for you and everyone.",
+    support: "Want to support?",
+    kofi: "\u2615 Support on Ko-fi",
+    cafecito: "\u2615 Support on Cafecito",
+    scan: "Or scan the code with your phone:",
+    enter: "Enter TeleLatino",
+    enterHint: "You can come in now, whether you support or not."
+  }
+};
+function paywallView(ctx) {
+  const tv = ctx && ctx.device === "tv";
+  const tvKids = [
+    { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
+    { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
+    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026", loading: true } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
+    { type: "Text", key: "pwScan", style: "caption", color: "muted", textAlign: "center", text: T.es.scan, textEn: T.en.scan },
+    { type: "Row", key: "pwQrs", mainAxisAlignment: "center", gap: 24, children: [
+      { type: "Column", key: "pwQrK", crossAxisAlignment: "center", gap: 4, children: [
+        { type: "QrImage", key: "pwQr", value: KOFI, size: "medium" },
+        { type: "Text", key: "pwUrl", style: "caption", color: "muted", text: "Ko-fi" }
+      ] },
+      { type: "Column", key: "pwQrC", crossAxisAlignment: "center", gap: 4, children: [
+        { type: "QrImage", key: "pwQr2", value: CAFECITO, size: "medium" },
+        { type: "Text", key: "pwUrl2", style: "caption", color: "muted", text: "Cafecito" }
+      ] }
+    ] }
+  ];
+  const children = [
+    { type: "Image", key: "pwLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
+    { type: "Card", key: "pwSupportCard", variant: "outlined", children: [{ type: "Column", key: "pwSupportIn", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
+      { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
+      { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
+      { type: "ElevatedButton", key: "pwKofi", labelText: T.es.kofi, labelTextEn: T.en.kofi, onPressed: "pwKofi" },
+      { type: "ElevatedButton", key: "pwCafecito", labelText: T.es.cafecito, labelTextEn: T.en.cafecito, onPressed: "pwCafecito" }
+    ] }] },
+    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026", loading: true } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
+    { type: "Text", key: "pwEnterHint", style: "caption", color: "muted", textAlign: "center", text: T.es.enterHint, textEn: T.en.enterHint }
+  ];
+  return {
+    type: "Scaffold",
+    appBar: {
+      type: "AppBar",
+      title: "TeleLatino",
+      titleEn: "TeleLatino",
+      mergeWithKinoBar: true,
+      dense: true,
+      leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } }
+    },
+    body: { type: "SingleChildScrollView", key: "paywall", children: [{ type: "Column", key: "pwCol", crossAxisAlignment: "center", padding: 24, gap: 16, children: tv ? tvKids : children }] }
+  };
+}
 
 // src/tv/art.js
 var SCRIM_DOWN = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAABACAMAAACz1PXOAAAAilBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhPH7034AAAALnRSTlMABgwRFx0jKC40OkBFS1FXXWJobnR5f4WLkZacoqits7m/xcrQ1tzi5+3z+f7/wVStEAAAAN5JREFUeNrt1As2QgEABcDbo4SE/EL+Esr+t9c2nHNnFjEJ0GsE1MoA1MoBUCuHQK2MgVqZALVyBNTKFKiVY6BWToBaOQVqZQbUyhlQK3OgVs6BWrkAauUSqJUFUCtXQK1cA7VyA9TKLVArd0CtLIFauQdq5QGolUegVlZArTwBtfIM1MoLUCuvQK28AbXyDtTKB1Arn0CtrIFa+QJqZQPUyjdQKz9ArfwCtbIFamUH1MofUGsIUEsAIABAAIAAAAEAAgAEAAgAEAAgAEAAgAAAAQACAAQACAAQAPCP7AGUwi0VwR7qHwAAAABJRU5ErkJggg==";
@@ -4991,22 +5070,35 @@ function focusDataOf(card, backdrops = {}, withLogo = false) {
     ...withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}
   };
 }
+var moreCard = (key, onTap, h = 210) => ({
+  type: "Column",
+  key: key + "-more",
+  w: snap(h * 2 / 3),
+  h: snap(h),
+  radius: "medium",
+  background: "surfaceVariant",
+  align: "center",
+  justify: "center",
+  gap: 8,
+  onTap,
+  children: [{ type: "Icon", key: key + "-moreIcon", name: "arrow_forward" }, { type: "Text", key: key + "-moreText", style: "label", bold: true, textAlign: "center", ...twin2("Ver todo", "See all") }]
+});
 function railNode(row, { wide = false, focus } = {}) {
   const key = "rail-" + slug(row.id);
   const titleEn = row.titleEn || row.title;
   if (!focus) return { type: "titleRail", key, title: row.title, titleEn, ...row.ref ? { ref: row.ref } : {}, items: row.items, size: wide ? "large" : "medium" };
   return { type: "Column", key, gap: 8, children: [
-    { type: "Row", key: key + "-head", gap: 8, crossAxisAlignment: "center", children: [
-      { type: "Text", key: key + "-title", style: "h5", bold: true, flex: 1, ...twin2(row.title, titleEn) },
-      ...row.ref ? [{ type: "TextButton", key: key + "-more", ...twin2("Ver todo", "See all", "labelText"), onPressed: { go: { browse: { ref: row.ref, title: row.title, titleEn } } } }] : []
-    ] },
-    { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: row.items.map((it) => ({
-      type: "titleCard",
-      key: `${key}-${it.id}`,
-      item: cardOf(it),
-      size: wide ? "large" : "medium",
-      focusData: focus(it)
-    })) }
+    { type: "Text", key: key + "-title", style: "h5", bold: true, ...twin2(row.title, titleEn) },
+    { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: [
+      ...row.items.map((it) => ({
+        type: "titleCard",
+        key: `${key}-${it.id}`,
+        item: cardOf(it),
+        size: wide ? "large" : "medium",
+        focusData: focus(it)
+      })),
+      ...row.ref ? [moreCard(key, { go: { browse: { ref: row.ref, title: row.title, titleEn } } }, wide ? 270 : 210)] : []
+    ] }
   ] };
 }
 function top10Node(items, { h = 160, focus } = {}) {
@@ -5701,6 +5793,8 @@ async function screen({ state, route, caps: caps2, insets, device }) {
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]
     );
   }
+  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready });
+  if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, busy: true });
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
@@ -5800,10 +5894,23 @@ async function homeRefreshTick(state = {}) {
     return { state: off };
   }
 }
+var LIVE_SHOW_MS = 15 * 60 * 1e3;
+function withCachedLive(st) {
+  if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
+  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
+  return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
+}
 async function liveTick(state) {
   const done = { livePending: false };
   try {
+    const t0 = Date.now();
+    await getSession().catch(() => null);
+    const t1 = Date.now();
     const live = (await liveNow()).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
+    try {
+      kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`);
+    } catch (_) {
+    }
     writeLiveCache(live);
     const row = liveRow(live);
     if (!row || !Array.isArray(state.home)) return { state: done };
@@ -5829,7 +5936,8 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
           return null;
         }
       };
-      const done = (out) => ({ ...out, state: { ...out.state, constsError: null } });
+      const welcomed = isWelcomed();
+      const done = (out) => ({ ...out, state: { ...withCachedLive(out.state), welcomed, constsError: null }, ...welcomed ? {} : { focus: "pwEnter" } });
       if (hasConsts()) {
         const before = rawBlob();
         const skipVault = !retry && constsFresh();
@@ -5842,13 +5950,16 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         return done(out);
       }
       const r = await refreshConsts();
-      if (!r.ok) return { state: { ready: true, account: null, constsError: r.code || "unavailable" } };
+      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable" }, ...welcomed ? {} : { focus: "pwEnter" } };
       return done(await load({ snap: !retry }));
     }
     case "enrich":
       return enrichTick();
     case "homeRefresh":
-      return state.homeRefreshPending ? homeRefreshTick(state) : null;
+      return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
+    case "pwEnter":
+      markWelcomed();
+      return { state: { welcomed: true } };
     case "liveLoad":
       return liveTick(state);
     case "catEnrich":
@@ -6054,23 +6165,23 @@ var TABS = [
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
 var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
 var tname = (t2) => t2.name || t2.alias || "?";
-var T = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
+var T2 = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
   const [es, en, col] = STATE[m.state] || ["", "", "muted"];
   const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
   const teamCol = (team2) => ({ type: "Column", weight: 5, align: "center", gap: 6, children: [
     logoNode(bg[team2.name] || team2.logo, team2.name),
-    T(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
+    T2(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
   ] });
   return { type: "Column", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
     { type: "Row", justify: "spaceBetween", align: "center", gap: 8, children: [
-      T(m.league || "F\xFAtbol", m.league || "Football", { style: "h4", bold: true, maxLines: 1, weight: 1 }),
+      T2(m.league || "F\xFAtbol", m.league || "Football", { style: "h4", bold: true, maxLines: 1, weight: 1 }),
       ...es ? [{ type: "Badge", text: es, textEn: en, color: col }] : []
     ] },
     { type: "Row", align: "center", children: [
       teamCol(m.teamA),
-      { type: "Column", weight: 4, align: "center", children: [T(score, null, { style: "h4", bold: true, color: "primary" })] },
+      { type: "Column", weight: 4, align: "center", children: [T2(score, null, { style: "h4", bold: true, color: "primary" })] },
       teamCol(m.teamB)
     ] }
   ] };
@@ -6078,10 +6189,10 @@ function headerNode(m, bg = {}) {
 function timelineNodes(m, tl) {
   const sideName = (e) => e.team === "a" ? m.teamA.alias || m.teamA.name : m.teamB.alias || m.teamB.name;
   return tl.map((e) => ({ type: "Row", gap: 8, align: "center", children: [
-    T(ICON[e.kind] || "\u2022", null, {}),
-    T(e.time, null, { bold: true, color: "muted", width: 48 }),
-    T(e.text, null, { weight: 1, maxLines: 2 }),
-    T(sideName(e), null, { color: "muted", maxLines: 1 })
+    T2(ICON[e.kind] || "\u2022", null, {}),
+    T2(e.time, null, { bold: true, color: "muted", width: 48 }),
+    T2(e.text, null, { weight: 1, maxLines: 2 }),
+    T2(sideName(e), null, { color: "muted", maxLines: 1 })
   ] }));
 }
 function lineupNodes(m, lu) {
@@ -6090,10 +6201,10 @@ function lineupNodes(m, lu) {
     const list = [...team2.goalkeeper ? [team2.goalkeeper] : [], ...team2.players.filter((p) => !(team2.goalkeeper && p.name === team2.goalkeeper.name))];
     if (!list.length) return null;
     return { type: "Column", weight: 1, gap: 6, align: "start", children: [
-      T(tname(info) + (team2.squad ? "  " + team2.squad : ""), null, { style: "h4", bold: true, maxLines: 1 }),
+      T2(tname(info) + (team2.squad ? "  " + team2.squad : ""), null, { style: "h4", bold: true, maxLines: 1 }),
       ...list.map((p) => ({ type: "Row", gap: 8, children: [
-        T((p.number || "").padStart(2), null, { color: "primary", bold: true, width: 32 }),
-        T(p.name, null, { weight: 1, maxLines: 1 })
+        T2((p.number || "").padStart(2), null, { color: "primary", bold: true, width: 32 }),
+        T2(p.name, null, { weight: 1, maxLines: 1 })
       ] }))
     ] };
   };
@@ -6123,7 +6234,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     else body = timelineNodes(m, await timeline(m.gameId));
   } catch (_) {
   }
-  if (!body.length) body = [T("Sin datos por ahora", "No data yet", { color: "muted" })];
+  if (!body.length) body = [T2("Sin datos por ahora", "No data yet", { color: "muted" })];
   return {
     ...base,
     format: "screen",

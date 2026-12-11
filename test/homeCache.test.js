@@ -35,7 +35,7 @@ const { resetSession } = await import("../src/auth.js");
 const { screenEvent } = await import("../src/plugin.js");
 const { home } = await import("../src/catalog.js");
 
-beforeEach(() => { resetSession(); _store.clear(); homeBody = fixture(); homeFails = false; portalCalls = []; games = []; });
+beforeEach(() => { resetSession(); _store.clear(); _store.set("welcomed", "{}"); homeBody = fixture(); homeFails = false; portalCalls = []; games = []; });
 
 test("fetchHomeCache: ok devuelve featured y rows", async () => {
   const c = await fetchHomeCache();

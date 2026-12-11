@@ -40,7 +40,7 @@ const { screenEvent } = await import("../src/plugin.js");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const catalogCalls = () => log.filter((x) => x === "homeJson" || x === "portal:getNextColumns" || x === "portal:v3/getRecommends");
 beforeEach(() => {
-  store.clear(); store.set("tltv:consts", BLOB);
+  store.clear(); store.set("welcomed", "{}"); store.set("tltv:consts", BLOB);
   netDown = false; log = []; vaultOpen = () => true; vault = async () => JSON.parse(BLOB);
   _resetConsts(); resetSession();
 });
@@ -183,4 +183,16 @@ test("home() de Kino (al instalar) baja el catálogo de GitHub y lo deja como sn
   const ans = await screenEvent({ name: "open", state: {} });
   assert.ok(Array.isArray(ans.state.home) && ans.state.home.length);
   assert.ok(!log.includes("homeJson"), "la apertura usa el snapshot");
+});
+
+test("open pinta la fila En vivo guardada si tiene < 15 min; más vieja no", async () => {
+  const live = [{ id: "L1", ref: "L1", title: "Partido", kind: "live", poster: "https://x/p.jpg" }];
+  store.set("tltv:liveCache", JSON.stringify({ at: Date.now() - 5 * 60000, items: live }));
+  let ans = await screenEvent({ name: "open", state: {} });
+  assert.equal(ans.state.home[0].id, "en-vivo-ahora");
+  assert.equal(ans.state.livePending, true, "el tic la refresca igual");
+  resetSession(); _resetConsts();
+  store.set("tltv:liveCache", JSON.stringify({ at: Date.now() - 20 * 60000, items: live }));
+  ans = await screenEvent({ name: "open", state: {} });
+  assert.ok(!ans.state.home.some((r) => r.id === "en-vivo-ahora"));
 });

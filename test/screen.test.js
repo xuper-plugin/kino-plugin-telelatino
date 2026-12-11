@@ -38,7 +38,7 @@ globalThis.kino = withConsts({
 const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
-beforeEach(() => { _store.delete("homeSnap"); resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
+beforeEach(() => { _store.set("welcomed", "{}"); _store.delete("homeSnap"); resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
 
 test("accountMeta: exp del JWT y fin de la membresía activa", () => {
   const data = { jwtToken: JWT, remainingDays: 5, authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] };
@@ -321,6 +321,7 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
 
 test("toAdult: bloqueado -> modal; adultUnlock desbloquea (storage) y entra; luego entra directo", async () => {
   let flag = null;
+  const prevStorage = globalThis.kino.storage;
   globalThis.kino.config = { get: () => true };
   globalThis.kino.storage = { get: (k) => (k === "tltv:adultOk" ? flag : null), set: (k, v) => { if (k === "tltv:adultOk") flag = v; } };
   const r = await screenEvent({ name: "toAdult", state: {} });
@@ -331,7 +332,7 @@ test("toAdult: bloqueado -> modal; adultUnlock desbloquea (storage) y entra; lue
   assert.equal(flag, "1"); // el desbloqueo queda en storage
   const r3 = await screenEvent({ name: "toAdult", state: { adultCats: [] } }); // con el flag, ya entra directo
   assert.deepEqual(r3, { route: { push: "adultos" } });
-  delete globalThis.kino.config; delete globalThis.kino.storage;
+  delete globalThis.kino.config; globalThis.kino.storage = prevStorage;
 });
 
 test("adultSearch: parcha adultSearchItems; vacio no rompe", async () => {
@@ -346,23 +347,6 @@ test("openAdultCat: arg string empuja la ruta con ese id (no objeto)", async () 
   assert.equal(r.route.push, "adultos-cat");
   assert.equal(r.route.params.id, "4030"); // arg objeto daría "[object Object]"
   assert.equal(await screenEvent({ name: "openAdultCat", arg: "", state: {} }), null);
-});
-
-test("open sin constantes (vault no disponible) muestra la página de activación con retry", async () => {
-  const { _resetConsts } = await import("../src/consts.js");
-  const prev = globalThis.kino;
-  globalThis.kino = { ...prev, storage: { get: () => null, set() {}, remove() {} }, vault: { get: async () => { throw Object.assign(new Error("x"), { code: "not_member" }); } } };
-  _resetConsts();
-  try {
-    const ans = await screenEvent({ name: "open", state: {} });
-    assert.equal(ans.state.constsError, "not_member");
-    const tree = JSON.stringify(await screen({ state: ans.state, route: null, caps: [], insets: {} }));
-    assert.match(tree, /miembros del grupo de Kino/);
-    assert.match(tree, /"onPressed":"retry"/);
-  } finally {
-    globalThis.kino = prev;
-    _resetConsts();
-  }
 });
 
 test("género: aviso catMoreHint solo con catNext (teléfono y TV)", async () => {
@@ -394,4 +378,57 @@ test("catEnrich: TMDB rechaza (rate_limited) → sigue pendiente y espera 10 s a
     const last = await screenEvent({ name: "catEnrich", state: { catItems: items, catEnrichPending: true, catEnrichRound: 5, catEnrichAt: Date.now() - 11000 } });
     assert.equal(last.state.catEnrichPending, false, "6 rounds at most");
   } finally { globalThis.kino.tmdb = had; }
+});
+
+const isWelcomedT = () => _store.has("welcomed");
+const enterBtn = (tree) => { let hit; const walk = (n) => { if (!n || typeof n !== "object" || hit) return; if (n.key === "pwEnter") { hit = n; return; } Object.values(n).forEach(walk); }; walk(tree); return hit; };
+
+test("bienvenida: solo la primera vez; primer cuadro, open carga detrás, Ingresar muestra el inicio", async () => {
+  _store.delete("welcomed");
+  let tree = await screen({ state: {}, device: "tv" });
+  assert.ok(has(tree, "pwEnter") && has(tree, "pwQr") && !has(tree, '"key":"loading"'));
+  assert.equal(enterBtn(tree).loading, true);
+  assert.equal(enterBtn(tree).labelText, "Cargando…");
+  const open = await screenEvent({ name: "open", state: {} });
+  assert.equal(open.state.welcomed, false);
+  assert.equal(open.focus, "pwEnter");
+  assert.ok(Array.isArray(open.state.home) && open.state.home.length);
+  tree = await screen({ state: open.state, device: "tv" });
+  assert.ok(has(tree, "pwEnter") && !has(tree, "pwKofi") && !has(tree, "pwLogo") && has(tree, "pwQr"));
+  assert.equal(enterBtn(tree).loading, undefined);
+  assert.equal(enterBtn(tree).labelText, "Ingresar a TeleLatino");
+  assert.equal(enterBtn(tree).labelTextEn, "Enter TeleLatino");
+  const st = { ...open.state, ...(await screenEvent({ name: "pwEnter", state: open.state })).state };
+  assert.equal(isWelcomedT(), true);
+  tree = await screen({ state: st });
+  assert.ok(!has(tree, "pwEnter") && !has(tree, '"key":"loading"'));
+  assert.ok(!has(await screen({ state: {} }), "pwEnter")); // la segunda vez no sale, ni en el primer cuadro
+  assert.equal((await screenEvent({ name: "open", state: {} })).state.welcomed, true);
+  assert.ok(has(await screen({ state: {}, device: "phone" }), "pwEnter") === false);
+});
+
+test("bienvenida: el error sale tras Ingresar; el teléfono conserva Ko-fi/Cafecito", async () => {
+  _store.delete("welcomed");
+  const bad = { ready: true, welcomed: false, constsError: "not_member", account: null };
+  assert.ok(has(await screen({ state: bad }), "pwEnter"));
+  assert.ok(has(await screen({ state: bad }), "pwKofi") && has(await screen({ state: bad }), "pwCafecito"));
+  assert.ok(has(await screen({ state: { ...bad, welcomed: true } }), "retry"));
+});
+
+test("open sin constantes (vault no disponible) muestra la página de activación con retry", async () => {
+  const { _resetConsts } = await import("../src/consts.js");
+  const prev = globalThis.kino;
+  globalThis.kino = { ...prev, storage: { get: () => null, set() {}, remove() {} }, vault: { get: async () => { throw Object.assign(new Error("x"), { code: "not_member" }); } } };
+  _resetConsts();
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.equal(ans.state.constsError, "not_member");
+    assert.match(JSON.stringify(await screen({ state: ans.state, route: null })), /pwEnter/); // sin storage: bienvenida primero
+    const tree = JSON.stringify(await screen({ state: { ...ans.state, welcomed: true }, route: null, caps: [], insets: {} }));
+    assert.match(tree, /miembros del grupo de Kino/);
+    assert.match(tree, /"onPressed":"retry"/);
+  } finally {
+    globalThis.kino = prev;
+    _resetConsts();
+  }
 });

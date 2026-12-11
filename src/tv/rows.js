@@ -25,18 +25,20 @@ export function focusDataOf(card, backdrops = {}, withLogo = false) {
     ref: card.ref, kind: card.kind, id: card.id, ...(withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}) };
 }
 
-/** A row `{ id, title, titleEn, ref, items }`: Kino's titleRail, or with `focus(card)` heading + "Ver todo" + titleCards. */
+/** «Ver todo» como última tarjeta de la fila (el alto de un póster medium del TV: 210 dp a 2:3): se llega siguiendo a la derecha, sin subir a la cabecera. */
+const moreCard = (key, onTap, h = 210) => ({ type: "Column", key: key + "-more", w: snap((h * 2) / 3), h: snap(h), radius: "medium", background: "surfaceVariant", align: "center", justify: "center", gap: 8, onTap,
+  children: [{ type: "Icon", key: key + "-moreIcon", name: "arrow_forward" }, { type: "Text", key: key + "-moreText", style: "label", bold: true, textAlign: "center", ...twin("Ver todo", "See all") }] });
+
+/** A row `{ id, title, titleEn, ref, items }`: Kino's titleRail, or with `focus(card)` heading + titleCards + a last "Ver todo" card. */
 export function railNode(row, { wide = false, focus } = {}) {
   const key = "rail-" + slug(row.id);
   const titleEn = row.titleEn || row.title;
   if (!focus) return { type: "titleRail", key, title: row.title, titleEn, ...(row.ref ? { ref: row.ref } : {}), items: row.items, size: wide ? "large" : "medium" };
   return { type: "Column", key, gap: 8, children: [
-    { type: "Row", key: key + "-head", gap: 8, crossAxisAlignment: "center", children: [
-      { type: "Text", key: key + "-title", style: "h5", bold: true, flex: 1, ...twin(row.title, titleEn) },
-      ...(row.ref ? [{ type: "TextButton", key: key + "-more", ...twin("Ver todo", "See all", "labelText"), onPressed: { go: { browse: { ref: row.ref, title: row.title, titleEn } } } }] : []),
-    ] },
-    { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: row.items.map((it) => ({
-      type: "titleCard", key: `${key}-${it.id}`, item: cardOf(it), size: wide ? "large" : "medium", focusData: focus(it) })) },
+    { type: "Text", key: key + "-title", style: "h5", bold: true, ...twin(row.title, titleEn) },
+    { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: [...row.items.map((it) => ({
+      type: "titleCard", key: `${key}-${it.id}`, item: cardOf(it), size: wide ? "large" : "medium", focusData: focus(it) })),
+      ...(row.ref ? [moreCard(key, { go: { browse: { ref: row.ref, title: row.title, titleEn } } }, wide ? 270 : 210)] : [])] },
   ] };
 }
 
