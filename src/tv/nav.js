@@ -1,6 +1,7 @@
 // The TV's navigation events ("nav.<section>" and the worlds' pagination); the screen only routes them here.
 import { filterResults } from "../filters.js";
 import { SECTIONS } from "./shell.js";
+import { fitList } from "../fitState.js";
 
 /** "nav.<sec>": switches state.tvSection; a world loads page 1 of its portal column, Explorar loads the filter data once (`deps.explore`). */
 export async function navEvent(sec, state, deps) {
@@ -25,7 +26,7 @@ export async function secMore(state) {
     const r = await filterResults({ columnId: state.secId, page, language: "es" });
     const seen = new Set(state.secItems.map((i) => i.id));
     const fresh = r.items.filter((i) => !seen.has(i.id));
-    const items = [...state.secItems, ...fresh];
-    return { state: { secItems: items, secPage: page, secNext: fresh.length > 0 && items.length < r.total } };
+    const all = [...state.secItems, ...fresh], items = fitList(state, "secItems", all);
+    return { state: { secItems: items, secPage: page, secNext: fresh.length > 0 && all.length < r.total } };
   } catch (_) { return { state: { secNext: false } }; } // cuts the pagination on error
 }

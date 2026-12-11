@@ -1,7 +1,7 @@
 // TeleLatino TV palette: page #0D0E13 (manifest background), number outline #A0705A (muted accent #FF7A45). Adapted from MegaVideo.
 // Renders the small PNG pictures the Cine screens draw as data: images (Kino has no gradient, and no outlined text):
 //   SCRIM_DOWN   1024 x 64   vertical ramp, transparent at the top to #0D0E13 at the bottom (phone hero, TV rows)
-//   SCRIM_TOP    16 x 64     vertical ramp, #0D0E13 (0.88) at the top to transparent at the bottom (TV: behind the top nav)
+//   SCRIM_TOP    1024 x 64     vertical ramp, #0D0E13 (0.88) at the top to transparent at the bottom (TV: behind the top nav)
 //   SCRIM_RIGHT  64 x 256    horizontal ramp, #0D0E13 at the left to transparent at the right (TV backdrop)
 //   NUMBERS      "1" to "10" outlined digits (outline #A0705A, fill #0D0E13), for the Top 10
 // Node built-ins only (zlib). Run `node scripts/render-ui-art.mjs` to rewrite src/tv/art.js; the test compares it with this output.
@@ -114,7 +114,7 @@ function number(text) {
 /** What src/tv/art.js holds. */
 export function art() {
   const scrimDown = dataUrl(ramp(1024, 64, [[0, 0], [0.7, 1], [1, 1]], false));
-  const scrimTop = dataUrl(ramp(16, 64, [[0, 0.88], [0.55, 0.6], [1, 0]], false));
+  const scrimTop = dataUrl(ramp(1024, 64, [[0, 0.88], [0.55, 0.6], [1, 0]], false));
   const scrimRight = dataUrl(ramp(64, 256, [[0, 1], [0.38, 0.85], [0.7, 0], [1, 0]], true));
   const numbers = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"].map(number);
   return [

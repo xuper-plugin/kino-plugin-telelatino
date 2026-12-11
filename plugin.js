@@ -4857,7 +4857,7 @@ var CAFECITO = "https://cafecito.app/xuperpluginx";
 
 // src/tv/art.js
 var SCRIM_DOWN = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAABACAMAAACz1PXOAAAAilBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhPH7034AAAALnRSTlMABgwRFx0jKC40OkBFS1FXXWJobnR5f4WLkZacoqits7m/xcrQ1tzi5+3z+f7/wVStEAAAAN5JREFUeNrt1As2QgEABcDbo4SE/EL+Esr+t9c2nHNnFjEJ0GsE1MoA1MoBUCuHQK2MgVqZALVyBNTKFKiVY6BWToBaOQVqZQbUyhlQK3OgVs6BWrkAauUSqJUFUCtXQK1cA7VyA9TKLVArd0CtLIFauQdq5QGolUegVlZArTwBtfIM1MoLUCuvQK28AbXyDtTKB1Arn0CtrIFa+QJqZQPUyjdQKz9ArfwCtbIFamUH1MofUGsIUEsAIABAAIAAAAEAAgAEAAgAEAAgAEAAgAAAAQACAAQACAAQAPCP7AGUwi0VwR7qHwAAAABJRU5ErkJggg==";
-var SCRIM_TOP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAABACAMAAAAkowekAAAAwFBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMEApogAAAAQHRSTlMABQsQFhsgJisxNjtBRkxRVlxhZ2xxd3yCh4ySl5qcnqGjpaepq62vsbO1t7m7vb/BxMbIyszO0NLU1tja3N7g3FmP2QAAAIJJREFUeNpdwUMCAwAAwLDOtm3b3v7/q92b8BO+wkd4Cy/hKTyEu3ATrsJFOAsn4SgchL2wE7bCRlgLK2EpLIS5MBOmwkQYCyNhKAyEvtATukJHaAstoSk0hLpQE6pCRSgLJaEoFIS8kBOyQkZICykhKSSEuBATokJECAshISgEBPsDfjp+AVOAIeAAAAAASUVORK5CYII=";
+var SCRIM_TOP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAABACAMAAACz1PXOAAAAwFBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMEApogAAAAQHRSTlMABQsQFhsgJisxNjtBRkxRVlxhZ2xxd3yCh4ySl5qcnqGjpaepq62vsbO1t7m7vb/BxMbIyszO0NLU1tja3N7g3FmP2QAAAOpJREFUeNrtwYNhAAAAA7DOtm3b3v7/aoc0Sf6AWvkFauUHqJVvoFa+gFr5BGrlA6iVd6BW3oBaeQVq5QWolWegVp6AWnkEauUBqJV7oFbugFq5BWrlBqiVa6BWroBauQRq5QKolXOgVs6AWjkFauUEqJVjoFaOgFo5BGrlAKiVfaBW9oBa2QVqZQeolW2gVraAWtkEamUDqJV1oFbWgFpZBWplBaiVZaBWloBaWQRqZQGolXmgVuaAWpkFamUGqJVpoFamgFqZBGplAqiVcaBWxoBaGQVqZQSolWGgVoaAWhkEamUAqBWg1z/c3oHSGYPitgAAAABJRU5ErkJggg==";
 var SCRIM_RIGHT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAEACAMAAAA0mIA0AAAAilBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhPH7034AAAALnRSTlMAAQwXISw3QkxXYm13go2Yoq24w83Y2tzd3+Hi5OXn6ers7e/x8vT19/n6/P3/IHZCjAAAAIZJREFUeNrtzFkCgVAAAMCnSLZQ2Sn77v7XcwCfPps5wITP+/V83G/Xy/l0POzrarfdrFfLxXxWFvl0Ms5Gw0G/l3aTTjuOWuFXFP4kEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBoOnBF57SBgp9IujEAAAAAElFTkSuQmCC";
 var NUMBERS = [
   ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAACc0lEQVR42u3aa1LCMBAH8D48AIM9AKMcwAcHEFnAA1ThADh6AHwcQCXHdpoWaNMm2X+q44yz+cxvNs1uOg3ZKOozkug3x3BCNLsaBNl4THrMRiG6wkQ06oNpBk8+odq4RfWkUPP7xzxk7qeFeVBKqdccDh4XeKX0+MrR4BkRLVQ1vohoii7Z+16rDRGB2VoesA4+gkLPj6F18CmUrXUNq09g1dMidB2rHf/B4yL0c0OrnGgQkK1qbLnLpgvFCK0+iC5CsnVYtpuAQjlmfMoNvVKBup0tRLcKBdGnHdli685ssXVmCc3S3dni6s5C4erWtoa0JVs8bSkUnu7a1nxtzRZHWwuFpe3ZYmh7oXB097Zm6sSRLb8e2wvFrxNXtrw6c2XLqyee0E4d+0I7depecI/OXGXm1WPfxJ3aWaQ+HXsf26MX4TrxLppLp0R3AbrfyeIv9Y+sWpfe9cr3CqpU8wtrydcTc5fs8iW0x9bGhyWgT4wH3xGiE2OLbiAdtQ8SiB43Pjk2oE7rv38hUOtPltVx3qDODme/V8J1XB5aH6pDK6j1kx8PzKhuHNaHsC7nXv7PkMC6/idFgK79QRKkHS+b//VGFi1atGjRokWLFi1atGjRokWLFi1atGjRokX/J20b7QvST+C+pH0Zz+1A06N1vbrldr9F5VVds41ggzQstq5Xid31V16vLo1rohmQSmPZtlCPaWw0y+TIoukHXzTyRUhrbtoInkOPXU79cLe7JaRWqqnvub7ZxXqKdXfU/Empt0cCG2uj5v0oHLrqCtuPS3zz92iF3jc0axzUQz4sL3evQt8xw/Prs8GvvL56vhW/AZveFvYaNvu/AAAAAElFTkSuQmCC", "122:198"],
@@ -5131,6 +5131,15 @@ function tvMain(ctx, parts) {
   return sec ? worldView(ctx, sec) : homeView(ctx, parts);
 }
 
+// src/fitState.js
+var STATE_BUDGET = 6e4;
+var gridItem = (i2) => i2.kind === "live" ? i2 : { id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster || i2.backdrop, ...i2.year ? { year: i2.year } : {} };
+function fitList(state, key, items, row = 6) {
+  let list = items.map(gridItem);
+  while (list.length > row && utf8Encode(JSON.stringify({ ...state, [key]: list })).length > STATE_BUDGET) list = list.slice(row);
+  return list;
+}
+
 // src/tv/nav.js
 async function navEvent(sec, state, deps) {
   if (sec === "home" || sec === "menu") return { state: { tvSection: sec } };
@@ -5154,8 +5163,8 @@ async function secMore(state) {
     const r = await filterResults({ columnId: state.secId, page: page2, language: "es" });
     const seen = new Set(state.secItems.map((i2) => i2.id));
     const fresh = r.items.filter((i2) => !seen.has(i2.id));
-    const items = [...state.secItems, ...fresh];
-    return { state: { secItems: items, secPage: page2, secNext: fresh.length > 0 && items.length < r.total } };
+    const all = [...state.secItems, ...fresh], items = fitList(state, "secItems", all);
+    return { state: { secItems: items, secPage: page2, secNext: fresh.length > 0 && all.length < r.total } };
   } catch (_) {
     return { state: { secNext: false } };
   }
@@ -5727,14 +5736,14 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       const items = state.catItems.map((i2) => ({ ...i2 }));
       await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
       });
-      return { state: { catItems: items, catEnrichPending: false } };
+      return { state: { catItems: fitList(state, "catItems", items), catEnrichPending: false } };
     }
     case "filterEnrich": {
       if (!Array.isArray(state.filterResults) || !state.filterResults.length) return { state: { filterEnrichPending: false } };
       const items = state.filterResults.map((i2) => ({ ...i2 }));
       await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
       });
-      return { state: { filterResults: items, filterEnrichPending: false } };
+      return { state: { filterResults: fitList(state, "filterResults", items), filterEnrichPending: false } };
     }
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
@@ -5761,7 +5770,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i2) => i2.id));
         const fresh = items.filter((i2) => !seen.has(i2.id));
-        return { state: { catItems: [...state.catItems || [], ...fresh], catNext: next || null, catEnrichPending: true } };
+        return { state: { catItems: fitList(state, "catItems", [...state.catItems || [], ...fresh]), catNext: next || null, catEnrichPending: true } };
       } catch (_) {
         return { state: { catNext: null } };
       }

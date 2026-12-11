@@ -14,6 +14,7 @@ import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
 import { navEvent, secMore } from "./tv/nav.js";
+import { fitList } from "./fitState.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -504,13 +505,13 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       if (!Array.isArray(state.catItems) || !state.catItems.length) return { state: { catEnrichPending: false } };
       const items = state.catItems.map((i) => ({ ...i }));
       await enrichArt([{ items }], [], undefined, Date.now() + 9000).catch(() => {});
-      return { state: { catItems: items, catEnrichPending: false } };
+      return { state: { catItems: fitList(state, "catItems", items), catEnrichPending: false } };
     }
     case "filterEnrich": {
       if (!Array.isArray(state.filterResults) || !state.filterResults.length) return { state: { filterEnrichPending: false } };
       const items = state.filterResults.map((i) => ({ ...i }));
       await enrichArt([{ items }], [], undefined, Date.now() + 9000).catch(() => {});
-      return { state: { filterResults: items, filterEnrichPending: false } };
+      return { state: { filterResults: fitList(state, "filterResults", items), filterEnrichPending: false } };
     }
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
@@ -533,7 +534,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       try { const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i) => i.id));
         const fresh = items.filter((i) => !seen.has(i.id)); // el browse por nombre puede repetir entre páginas
-        return { state: { catItems: [...(state.catItems || []), ...fresh], catNext: next || null, catEnrichPending: true } }; } // pósters TMDB: lazy por tic (catEnrich)
+        return { state: { catItems: fitList(state, "catItems", [...(state.catItems || []), ...fresh]), catNext: next || null, catEnrichPending: true } }; } // pósters TMDB: lazy por tic (catEnrich)
       catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
     }
     case "toFilter": {
