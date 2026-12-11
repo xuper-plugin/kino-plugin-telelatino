@@ -13,15 +13,16 @@ export const watchAction = (c) => ({ go: { play: titleGo(c) } });
 const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 
 /** A row's title as Kino's card item, without `bd` (only the TV head's backdrop uses it). */
-const cardOf = ({ bd, ...it }) => it;
+const cardOf = ({ bd, lg, ...it }) => it;
 
 /** What Kino shows when [card] has the focus (backdrop from `backdrops[id]` when the card has none of its own). */
-export function focusDataOf(card, backdrops = {}) {
+export const TMDB_LG = "https://image.tmdb.org/t/p/w500";
+export function focusDataOf(card, backdrops = {}, withLogo = false) {
   const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Película" : "", card.year].filter(Boolean).join(" · ");
   const subEn = [card.kind === "series" ? "Series" : card.kind === "movie" ? "Movie" : "", card.year].filter(Boolean).join(" · ");
   const backdrop = card.backdrop || (card.bd ? (card.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card.bd : card.bd) : "") || backdrops[card.id];
   return { ...(backdrop ? { backdrop } : {}), title: card.title, titleEn: card.title, subtitle: sub, subtitleEn: subEn,
-    ref: card.ref, kind: card.kind, id: card.id };
+    ref: card.ref, kind: card.kind, id: card.id, ...(withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}) };
 }
 
 /** A row `{ id, title, titleEn, ref, items }`: Kino's titleRail, or with `focus(card)` heading + "Ver todo" + titleCards. */

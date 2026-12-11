@@ -19,7 +19,7 @@ export function caps(ctx) {
   const c = ctx && typeof ctx === "object" ? ctx : {};
   const list = Array.isArray(c.caps) ? c.caps : [];
   const i = c.insets && typeof c.insets === "object" ? c.insets : {};
-  return { immersive: list.includes("immersive"), focusDetails: list.includes("focusDetails"), searchHere: list.includes("searchHere"),
+  return { immersive: list.includes("immersive"), focusDetails: list.includes("focusDetails"), searchHere: list.includes("searchHere"), focusLogo: list.includes("focusLogo"),
     insets: { top: dp(i.top), bottom: dp(i.bottom), left: dp(i.left), right: dp(i.right) } };
 }
 

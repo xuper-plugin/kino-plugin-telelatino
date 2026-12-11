@@ -171,6 +171,9 @@ function homePage(state, caps = [], insets = {}) {
 
 // el fondo de un título para la cabecera de TV (focusData), corto porque el estado de Kino tope 64 KB: de TMDB solo "/<id>.jpg"
 export const TMDB_BD = "https://image.tmdb.org/t/p/w780";
+const TMDB_LG = "https://image.tmdb.org/t/p/w500";
+const lgOf = (u) => (typeof u === "string" && u.startsWith(TMDB_LG + "/") ? u.slice(TMDB_LG.length) : undefined); // el logo del título, corto como bd (home.json trae la URL completa)
+const lgField = (i) => (lgOf(i.logo) ? { lg: lgOf(i.logo) } : {});
 const bdOf = (u) => (typeof u !== "string" ? undefined : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : undefined); // shortcut: un fondo que no es de TMDB y es largo no se guarda
 
 export function slimHome(rows) {
@@ -182,18 +185,18 @@ export function slimHome(rows) {
     const i = r.items.find((x) => x[key] && !featured.some((f) => f.id === x.id));
     if (i && featured.length < 5) {
       featured.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, ...(i.score ? { score: i.score } : {}),
-        backdrop: anyBackdrop ? i.backdropLarge || i.backdrop : i.poster, genre: r.title });
+        backdrop: anyBackdrop ? i.backdropLarge || i.backdrop : i.poster, genre: r.title, ...lgField(i) });
     }
   }
   const seen = new Set();
   const top10 = rows.flatMap((r) => r.items).filter((i) => i.score && i.poster && !seen.has(i.id) && seen.add(i.id))
     .sort((a, b) => b.score - a.score).slice(0, 10)
-    .map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, score: i.score }));
+    .map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, score: i.score, ...lgField(i) }));
   const picks = [], used = new Set(featured.map((f) => f.id));
   for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
     for (const r of rows) {
       const i = r.items.filter((x) => x.backdrop && !used.has(x.id))[0];
-      if (i && picks.length < 8) { used.add(i.id); picks.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, genre: r.title, backdrop: i.backdrop }); }
+      if (i && picks.length < 8) { used.add(i.id); picks.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, genre: r.title, backdrop: i.backdrop, ...lgField(i) }); }
     }
   }
   return {
@@ -202,6 +205,7 @@ export function slimHome(rows) {
       id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
       img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
+        ...lgField(i),
         ...(bdOf(i.backdrop) ? { bd: bdOf(i.backdrop) } : {}), // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB } : {}) })),
     })),

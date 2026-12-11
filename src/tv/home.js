@@ -28,7 +28,9 @@ function homeView(ctx, parts) {
   const featured = Array.isArray(state.featured) ? state.featured : [];
   const backdrops = Object.fromEntries(featured.filter((f) => f.backdrop).map((f) => [f.id, f.backdrop]));
   let first = null; // the first card that took part: the lead when there is no featured
-  const focus = fd ? (card) => { const f = focusDataOf(card, backdrops); if (!first) first = { card, f }; return f; } : undefined;
+  const fl = fd && c.focusLogo; // the title's logo (caps focusLogo): Kino shows it in the "logo" slot and hides the title text while there is one
+  let firstLogo = "";
+  const focus = fd ? (card) => { const f = focusDataOf(card, backdrops, fl); if (!first) first = { card, f }; if (!firstLogo && f.logo) firstLogo = f.logo; return f; } : undefined;
 
   const live = rows.filter(isLiveRow), rest = rows.filter((r) => !isLiveRow(r));
   const top = Array.isArray(state.top10) && state.top10.length >= 3 ? state.top10 : [];
@@ -54,6 +56,7 @@ function homeView(ctx, parts) {
   const head = { type: "Column", key: "tvHead", padding: { top: 0, bottom: 0, start: side, end: 0 }, positioned: { top: 0, left: 0, right: 0, height: INFO_H }, children: [
     { type: "Spacer", key: "tvHeadTop", h: NAV_CLEAR },
     ...(lead ? [{ type: "Column", key: "tvHeadText", w: 560, gap: 8, children: [
+      ...(fl && (first && first.f.logo || firstLogo) ? [{ type: "Image", key: "tvLogoSlot", url: (first && first.f.logo) || firstLogo, fit: "contain", w: 320, h: 120, alignSelf: "start", alt: lead.title, altEn: lead.title, focusSlot: "logo" }] : []),
       { type: "Text", key: "tvTitle", style: "h1", bold: true, maxLines: 1, text: lead.title, textEn: lead.title, ...slot("title") },
       { type: "Text", key: "tvSub", style: "caption", color: "muted", maxLines: 2, text: lead.sub, textEn: lead.sub, ...slot("subtitle") },
     ] }] : []),

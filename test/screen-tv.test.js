@@ -162,3 +162,23 @@ test("TV mundo: secMoreHint solo con secNext, sin descartes y ≤600 nodos", asy
   assert.ok(nodes(r.tree).length <= 600);
   assert.equal(byKey(await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: false }), "secMoreHint"), undefined);
 });
+
+test("TV focusLogo: el logo (lg) va en el focusData expandido y hay tvLogoSlot; sin la capacidad no hay nada", async () => {
+  const { slimHome } = await import("../src/screen.js");
+  const { checkScreenTree } = await import("../sdk/screen.mjs");
+  const s = slimHome([{ id: "g9", title: "Fila 9", ref: "browse:g9", items: [{ ...item("m9"), logo: "https://image.tmdb.org/t/p/w500/abc.png" }, { ...item("m8"), logo: "https://x/y.png" }] }]);
+  assert.equal(s.home[0].items[0].lg, "/abc.png");
+  assert.equal(s.home[0].items[1].lg, undefined);
+  const st = { ...STATE, home: [...STATE.home, ...s.home] };
+  const t = await tv(st, [...FULL, "focusLogo"]);
+  const card = nodes(t, (n) => n.type === "titleCard" && n.item.id === "m9")[0];
+  assert.equal(card.focusData.logo, "https://image.tmdb.org/t/p/w500/abc.png");
+  assert.equal(card.item.lg, undefined);
+  const slot = byKey(t, "tvLogoSlot");
+  assert.equal(slot.focusSlot, "logo");
+  assert.equal(slot.url, "https://image.tmdb.org/t/p/w500/abc.png");
+  assert.deepEqual(checkScreenTree(t, "es", undefined, { apiVersion: 35 }).dropped, []);
+  const n = await tv(st);
+  assert.equal(byKey(n, "tvLogoSlot"), undefined);
+  assert.equal(nodes(n, (x) => x.focusData && x.focusData.logo).length, 0);
+});

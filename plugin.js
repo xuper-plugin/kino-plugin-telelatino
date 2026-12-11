@@ -4903,6 +4903,7 @@ function caps(ctx) {
     immersive: list.includes("immersive"),
     focusDetails: list.includes("focusDetails"),
     searchHere: list.includes("searchHere"),
+    focusLogo: list.includes("focusLogo"),
     insets: { top: dp(i2.top), bottom: dp(i2.bottom), left: dp(i2.left), right: dp(i2.right) }
   };
 }
@@ -4959,8 +4960,9 @@ var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
 var heading = (key, es, en) => ({ type: "Text", key, style: "h5", bold: true, ...twin2(es, en) });
 var titleGo = (c) => ({ ref: c.ref, kind: c.kind, id: c.id, title: c.title });
 var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
-var cardOf = ({ bd, ...it }) => it;
-function focusDataOf(card, backdrops = {}) {
+var cardOf = ({ bd, lg, ...it }) => it;
+var TMDB_LG = "https://image.tmdb.org/t/p/w500";
+function focusDataOf(card, backdrops = {}, withLogo = false) {
   const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Pel\xEDcula" : "", card.year].filter(Boolean).join(" \xB7 ");
   const subEn = [card.kind === "series" ? "Series" : card.kind === "movie" ? "Movie" : "", card.year].filter(Boolean).join(" \xB7 ");
   const backdrop = card.backdrop || (card.bd ? card.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card.bd : card.bd : "") || backdrops[card.id];
@@ -4972,7 +4974,8 @@ function focusDataOf(card, backdrops = {}) {
     subtitleEn: subEn,
     ref: card.ref,
     kind: card.kind,
-    id: card.id
+    id: card.id,
+    ...withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}
   };
 }
 function railNode(row, { wide = false, focus } = {}) {
@@ -5057,9 +5060,12 @@ function homeView(ctx, parts) {
   const featured2 = Array.isArray(state.featured) ? state.featured : [];
   const backdrops = Object.fromEntries(featured2.filter((f) => f.backdrop).map((f) => [f.id, f.backdrop]));
   let first = null;
+  const fl2 = fd2 && c.focusLogo;
+  let firstLogo = "";
   const focus = fd2 ? (card) => {
-    const f = focusDataOf(card, backdrops);
+    const f = focusDataOf(card, backdrops, fl2);
     if (!first) first = { card, f };
+    if (!firstLogo && f.logo) firstLogo = f.logo;
     return f;
   } : void 0;
   const live = rows.filter(isLiveRow), rest = rows.filter((r) => !isLiveRow(r));
@@ -5084,6 +5090,7 @@ function homeView(ctx, parts) {
   const head = { type: "Column", key: "tvHead", padding: { top: 0, bottom: 0, start: side2, end: 0 }, positioned: { top: 0, left: 0, right: 0, height: INFO_H }, children: [
     { type: "Spacer", key: "tvHeadTop", h: NAV_CLEAR },
     ...lead ? [{ type: "Column", key: "tvHeadText", w: 560, gap: 8, children: [
+      ...fl2 && (first && first.f.logo || firstLogo) ? [{ type: "Image", key: "tvLogoSlot", url: first && first.f.logo || firstLogo, fit: "contain", w: 320, h: 120, alignSelf: "start", alt: lead.title, altEn: lead.title, focusSlot: "logo" }] : [],
       { type: "Text", key: "tvTitle", style: "h1", bold: true, maxLines: 1, text: lead.title, textEn: lead.title, ...slot("title") },
       { type: "Text", key: "tvSub", style: "caption", color: "muted", maxLines: 2, text: lead.sub, textEn: lead.sub, ...slot("subtitle") }
     ] }] : []
@@ -5352,6 +5359,9 @@ function homePage(state, caps2 = [], insets = {}) {
   return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
 }
 var TMDB_BD = "https://image.tmdb.org/t/p/w780";
+var TMDB_LG2 = "https://image.tmdb.org/t/p/w500";
+var lgOf = (u) => typeof u === "string" && u.startsWith(TMDB_LG2 + "/") ? u.slice(TMDB_LG2.length) : void 0;
+var lgField = (i2) => lgOf(i2.logo) ? { lg: lgOf(i2.logo) } : {};
 var bdOf = (u) => typeof u !== "string" ? void 0 : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : void 0;
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -5369,19 +5379,20 @@ function slimHome(rows) {
         year: i2.year,
         ...i2.score ? { score: i2.score } : {},
         backdrop: anyBackdrop ? i2.backdropLarge || i2.backdrop : i2.poster,
-        genre: r.title
+        genre: r.title,
+        ...lgField(i2)
       });
     }
   }
   const seen = /* @__PURE__ */ new Set();
-  const top10 = rows.flatMap((r) => r.items).filter((i2) => i2.score && i2.poster && !seen.has(i2.id) && seen.add(i2.id)).sort((a, b) => b.score - a.score).slice(0, 10).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, score: i2.score }));
+  const top10 = rows.flatMap((r) => r.items).filter((i2) => i2.score && i2.poster && !seen.has(i2.id) && seen.add(i2.id)).sort((a, b) => b.score - a.score).slice(0, 10).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, score: i2.score, ...lgField(i2) }));
   const picks = [], used = new Set(featured2.map((f) => f.id));
   for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
     for (const r of rows) {
       const i2 = r.items.filter((x2) => x2.backdrop && !used.has(x2.id))[0];
       if (i2 && picks.length < 8) {
         used.add(i2.id);
-        picks.push({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, year: i2.year, genre: r.title, backdrop: i2.backdrop });
+        picks.push({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, year: i2.year, genre: r.title, backdrop: i2.backdrop, ...lgField(i2) });
       }
     }
   }
@@ -5402,6 +5413,7 @@ function slimHome(rows) {
         kind: i2.kind,
         poster: i2.poster,
         year: i2.year,
+        ...lgField(i2),
         ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
         // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB } : {}
