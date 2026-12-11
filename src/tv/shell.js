@@ -38,12 +38,14 @@ export const navSection = (name) => { const m = typeof name === "string" ? NAV_R
 const twin = (es, en, k = "labelText") => ({ [k]: es, [k + "En"]: en });
 
 function tvNav(section, searchHere) {
-  const item = (id, es, en, onPressed) => ({ type: "TextButton", key: "nav-" + id, ...twin(es, en), onPressed, ...(id === section ? { selected: true } : {}) });
+  const tabs = [...SECTIONS.map((s) => ({ value: s.id, ...twin(s.label, s.labelEn, "label") })), { value: "menu", label: "Más", labelEn: "More" }];
+  // a section with no tab sends no `value`: Kino then marks the first tab
+  const value = tabs.some((t) => t.value === section) ? { value: section } : {};
   return { type: "Row", key: "tvNav", gap: 8, crossAxisAlignment: "center", children: [
     { type: "Image", key: "tvWordmark", url: LOGO, aspect: "1:1", fit: "contain", h: 32, w: 32, alt: "TeleLatino TV", altEn: "TeleLatino TV" },
-    ...SECTIONS.map((s) => item(s.id, s.label, s.labelEn, "nav." + s.id)),
-    item("search", "Buscar", "Search", { go: searchHere ? { search: { q: "" } } : { searchScreen: true } }),
-    item("menu", "Más", "More", "nav.menu"),
+    { type: "tabs", key: "tvTabs", flex: 1, divider: false, onChange: "nav", tabs, ...value },
+    { type: "IconButton", key: "nav-search", icon: "search", ...twin("Buscar", "Search"), ...twin("Buscar", "Search", "tooltip"),
+      onPressed: { go: searchHere ? { search: { q: "" } } : { searchScreen: true } } },
   ] };
 }
 

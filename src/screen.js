@@ -30,6 +30,11 @@ function page(appBar, children) {
   };
 }
 
+// Página cuyo titleGrid pagina: SIN scroll (si no, Kino lo dibuja plano y con D-pad nunca pide más); el titleGrid lleva flex: 1.
+function gridPage(appBar, children) {
+  return { type: "Scaffold", appBar, body: { type: "Column", key: "gridPage", flex: 1, padding: { compact: 16, expanded: 32 }, gap: 16, children } };
+}
+
 function fmtPortalDay(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
@@ -394,13 +399,13 @@ export async function screen({ state, route, caps, insets, device }) {
       if (state.catError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.catError });
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
-      else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
-      const catTree = page(bar(head[0], head[1], backBtn), body);
+      else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: device === "tv" ? 6 : 3, flex: 1, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
+      const catTree = gridPage(bar(head[0], head[1], backBtn), body);
       if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" }; // enriquecido TMDB de fondo
       return catTree;
     }
     if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
-      [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: 3 }]);
+      [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]);
   }
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -472,6 +477,7 @@ async function liveTick(state) {
 }
 
 export async function screenEvent({ name, value, arg, state = {}, route }) {
+  if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route }); // the TV's tabs
   const nav = navSection(name); // TV: "nav.<section>"
   if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });
   switch (name) {

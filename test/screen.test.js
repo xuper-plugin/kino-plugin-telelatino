@@ -141,8 +141,17 @@ test("openGenre carga la categoría con browse real y la pinta paginada", async 
   const st = homeState({ catId: "B", catItems: [item(1), item(2)], catNext: "2" });
   const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "category", params: { id: "B" } } })));
   assert.equal(tree.appBar.title, "Drama");
-  const grid = tree.body.children[0].children.find((n) => n.type === "titleGrid");
+  const grid = tree.body.children.find((n) => n.type === "titleGrid");
   assert.equal(grid.items.length, 2);
+  assert.equal(grid.flex, 1);
+  assert.equal(grid.columns, 3);
+  // el titleGrid paginado no puede tener un SingleChildScrollView de ancestro (Kino lo dibujaría plano)
+  const noScrollAncestor = (n, under) => n.type === "titleGrid" ? !under
+    : (n.children || []).every((k) => noScrollAncestor(k, under || n.type === "SingleChildScrollView"));
+  assert.ok(noScrollAncestor(tree, false));
+  const tvTree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "category", params: { id: "B" } }, device: "tv" })));
+  assert.equal(tvTree.body.children.find((n) => n.type === "titleGrid").columns, 6);
+  assert.ok(noScrollAncestor(tvTree, false));
   assert.deepEqual(grid.onEndReached, { event: "catMore" }); // pagina al llegar al final
   assert.equal(grid.done, false); // hay catNext
   assert.equal(await screenEvent({ name: "catMore", state: homeState({ catId: "B", catItems: [item(1)], catNext: null }) }), null); // sin next no pagina

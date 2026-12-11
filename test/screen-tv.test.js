@@ -22,22 +22,34 @@ const nodes = (t, pred) => { const out = []; walk(t, (n) => { if (!pred || pred(
 const byKey = (t, k) => nodes(t, (n) => n.key === k)[0];
 const navOf = (t) => byKey(t, "tvNav").children;
 
-test("TV: menú de texto con secciones, Buscar y Más; Inicio selected", async () => {
+test("TV: pestañas con secciones y Más, ícono Buscar; Inicio activa", async () => {
   const t = await tv();
   assert.equal(t.immersive, true);
   const c = navOf(t);
-  assert.deepEqual(c.slice(1).map((n) => n.labelText), ["Inicio", "Películas", "Series", "Anime", "Infantil", "Explorar", "Buscar", "Más"]);
-  assert.equal(c.find((n) => n.selected).labelText, "Inicio");
-  assert.equal(c.find((n) => n.key === "nav-peliculas").onPressed, "nav.peliculas");
-  assert.deepEqual(c.find((n) => n.key === "nav-search").onPressed, { go: { search: { q: "" } } });
+  const tabs = c.find((n) => n.type === "tabs");
+  assert.equal(tabs.onChange, "nav");
+  assert.deepEqual(tabs.tabs.map((x) => x.value), ["home", "peliculas", "series", "anime", "infantil", "explore", "menu"]);
+  assert.deepEqual(tabs.tabs.map((x) => x.label), ["Inicio", "Películas", "Series", "Anime", "Infantil", "Explorar", "Más"]);
+  assert.equal(tabs.value, "home");
+  const s = c.find((n) => n.key === "nav-search");
+  assert.equal(s.type, "IconButton");
+  assert.deepEqual(s.onPressed, { go: { search: { q: "" } } });
   assert.equal(t.onBack, undefined);
+});
+
+test("TV: screenEvent nav con value equivale a nav.<sección>", async () => {
+  const a = await screenEvent({ name: "nav", value: "series", state: STATE });
+  const b = await screenEvent({ name: "nav.series", state: STATE });
+  assert.ok(a);
+  assert.deepEqual(a, b);
 });
 
 test("TV: inicio con cabecera de foco, Top 10, géneros +18 y filas con focusData", async () => {
   const t = await tv();
   assert.equal(byKey(t, "tvBackdrop").focusSlot, "backdrop");
   assert.equal(byKey(t, "tvTitle").text, "Destacada");
-  assert.equal(byKey(t, "tvPlay").focusSlot, "play");
+  assert.equal(byKey(t, "tvPlay"), undefined);
+  assert.equal(nodes(t, (n) => n.focusSlot === "play").length, 0);
   assert.equal(byKey(t, "tvSub").focusSlot, "subtitle");
   const cards = nodes(t, (n) => n.type === "titleCard");
   assert.ok(cards.length > 50 && cards.every((c) => c.focusData && c.focusData.ref === c.item.ref));
@@ -63,7 +75,7 @@ test("TV sin focusDetails: titleRail y cabecera fija; sin immersive: menú bajo 
   assert.equal(nodes(t, (n) => n.type === "titleCard").length, 0);
   assert.equal(nodes(t, (n) => n.type === "titleRail").length, 5); // 4 filas + picks
   assert.equal(nodes(t, (n) => n.focusSlot || n.focusData).length, 0);
-  assert.ok(byKey(t, "tvInfo"));
+  assert.equal(byKey(t, "tvInfo"), undefined);
   const plain = await tv(STATE, []);
   assert.equal(plain.immersive, undefined);
   assert.equal(plain.body.children.at(-1).key, "tvNav"); // la cabecera fija corre bajo el menú flotante (Kino pone su barra encima)
@@ -78,12 +90,12 @@ test("TV: nav de mundo, Explorar y Más", async () => {
   assert.equal(e, null);
   const more = await tv({ ...STATE, tvSection: "menu" });
   assert.equal(more.onBack, "nav.home");
-  assert.equal(navOf(more).find((n) => n.selected).labelText, "Más");
+  assert.equal(navOf(more).find((n) => n.type === "tabs").value, "menu");
   assert.deepEqual(byKey(more, "menu").children.filter((n) => n.type === "ListTile").map((n) => n.onTap), ["toSettings", "toAdult"]);
   const items = Array.from({ length: 12 }, (_, i) => item("m" + i));
   const w = await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: true });
   assert.equal(w.onBack, "nav.home");
-  assert.equal(navOf(w).find((n) => n.selected).labelText, "Películas");
+  assert.equal(navOf(w).find((n) => n.type === "tabs").value, "peliculas");
   const g = byKey(w, "sec-3723");
   assert.equal(g.columns, 6);
   assert.deepEqual(g.onEndReached, { event: "secMore" });
@@ -91,7 +103,7 @@ test("TV: nav de mundo, Explorar y Más", async () => {
   assert.equal((await screenEvent({ name: "nav.home", state: {} })).state.tvSection, "home");
   const ex = await tv({ ...STATE, tvSection: "explore", filterSections: [{ id: 3723, name: "Películas" }], filterFacets: { genres: [], countries: [], years: [], audios: [] }, filterResults: items, filterTotal: 12 });
   assert.equal(ex.onBack, "nav.home");
-  assert.equal(navOf(ex).find((n) => n.selected).labelText, "Explorar");
+  assert.equal(navOf(ex).find((n) => n.type === "tabs").value, "explore");
   assert.ok(byKey(ex, "fres"));
 });
 
