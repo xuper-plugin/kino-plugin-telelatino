@@ -4969,7 +4969,7 @@ function homePage(state, caps = [], insets = {}) {
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const heroH = immersive ? fit(top + 520) : 320;
+  const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured2.map((f) => ({
     type: "heroCard",
     key: "hero-" + f.id,

@@ -110,7 +110,7 @@ function homePage(state, caps = [], insets = {}) {
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
 
-  const heroH = immersive ? fit(top + 520) : 320;
+  const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured.map((f) => ({
     type: "heroCard", key: "hero-" + f.id, title: f.title, h: heroH, image: f.backdrop,
     text: [f.year, f.genre].filter(Boolean).join(" · ") + (f.score ? ` · ★ ${f.score.toFixed(1)}` : ""),
