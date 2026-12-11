@@ -590,7 +590,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       const retry = name === "retry";
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => ({ ...out, state: { ...withCachedLive(out.state), welcomed, constsError: null }, ...(welcomed ? {} : { focus: "pwEnter" }) }); // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: null }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       if (hasConsts()) {
         // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV).
         const before = rawBlob();

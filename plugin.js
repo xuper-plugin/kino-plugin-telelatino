@@ -5017,7 +5017,7 @@ function paywallView(ctx) {
   const tvKids = [
     { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
     { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026", loading: true } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
+    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026" } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
     { type: "Text", key: "pwScan", style: "caption", color: "muted", textAlign: "center", text: T.es.scan, textEn: T.en.scan },
     { type: "Row", key: "pwQrs", mainAxisAlignment: "center", gap: 24, children: [
       { type: "Column", key: "pwQrK", crossAxisAlignment: "center", gap: 4, children: [
@@ -5038,7 +5038,7 @@ function paywallView(ctx) {
       { type: "ElevatedButton", key: "pwKofi", labelText: T.es.kofi, labelTextEn: T.en.kofi, onPressed: "pwKofi" },
       { type: "ElevatedButton", key: "pwCafecito", labelText: T.es.cafecito, labelTextEn: T.en.cafecito, onPressed: "pwCafecito" }
     ] }] },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026", loading: true } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
+    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026" } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
     { type: "Text", key: "pwEnterHint", style: "caption", color: "muted", textAlign: "center", text: T.es.enterHint, textEn: T.en.enterHint }
   ];
   return {
@@ -6045,7 +6045,10 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         }
       };
       const welcomed = isWelcomed();
-      const done = (out) => ({ ...out, state: { ...withCachedLive(out.state), welcomed, constsError: null }, ...welcomed ? {} : { focus: "pwEnter" } });
+      const done = (out) => {
+        const w = isWelcomed();
+        return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: null }, ...w ? {} : { focus: "pwEnter" } };
+      };
       if (hasConsts()) {
         const before = rawBlob();
         const skipVault = !retry && constsFresh();

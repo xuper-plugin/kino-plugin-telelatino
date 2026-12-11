@@ -387,7 +387,7 @@ test("bienvenida: solo la primera vez; primer cuadro, open carga detrás, Ingres
   _store.delete("welcomed");
   let tree = await screen({ state: {}, device: "tv" });
   assert.ok(has(tree, "pwEnter") && has(tree, "pwQr") && !has(tree, '"key":"loading"'));
-  assert.equal(enterBtn(tree).loading, true);
+  assert.equal(enterBtn(tree).loading, undefined); // enfocable: un botón con loading no toma el foco
   assert.equal(enterBtn(tree).labelText, "Cargando…");
   const open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.welcomed, false);
@@ -431,4 +431,13 @@ test("open sin constantes (vault no disponible) muestra la página de activació
     globalThis.kino = prev;
     _resetConsts();
   }
+});
+
+test("bienvenida: Ingresar pulsado mientras open carga: open no vuelve a mostrar la bienvenida", async () => {
+  _store.delete("welcomed");
+  const pending = screenEvent({ name: "open", state: {} });
+  await screenEvent({ name: "pwEnter", state: {} });
+  const open = await pending;
+  assert.equal(open.state.welcomed, true);
+  assert.equal(open.focus, undefined);
 });
