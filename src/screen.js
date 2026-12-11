@@ -11,6 +11,9 @@ import { KOFI, CAFECITO } from "./paywall.js";
 import { refreshConsts } from "./consts.js";
 import { fetchHomeCache, liveRow, writeLiveCache } from "./homeCache.js";
 import { liveNow } from "./live.js";
+import { tvMain } from "./tv/home.js";
+import { navSection } from "./tv/shell.js";
+import { navEvent, secMore } from "./tv/nav.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -373,7 +376,7 @@ const parentalOn = () => {
 
 // ── Routing ──
 
-export async function screen({ state, route, caps, insets }) {
+export async function screen({ state, route, caps, insets, device }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
   if (route && route.name === "filterPick" && state.account) {
@@ -391,7 +394,7 @@ export async function screen({ state, route, caps, insets }) {
       if (state.catError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.catError });
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
-      else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: "catMore", loadingMore: !!state.catLoading, done: !state.catNext });
+      else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
       const catTree = page(bar(head[0], head[1], backBtn), body);
       if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" }; // enriquecido TMDB de fondo
       return catTree;
@@ -408,7 +411,9 @@ export async function screen({ state, route, caps, insets }) {
     ]);
   }
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
-  const tree = homePage(state, Array.isArray(caps) ? caps : [], insets || {});
+  const tree = device === "tv"
+    ? tvMain({ state, caps: Array.isArray(caps) ? caps : [], insets: insets || {} }, { footballSection, filterPage })
+    : homePage(state, Array.isArray(caps) ? caps : [], insets || {});
   if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   return tree;
@@ -467,7 +472,11 @@ async function liveTick(state) {
 }
 
 export async function screenEvent({ name, value, arg, state = {}, route }) {
+  const nav = navSection(name); // TV: "nav.<section>"
+  if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });
   switch (name) {
+    case "secMore":
+      return secMore(state);
     case "open":
     case "retry": {
       const r = await refreshConsts();

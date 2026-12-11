@@ -1,0 +1,108 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { withConsts } from "./helpers/consts.js";
+
+globalThis.kino = withConsts({ storage: { get: () => null, set() {}, remove() {} }, fetch: async () => ({ status: 500, headers: {}, text: async () => "{}" }), error: (c, d) => Object.assign(new Error(c + ": " + d), { code: c }) });
+const { screen, screenEvent } = await import("../src/plugin.js");
+
+const item = (id, kind = "movie") => ({ id, ref: "ref:" + id, title: "T" + id, kind, poster: "https://p/" + id + ".jpg", year: "2022" });
+const row = (id, n, extra) => ({ id, title: "Fila " + id, titleEn: "Row " + id, ref: "browse:" + id, img: "", items: Array.from({ length: n }, (_, i) => item(id + "-" + i)), ...extra });
+const live = { id: "en-vivo-ahora", title: "En vivo ahora", titleEn: "Live now", img: "", items: [{ id: "L1", ref: "live:L1", title: "A vs B", kind: "live", teamA: "A", teamB: "B", crestA: "", crestB: "" }] };
+const STATE = {
+  ready: true, account: { remainingDays: 3 },
+  home: [live, row("g1", 15), row("g2", 15), row("g3", 15), row("g4", 15)],
+  featured: [{ id: "F1", ref: "ref:F1", title: "Destacada", kind: "movie", year: "2024", genre: "Acción", backdrop: "https://b/f1.jpg" }],
+  top10: Array.from({ length: 10 }, (_, i) => ({ ...item("top" + i), score: 9 - i / 10 })),
+  picks: [{ id: "P1", ref: "ref:P1", title: "Pick", kind: "movie", year: "2023", genre: "Drama", backdrop: "https://b/p1.jpg" }],
+};
+const FULL = ["immersive", "focusDetails", "searchHere"];
+const tv = (state = STATE, caps = FULL) => screen({ state, route: { name: "main" }, caps, insets: { top: 0, bottom: 0, left: 0, right: 0 }, device: "tv" });
+const walk = (n, f) => { if (n && typeof n === "object") { if (Array.isArray(n)) n.forEach((x) => walk(x, f)); else { if (n.type) f(n); Object.values(n).forEach((x) => walk(x, f)); } } };
+const nodes = (t, pred) => { const out = []; walk(t, (n) => { if (!pred || pred(n)) out.push(n); }); return out; };
+const byKey = (t, k) => nodes(t, (n) => n.key === k)[0];
+const navOf = (t) => byKey(t, "tvNav").children;
+
+test("TV: menú de texto con secciones, Buscar y Más; Inicio selected", async () => {
+  const t = await tv();
+  assert.equal(t.immersive, true);
+  const c = navOf(t);
+  assert.deepEqual(c.slice(1).map((n) => n.labelText), ["Inicio", "Películas", "Series", "Anime", "Infantil", "Explorar", "Buscar", "Más"]);
+  assert.equal(c.find((n) => n.selected).labelText, "Inicio");
+  assert.equal(c.find((n) => n.key === "nav-peliculas").onPressed, "nav.peliculas");
+  assert.deepEqual(c.find((n) => n.key === "nav-search").onPressed, { go: { search: { q: "" } } });
+  assert.equal(t.onBack, undefined);
+});
+
+test("TV: inicio con cabecera de foco, Top 10, géneros +18 y filas con focusData", async () => {
+  const t = await tv();
+  assert.equal(byKey(t, "tvBackdrop").focusSlot, "backdrop");
+  assert.equal(byKey(t, "tvTitle").text, "Destacada");
+  assert.equal(byKey(t, "tvPlay").focusSlot, "play");
+  assert.equal(byKey(t, "tvSub").focusSlot, "subtitle");
+  const cards = nodes(t, (n) => n.type === "titleCard");
+  assert.ok(cards.length > 50 && cards.every((c) => c.focusData && c.focusData.ref === c.item.ref));
+  assert.equal(nodes(t, (n) => n.key && n.key.startsWith("topN-")).length, 10);
+  assert.ok(nodes(t, (n) => n.key && n.key.startsWith("top-")).every((n) => n.focusData));
+  const moods = byKey(t, "moodsRow").children;
+  assert.deepEqual(moods.map((m) => m.key), ["mood-g1", "mood-g2", "mood-g3", "mood-g4", "mood-adult"]);
+  assert.deepEqual(moods[0].onTap, { event: "openGenre", arg: "g1" });
+  assert.equal(moods[4].onTap, "toAdult");
+  // orden: en vivo, Top 10, géneros, filas
+  const order = byKey(t, "tvRows").children.map((n) => n.key);
+  assert.ok(order.indexOf("live-grid") < order.indexOf("top10") && order.indexOf("top10") < order.indexOf("moods") && order.indexOf("moods") < order.indexOf("rail-g1"));
+});
+
+test("TV: <= 600 nodos", async () => {
+  const t = await tv();
+  assert.ok(nodes(t).length <= 600, "nodos: " + nodes(t).length);
+});
+
+test("TV sin focusDetails: titleRail y cabecera fija; sin immersive: menú bajo la barra de Kino", async () => {
+  const t = await tv(STATE, ["searchHere"]);
+  assert.equal(t.immersive, undefined);
+  assert.equal(nodes(t, (n) => n.type === "titleCard").length, 0);
+  assert.equal(nodes(t, (n) => n.type === "titleRail").length, 5); // 4 filas + picks
+  assert.equal(nodes(t, (n) => n.focusSlot || n.focusData).length, 0);
+  assert.ok(byKey(t, "tvInfo"));
+  const plain = await tv(STATE, []);
+  assert.equal(plain.immersive, undefined);
+  assert.equal(plain.body.children.at(-1).key, "tvNav"); // la cabecera fija corre bajo el menú flotante (Kino pone su barra encima)
+  assert.ok(byKey(plain, "tvHead") && byKey(plain, "tvRows"));
+  const world = await tv({ ...STATE, tvSection: "series", secId: 3724, secItems: [item("s1")] }, []);
+  assert.deepEqual(world.body.children.map((n) => n.key), ["tvNav", "cineContent"]); // menú bajo la barra de Kino
+  assert.deepEqual(navOf(plain).find((n) => n.key === "nav-search").onPressed, { go: { searchScreen: true } });
+});
+
+test("TV: nav de mundo, Explorar y Más", async () => {
+  const e = await screenEvent({ name: "nav.nope", state: STATE });
+  assert.equal(e, null);
+  const more = await tv({ ...STATE, tvSection: "menu" });
+  assert.equal(more.onBack, "nav.home");
+  assert.equal(navOf(more).find((n) => n.selected).labelText, "Más");
+  assert.deepEqual(byKey(more, "menu").children.filter((n) => n.type === "ListTile").map((n) => n.onTap), ["toSettings", "toAdult"]);
+  const items = Array.from({ length: 12 }, (_, i) => item("m" + i));
+  const w = await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: true });
+  assert.equal(w.onBack, "nav.home");
+  assert.equal(navOf(w).find((n) => n.selected).labelText, "Películas");
+  const g = byKey(w, "sec-3723");
+  assert.equal(g.columns, 6);
+  assert.deepEqual(g.onEndReached, { event: "secMore" });
+  assert.equal(g.done, false);
+  assert.equal((await screenEvent({ name: "nav.home", state: {} })).state.tvSection, "home");
+  const ex = await tv({ ...STATE, tvSection: "explore", filterSections: [{ id: 3723, name: "Películas" }], filterFacets: { genres: [], countries: [], years: [], audios: [] }, filterResults: items, filterTotal: 12 });
+  assert.equal(ex.onBack, "nav.home");
+  assert.equal(navOf(ex).find((n) => n.selected).labelText, "Explorar");
+  assert.ok(byKey(ex, "fres"));
+});
+
+test("secMore sin más páginas no hace nada", async () => {
+  assert.equal(await screenEvent({ name: "secMore", state: { secNext: false } }), null);
+});
+
+test("teléfono: device phone y sin device dan el mismo árbol, sin menú TV", async () => {
+  const args = { state: STATE, route: { name: "main" }, caps: FULL, insets: {} };
+  const a = await screen({ ...args, device: "phone" }), b = await screen(args);
+  assert.deepEqual(a, b);
+  assert.equal(nodes(a, (n) => n.key === "tvNav").length, 0);
+  assert.ok(nodes(a, (n) => n.type === "heroCard").length >= 1);
+});

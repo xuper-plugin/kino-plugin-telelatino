@@ -143,7 +143,7 @@ test("openGenre carga la categoría con browse real y la pinta paginada", async 
   assert.equal(tree.appBar.title, "Drama");
   const grid = tree.body.children[0].children.find((n) => n.type === "titleGrid");
   assert.equal(grid.items.length, 2);
-  assert.equal(grid.onEndReached, "catMore"); // pagina al llegar al final
+  assert.deepEqual(grid.onEndReached, { event: "catMore" }); // pagina al llegar al final
   assert.equal(grid.done, false); // hay catNext
   assert.equal(await screenEvent({ name: "catMore", state: homeState({ catId: "B", catItems: [item(1)], catNext: null }) }), null); // sin next no pagina
 });
