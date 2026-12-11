@@ -71,7 +71,7 @@ function worldView(ctx, sec) {
   const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }]
     : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }]
       : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin("Sin títulos", "No titles") }]
-        : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }];
+        : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...(state.secNext ? [{ type: "ElevatedButton", key: "secMoreBtn", icon: "expand_more", labelText: "Cargar más", labelTextEn: "Load more", onPressed: { event: "secMore" } }] : [])];
   const body = { type: "Column", key: "secPage", flex: 1, gap: 12, padding: { top: 0, bottom: 0, start: sp(48 + c.insets.left), end: sp(16 + c.insets.right) }, children: [
     { type: "Text", key: "secTitle", style: "h4", bold: true, ...twin(sec.label, sec.labelEn) }, ...content] };
   return tvShell(ctx, { section: sec.id, body, root: rootOf(sec.id) });

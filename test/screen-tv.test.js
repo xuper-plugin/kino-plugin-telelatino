@@ -69,6 +69,19 @@ test("TV: <= 600 nodos", async () => {
   assert.ok(nodes(t).length <= 600, "nodos: " + nodes(t).length);
 });
 
+test("TV inmersivo: tvScrimTop va tras el fondo, antes del cuerpo y de tvNav, sin descartes y ≤600 nodos; el teléfono no cambia", async () => {
+  const { checkScreenTree } = await import("../sdk/screen.mjs");
+  const t = await screen({ state: STATE, route: { name: "main" }, caps: FULL, insets: { top: 20, bottom: 0, left: 0, right: 0 }, device: "tv" });
+  const kids = t.body.children.map((n) => n.key);
+  const i = kids.indexOf("tvScrimTop");
+  assert.ok(i >= 1 && kids[kids.length - 1] === "tvNav" && i < kids.length - 2, kids.join()); // fondo < scrim < cuerpo < menú
+  const r = checkScreenTree(t, "es", undefined, { apiVersion: 35 });
+  assert.deepEqual(r.dropped, []);
+  assert.ok(nodes(r.tree).length <= 600);
+  const ph = await screen({ state: STATE, route: { name: "main" }, caps: FULL, insets: { top: 0, bottom: 0, left: 0, right: 0 }, device: "phone" });
+  assert.equal(byKey(ph, "tvScrimTop"), undefined);
+});
+
 test("TV sin focusDetails: titleRail y cabecera fija; sin immersive: menú bajo la barra de Kino", async () => {
   const t = await tv(STATE, ["searchHere"]);
   assert.equal(t.immersive, undefined);
@@ -136,4 +149,16 @@ test("TV: el fondo de TMDB se guarda corto (/<id>.jpg); uno largo que no es de T
   const s = slimHome([{ id: "t1", title: "T", ref: "x", items: [{ id: "A1", ref: "v:A1:1", title: "A", kind: "movie", poster: "https://p/a.jpg", backdrop: url }] }]);
   assert.equal(s.home[0].items[0].bd, "/abc123.jpg");
   assert.equal(slimHome([{ id: "t2", title: "T", ref: "x", items: [{ id: "A2", ref: "v:A2:1", title: "A", kind: "movie", backdrop: "https://x/" + "y".repeat(200) }] }]).home[0].items[0].bd, undefined);
+});
+
+test("TV mundo: secMoreBtn solo con secNext, mismo evento secMore, sin descartes y ≤600 nodos", async () => {
+  const { checkScreenTree } = await import("../sdk/screen.mjs");
+  const items = Array.from({ length: 12 }, (_, i) => item("m" + i));
+  const w = await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: true });
+  assert.deepEqual(byKey(w, "secMoreBtn").onPressed, { event: "secMore" });
+  assert.equal(byKey(w, "sec-3723").flex, 1);
+  const r = checkScreenTree(w, "es", undefined, { apiVersion: 35 });
+  assert.deepEqual(r.dropped, []);
+  assert.ok(nodes(r.tree).length <= 600);
+  assert.equal(byKey(await tv({ ...STATE, tvSection: "peliculas", secId: 3723, secItems: items, secNext: false }), "secMoreBtn"), undefined);
 });

@@ -2,6 +2,7 @@
 // logo · Inicio · Películas · Series · Anime · Infantil · Explorar · Buscar · Más, the active section `selected`.
 // Immersive (or a body that runs under the nav: `inset: false`): the nav floats over a Stack; else Column [nav, content] under Kino's bar.
 import { LOGO } from "../logo.js";
+import { scrimTop } from "./brand.js";
 
 const PILL_TOP = 8; // dp under the status bar
 const TV_RIGHT = 96; // the nav stops short of Kino's Close
@@ -63,7 +64,9 @@ export function tvShell(ctx, { section = "home", body, root = {}, inset = true, 
       { type: "Spacer", key: "cineTop", h: snap(PILL_TOP + 56) },
       { type: "Column", key: "cineContent", flex: 1, padding: { start: sp(insets.left), end: sp(insets.right), bottom: sp(insets.bottom) }, children: nodes }] }] : nodes;
     const floating = { ...nav, positioned: { top: PILL_TOP + insets.top, left: 48 + insets.left, right: TV_RIGHT + insets.right } };
-    return { type: "Scaffold", ...(c.immersive ? { immersive: true } : {}), ...root, body: { type: "Stack", key: "cine", children: [...back, ...content, floating] } };
+    // top strip behind the nav so its tabs read over a light backdrop; between the backdrop and the body (does not dim the header)
+    const topScrim = { type: "Image", key: "tvScrimTop", url: scrimTop(), fit: "cover", alt: "", altEn: "", h: snap(140 + insets.top), positioned: { top: 0, left: 0, right: 0, height: snap(140 + insets.top) } };
+    return { type: "Scaffold", ...(c.immersive ? { immersive: true } : {}), ...root, body: { type: "Stack", key: "cine", children: [...back, topScrim, ...content, floating] } };
   }
   return { type: "Scaffold", ...root, body: { type: "Column", key: "cine", children: [nav, { type: "Column", key: "cineContent", flex: 1, children: nodes }] } };
 }
