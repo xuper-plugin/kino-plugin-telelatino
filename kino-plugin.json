@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -12,7 +12,7 @@
     "surface": "#171922",
     "highlight": "#F4F1EC"
   },
-  "description": "Películas y series de TeleLatino TV. Entra con un toque y disfruta 3 días de prueba gratis.",
+  "description": "Películas y series de TeleLatino TV. Entra con un toque.",
   "discoverable": true,
   "capabilities": [
     "search",
@@ -82,6 +82,6 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "649b525d0a63f3221b318ef83e8bc0f847b7be582a17e39f1869ca4bb909a7254b478eee423c2612767154e2586aa4b49dbe9b6318aaa983ee6b11dbbd680f07"
+    "value": "ddc0e1a7baab63b74c8f08e4c6586e5b513e858dc9f44a15c54e91a86547695a77e97d4d05b73ef60894bd853a86358b9b59f0a03b1c8a1eef96cd767f1c040e"
   }
 }
