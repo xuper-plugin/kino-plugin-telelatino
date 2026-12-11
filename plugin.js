@@ -5148,9 +5148,18 @@ function tvNav(section2, searchHere) {
     }
   ] };
 }
+function rowWrap(n) {
+  if (!n || typeof n !== "object" || Array.isArray(n)) return n;
+  let out = Array.isArray(n.children) ? { ...n, children: n.children.map(rowWrap) } : n;
+  if (out.type === "SingleChildScrollView" && out.direction === "horizontal" && out.children.length > 1) {
+    const { gap, children, ...rest } = out;
+    out = { ...rest, children: [{ type: "Row", key: out.key + "-in", ...gap != null ? { gap } : {}, children }] };
+  }
+  return out;
+}
 function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = true, back = [] } = {}) {
   const c = caps(ctx);
-  const nodes = Array.isArray(body) ? body : [body];
+  const nodes = (Array.isArray(body) ? body : [body]).map(rowWrap);
   const { insets } = c;
   const nav = tvNav(section2, c.searchHere);
   if (c.immersive || !inset) {

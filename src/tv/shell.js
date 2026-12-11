@@ -54,9 +54,22 @@ function tvNav(section, searchHere) {
  * The TV frame around `body` (a node or a list) for [section]. `root`: fields of the root Scaffold (onBack, every).
  * `inset: false` lets the body run under the floating nav (the caller positions it); `back`: nodes drawn behind (backdrop, scrims).
  */
+// Kino (TvScreenFocusRules.tvMultiAcross) trata un scroll horizontal como una columna: al subir a una fila entra por su última
+// tarjeta («Ver todo») y no por la más cercana. Con las tarjetas dentro de un Row, Kino ve "varias lado a lado" y deja que
+// Android elija por geometría. shortcut: quitar cuando Kino trate el scroll horizontal como fila.
+function rowWrap(n) {
+  if (!n || typeof n !== "object" || Array.isArray(n)) return n;
+  let out = Array.isArray(n.children) ? { ...n, children: n.children.map(rowWrap) } : n;
+  if (out.type === "SingleChildScrollView" && out.direction === "horizontal" && out.children.length > 1) {
+    const { gap, children, ...rest } = out;
+    out = { ...rest, children: [{ type: "Row", key: out.key + "-in", ...(gap != null ? { gap } : {}), children }] };
+  }
+  return out;
+}
+
 export function tvShell(ctx, { section = "home", body, root = {}, inset = true, back = [] } = {}) {
   const c = caps(ctx);
-  const nodes = Array.isArray(body) ? body : [body];
+  const nodes = (Array.isArray(body) ? body : [body]).map(rowWrap);
   const { insets } = c;
   const nav = tvNav(section, c.searchHere);
   if (c.immersive || !inset) {

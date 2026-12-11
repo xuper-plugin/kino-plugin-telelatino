@@ -55,7 +55,7 @@ test("TV: inicio con cabecera de foco, Top 10, géneros +18 y filas con focusDat
   assert.ok(cards.length > 50 && cards.every((c) => c.focusData && c.focusData.ref === c.item.ref));
   assert.equal(nodes(t, (n) => n.key && n.key.startsWith("topN-")).length, 10);
   assert.ok(nodes(t, (n) => n.key && n.key.startsWith("top-")).every((n) => n.focusData));
-  const moods = byKey(t, "moodsRow").children;
+  const moods = byKey(t, "moodsRow-in").children; // en un Row dentro del scroll (foco de Kino)
   assert.deepEqual(moods.map((m) => m.key), ["mood-g1", "mood-g2", "mood-g3", "mood-g4", "mood-adult"]);
   assert.deepEqual(moods[0].onTap, { event: "openGenre", arg: "g1" });
   assert.equal(moods[4].onTap, "toAdult");
