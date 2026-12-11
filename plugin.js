@@ -5154,6 +5154,10 @@ function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = tru
   return { type: "Scaffold", ...root, body: { type: "Column", key: "cine", children: [nav, { type: "Column", key: "cineContent", flex: 1, children: nodes }] } };
 }
 
+// src/tv/moreArt.js
+var MORE_POSTER = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAEsBAMAAAB01OGNAAAAD1BMVEUqLTZfYmiVlpvKy83////XrFxkAAAABXRSTlP//////9a04d4AAAD2SURBVHja7djbCcJQEEXRGNOBFiCSArQDCdN/TUL8jg+49wRhTQPLnZjXDENgRggEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgkI5zqnt341BVl97IVFVLb+RcgZS5AilrSe+UqQIpYyVSZilSpEiRsj7SrxvTMuX1izdnaXjst6dFyvETcmv2sH0zj395TY0crsiJj/yFMxfjnnfIUYgQIUKE7PKJfY69n0bWHr0XOJFVVGSpFlkP/n5hQSAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBfDdPejqJCRULJdEAAAAASUVORK5CYII=";
+var MORE_BACKDROP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0BAMAAAAXyugiAAAAD1BMVEUqLTZfYmiVlpvKy83////XrFxkAAAABXRSTlP//////9a04d4AAADxSURBVHja7dnbDYIAEEVBRAvwwwZMKEATGlBv/zURC8AvoxedrWByeLPDUD4jICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg4B/M7lzum3OtBh6SHJuBU5JbM3BOecJnweqEp5QnHNOecJJQQgkllFBCCT/8ir8+DQn3L3y51JxtK3NvecVfm4cP9x84xPUXSf1tZqPPuklAAQUUUEABBfzS1P8Crv+Jvok1RPUip34VVr9MrF/Hvvu2CggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICNg2C4yWbaDv1BB7AAAAAElFTkSuQmCC";
+
 // src/tv/rows.js
 var twin2 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
 var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
@@ -5178,18 +5182,12 @@ function focusDataOf(card, backdrops = {}, withLogo = false) {
     ...withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}
   };
 }
-var moreCard = (key, onTap, h = 210) => ({
-  type: "Column",
+var moreCard = (key, onTap, size = "medium") => ({
+  type: "titleCard",
   key: key + "-more",
-  w: snap(h * 2 / 3),
-  h: snap(h),
-  radius: "medium",
-  background: "surfaceVariant",
-  align: "center",
-  justify: "center",
-  gap: 8,
+  size,
   onTap,
-  children: [{ type: "Icon", key: key + "-moreIcon", name: "arrow_forward" }, { type: "Text", key: key + "-moreText", style: "label", bold: true, textAlign: "center", ...twin2("Ver todo", "See all") }]
+  item: { id: key + "-more", ref: key + "-more", title: "Ver todo", kind: "movie", poster: MORE_POSTER, backdrop: MORE_BACKDROP }
 });
 function railNode(row, { wide = false, focus } = {}) {
   const key = "rail-" + slug(row.id);
@@ -5205,7 +5203,7 @@ function railNode(row, { wide = false, focus } = {}) {
         size: wide ? "large" : "medium",
         focusData: focus(it)
       })),
-      ...row.ref ? [moreCard(key, { go: { browse: { ref: row.ref, title: row.title, titleEn } } }, wide ? 270 : 210)] : []
+      ...row.ref ? [moreCard(key, { go: { browse: { ref: row.ref, title: row.title, titleEn } } }, wide ? "large" : "medium")] : []
     ] }
   ] };
 }

@@ -51,7 +51,7 @@ test("TV: inicio con cabecera de foco, Top 10, géneros +18 y filas con focusDat
   assert.equal(byKey(t, "tvPlay"), undefined);
   assert.equal(nodes(t, (n) => n.focusSlot === "play").length, 0);
   assert.equal(byKey(t, "tvSub").focusSlot, "subtitle");
-  const cards = nodes(t, (n) => n.type === "titleCard");
+  const cards = nodes(t, (n) => n.type === "titleCard" && !n.key.endsWith("-more")); // «Ver todo» no lleva focusData
   assert.ok(cards.length > 50 && cards.every((c) => c.focusData && c.focusData.ref === c.item.ref));
   assert.equal(nodes(t, (n) => n.key && n.key.startsWith("topN-")).length, 10);
   assert.ok(nodes(t, (n) => n.key && n.key.startsWith("top-")).every((n) => n.focusData));
