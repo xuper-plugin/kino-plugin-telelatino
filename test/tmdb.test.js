@@ -32,5 +32,5 @@ test("art(): tv y movie con tamaños; null sin match", async () => {
   assert.equal(calls[1][1].year, "2019");
   assert.equal(await t.art({ title: "Nada", kind: "movie" }), null);
   delete globalThis.kino.tmdb;
-  assert.equal(await t.art({ title: "Peli", kind: "movie" }), null);
+  assert.equal(await t.art({ title: "Peli", kind: "movie" }), undefined); // sin TMDB no es "no lo conoce": otra ronda
 });

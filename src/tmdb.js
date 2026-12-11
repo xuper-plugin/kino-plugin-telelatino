@@ -159,7 +159,7 @@ export function makeTmdb({ now = () => Date.now() } = {}) {
     const tv = kind === "series";
     const y = /^\d{4}$/.test(String(year || "")) ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
     const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
-    if (body === null) return null;
+    if (body === null) return undefined; // TMDB no contestó (rate_limited, tiempo): no es "no lo conoce"
     const r = tv ? pickRaw(body, title, "name", "original_name") : pickRaw(body, title, "title", "original_title");
     if (r === null) return null;
     const a = artOf(r);

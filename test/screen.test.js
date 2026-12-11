@@ -379,3 +379,19 @@ test("género: botón catMoreBtn solo con catNext (teléfono y TV), mismo evento
     assert.ok(!(await get(null)).body.children.some((n) => n.key === "catMoreBtn"), device + " sin catNext");
   }
 });
+
+test("catEnrich: TMDB rechaza (rate_limited) → sigue pendiente y espera 10 s antes de otra ronda; tras 6 rondas para", async () => {
+  const items = Array.from({ length: 12 }, (_, n) => ({ id: "rl" + n, ref: "r" + n, title: "Sin respuesta " + n, kind: "movie", poster: "https://portal/p.jpg" }));
+  const had = globalThis.kino.tmdb;
+  globalThis.kino.tmdb = async () => { throw Object.assign(new Error("rate_limited"), { code: "rate_limited" }); };
+  try {
+    const a = await screenEvent({ name: "catEnrich", state: { catItems: items, catEnrichPending: true } });
+    assert.equal(a.state.catEnrichPending, true);
+    assert.equal(a.state.catEnrichRound, 1);
+    assert.ok(a.state.catEnrichAt > 0);
+    assert.equal(a.state.catItems.length, 12, "the page is kept");
+    assert.equal(await screenEvent({ name: "catEnrich", state: { catItems: items, catEnrichPending: true, catEnrichRound: 1, catEnrichAt: Date.now() } }), null, "inside the 10 s window: no call");
+    const last = await screenEvent({ name: "catEnrich", state: { catItems: items, catEnrichPending: true, catEnrichRound: 5, catEnrichAt: Date.now() - 11000 } });
+    assert.equal(last.state.catEnrichPending, false, "6 rounds at most");
+  } finally { globalThis.kino.tmdb = had; }
+});

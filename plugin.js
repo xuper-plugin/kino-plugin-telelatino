@@ -3955,7 +3955,7 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     const tv = kind === "series";
     const y = /^\d{4}$/.test(String(year || "")) ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
     const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
-    if (body === null) return null;
+    if (body === null) return void 0;
     const r = tv ? pickRaw(body, title, "name", "original_name") : pickRaw(body, title, "title", "original_title");
     if (r === null) return null;
     const a = artOf(r);
@@ -5411,10 +5411,12 @@ function slimHome(rows) {
 }
 var MAX_ART = 40;
 var BATCH = 6;
-async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 9e3) {
+var TMDB_IMG = "https://image.tmdb.org/";
+var noArt = /* @__PURE__ */ new Set();
+async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 9e3, maxFresh = MAX_ART) {
   const seen = /* @__PURE__ */ new Set(), todo = [];
   const add = (i2, hero) => {
-    if (i2 && !seen.has(i2.id) && todo.length < MAX_ART) {
+    if (i2 && !seen.has(i2.id) && !noArt.has(i2.id) && (hero || !String(i2.poster || "").startsWith(TMDB_IMG))) {
       seen.add(i2.id);
       todo.push({ i: i2, hero });
     }
@@ -5422,16 +5424,37 @@ async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 
   feat.forEach((i2) => add(i2, true));
   rows.forEach((r) => add(r.items.find((i2) => i2.backdrop) || r.items.find((i2) => i2.poster), false));
   rows.forEach((r) => r.items.forEach((i2) => add(i2, false)));
-  for (let n = 0; n < todo.length && deadline - Date.now() > 2e3; n += BATCH) {
-    await Promise.all(todo.slice(n, n + BATCH).map(async ({ i: i2, hero }) => {
-      const a = await tmdb.art({ title: i2.title, year: i2.year, kind: i2.kind }, deadline).catch(() => null);
-      if (!a) return;
+  const cap = todo.slice(0, maxFresh);
+  let answered = 0;
+  for (let n = 0; n < cap.length && deadline - Date.now() > 2e3; n += BATCH) {
+    await Promise.all(cap.slice(n, n + BATCH).map(async ({ i: i2, hero }) => {
+      const a = await tmdb.art({ title: i2.title, year: i2.year, kind: i2.kind }, deadline).catch(() => void 0);
+      if (a === void 0) return;
+      answered++;
+      if (!a) {
+        noArt.add(i2.id);
+        return;
+      }
       if (a.poster) i2.poster = a.poster;
       if (a.backdrop) i2.backdrop = hero ? a.backdropLarge : a.backdrop;
       if (a.backdropLarge) i2.backdropLarge = a.backdropLarge;
     }));
   }
+  return todo.length - answered;
 }
+var TMDB_PER_ROUND = 8;
+var TMDB_WINDOW_MS = 1e4;
+var ENRICH_ROUNDS = 6;
+async function enrichRound(state, key, p) {
+  const list = state[key];
+  if (!Array.isArray(list) || !list.length) return { state: { [p + "Pending"]: false } };
+  if (state[p + "At"] && Date.now() - state[p + "At"] < TMDB_WINDOW_MS) return null;
+  const items = list.map((i2) => ({ ...i2 }));
+  const left = await enrichArt([{ items }], [], void 0, Date.now() + 9e3, TMDB_PER_ROUND).catch(() => 0);
+  const round = (state[p + "Round"] || 0) + 1, more = left > 0 && round < ENRICH_ROUNDS;
+  return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
+}
+var ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
 async function loadHome(deadline = Date.now() + 15e3, enrich2 = true) {
   try {
     const hc = await fetchHomeCache();
@@ -5556,7 +5579,7 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null, filterEnrichPending: r.items.length > 0 };
+    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null, filterEnrichPending: r.items.length > 0, ...ENRICH_RESET("filterEnrich") };
   } catch (e) {
     return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) };
   }
@@ -5731,20 +5754,10 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       return enrichTick();
     case "liveLoad":
       return liveTick(state);
-    case "catEnrich": {
-      if (!Array.isArray(state.catItems) || !state.catItems.length) return { state: { catEnrichPending: false } };
-      const items = state.catItems.map((i2) => ({ ...i2 }));
-      await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
-      });
-      return { state: { catItems: fitList(state, "catItems", items), catEnrichPending: false } };
-    }
-    case "filterEnrich": {
-      if (!Array.isArray(state.filterResults) || !state.filterResults.length) return { state: { filterEnrichPending: false } };
-      const items = state.filterResults.map((i2) => ({ ...i2 }));
-      await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
-      });
-      return { state: { filterResults: fitList(state, "filterResults", items), filterEnrichPending: false } };
-    }
+    case "catEnrich":
+      return enrichRound(state, "catItems", "catEnrich");
+    case "filterEnrich":
+      return enrichRound(state, "filterResults", "filterEnrich");
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
@@ -5758,7 +5771,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       if (!row || !row.ref) return { route: route2 };
       try {
         const { items, next } = await browse(row.ref);
-        return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null, catEnrichPending: Array.isArray(items) && items.length > 0 } };
+        return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null, catEnrichPending: Array.isArray(items) && items.length > 0, ...ENRICH_RESET("catEnrich") } };
       } catch (e) {
         return { route: route2, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } };
       }
@@ -5770,7 +5783,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i2) => i2.id));
         const fresh = items.filter((i2) => !seen.has(i2.id));
-        return { state: { catItems: fitList(state, "catItems", [...state.catItems || [], ...fresh]), catNext: next || null, catEnrichPending: true } };
+        return { state: { catItems: fitList(state, "catItems", [...state.catItems || [], ...fresh]), catNext: next || null, catEnrichPending: true, ...ENRICH_RESET("catEnrich") } };
       } catch (_) {
         return { state: { catNext: null } };
       }
