@@ -148,6 +148,20 @@ test("openGenre carga la categoría con browse real y la pinta paginada", async 
   assert.equal(await screenEvent({ name: "catMore", state: homeState({ catId: "B", catItems: [item(1)], catNext: null }) }), null); // sin next no pagina
 });
 
+test("lazy: la pantalla de género pide el tic y catEnrich mete pósters de TMDB (sin bloquear el open)", async () => {
+  const log = [];
+  globalThis.kino.tmdb = tmdbFake(log);
+  try {
+    const st = homeState({ catId: "B", catItems: [{ id: "x", title: "Peli", year: "2022", kind: "movie", poster: "https://p/x.jpg" }], catNext: null, catEnrichPending: true });
+    const tree = await screen({ state: st, route: { name: "category", params: { id: "B" } } });
+    assert.deepEqual(tree.every, { ms: 1200, event: "catEnrich" }); // el render pide el tic, no enriquece inline
+    const out = (await screenEvent({ name: "catEnrich", state: st })).state;
+    assert.equal(out.catEnrichPending, false); // el tic apaga el timer (una vez)
+    assert.equal(out.catItems[0].poster, "https://image.tmdb.org/t/p/w342/p.jpg");
+    assert.equal((await screen({ state: out, route: { name: "category", params: { id: "B" } } })).every, undefined); // ya enriquecido: no repite
+  } finally { delete globalThis.kino.tmdb; }
+});
+
 test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin imagen solo el texto", async () => {
   const st = homeState();
   st.home[0].img = "https://p/b1.jpg";

@@ -5198,7 +5198,9 @@ function filterPage(state) {
     body.push(t(n, n.replace("t\xEDtulos", "titles"), { style: "caption", color: "muted" }));
     body.push({ type: "titleGrid", key: "fres", items: res, columns: 3 });
   }
-  return page(bar("Filtrar", "Filter", backBtn), body);
+  const fTree = page(bar("Filtrar", "Filter", backBtn), body);
+  if (state.filterEnrichPending && Array.isArray(res) && res.length) fTree.every = { ms: 1200, event: "filterEnrich" };
+  return fTree;
 }
 function filterPickPage(state, facetId) {
   const f = FACETS.find((x2) => x2.id === facetId);
@@ -5221,10 +5223,7 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    const items = r.items;
-    await enrichArt([{ items }], [], void 0, Date.now() + 6e3).catch(() => {
-    });
-    return { filter, filterResults: items, filterTotal: r.total, filterError: null };
+    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null, filterEnrichPending: r.items.length > 0 };
   } catch (e) {
     return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) };
   }
@@ -5310,7 +5309,9 @@ async function screen({ state, route, caps, insets }) {
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin t\xEDtulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: "catMore", loadingMore: !!state.catLoading, done: !state.catNext });
-      return page(bar(head[0], head[1], backBtn), body);
+      const catTree = page(bar(head[0], head[1], backBtn), body);
+      if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" };
+      return catTree;
     }
     if (row) return page(
       bar(head[0], head[1], backBtn),
@@ -5376,6 +5377,20 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
     }
     case "enrich":
       return enrichTick();
+    case "catEnrich": {
+      if (!Array.isArray(state.catItems) || !state.catItems.length) return { state: { catEnrichPending: false } };
+      const items = state.catItems.map((i2) => ({ ...i2 }));
+      await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
+      });
+      return { state: { catItems: items, catEnrichPending: false } };
+    }
+    case "filterEnrich": {
+      if (!Array.isArray(state.filterResults) || !state.filterResults.length) return { state: { filterEnrichPending: false } };
+      const items = state.filterResults.map((i2) => ({ ...i2 }));
+      await enrichArt([{ items }], [], void 0, Date.now() + 9e3).catch(() => {
+      });
+      return { state: { filterResults: items, filterEnrichPending: false } };
+    }
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
@@ -5389,9 +5404,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       if (!row || !row.ref) return { route: route2 };
       try {
         const { items, next } = await browse(row.ref);
-        await enrichArt([{ items }], [], void 0, Date.now() + 6e3).catch(() => {
-        });
-        return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null } };
+        return { route: route2, state: { catId: id, catItems: items, catNext: next || null, catError: null, catEnrichPending: Array.isArray(items) && items.length > 0 } };
       } catch (e) {
         return { route: route2, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } };
       }
@@ -5403,9 +5416,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i2) => i2.id));
         const fresh = items.filter((i2) => !seen.has(i2.id));
-        await enrichArt([{ items: fresh }], [], void 0, Date.now() + 6e3).catch(() => {
-        });
-        return { state: { catItems: [...state.catItems || [], ...fresh], catNext: next || null } };
+        return { state: { catItems: [...state.catItems || [], ...fresh], catNext: next || null, catEnrichPending: true } };
       } catch (_) {
         return { state: { catNext: null } };
       }

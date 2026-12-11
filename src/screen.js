@@ -295,7 +295,9 @@ function filterPage(state) {
     body.push(t(n, n.replace("títulos", "titles"), { style: "caption", color: "muted" }));
     body.push({ type: "titleGrid", key: "fres", items: res, columns: 3 }); // shortcut: solo la primera página (48), sin "ver más"
   }
-  return page(bar("Filtrar", "Filter", backBtn), body);
+  const fTree = page(bar("Filtrar", "Filter", backBtn), body);
+  if (state.filterEnrichPending && Array.isArray(res) && res.length) fTree.every = { ms: 1200, event: "filterEnrich" }; // enriquecido TMDB de fondo
+  return fTree;
 }
 
 function filterPickPage(state, facetId) {
@@ -314,10 +316,8 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    const items = r.items;
-    // Pósters de TMDB encima de los del portal (que suelen venir rotos); los que no matchean quedan con el del portal.
-    await enrichArt([{ items }], [], undefined, Date.now() + 6000).catch(() => {});
-    return { filter, filterResults: items, filterTotal: r.total, filterError: null };
+    // Pósters TMDB: lazy, por tic de fondo (ver "filterEnrich"); enriquecer inline tardaba demasiado y Kino cortaba.
+    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null, filterEnrichPending: r.items.length > 0 };
   } catch (e) { return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) }; }
 }
 
@@ -385,7 +385,9 @@ export async function screen({ state, route, caps, insets }) {
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
       else if (!state.catItems.length) body.push(t("Sin títulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: 3, onEndReached: "catMore", loadingMore: !!state.catLoading, done: !state.catNext });
-      return page(bar(head[0], head[1], backBtn), body);
+      const catTree = page(bar(head[0], head[1], backBtn), body);
+      if (state.catEnrichPending && Array.isArray(state.catItems) && state.catItems.length) catTree.every = { ms: 1200, event: "catEnrich" }; // enriquecido TMDB de fondo
+      return catTree;
     }
     if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: 3 }]);
@@ -455,6 +457,18 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
     }
     case "enrich":
       return enrichTick();
+    case "catEnrich": {
+      if (!Array.isArray(state.catItems) || !state.catItems.length) return { state: { catEnrichPending: false } };
+      const items = state.catItems.map((i) => ({ ...i }));
+      await enrichArt([{ items }], [], undefined, Date.now() + 9000).catch(() => {});
+      return { state: { catItems: items, catEnrichPending: false } };
+    }
+    case "filterEnrich": {
+      if (!Array.isArray(state.filterResults) || !state.filterResults.length) return { state: { filterEnrichPending: false } };
+      const items = state.filterResults.map((i) => ({ ...i }));
+      await enrichArt([{ items }], [], undefined, Date.now() + 9000).catch(() => {});
+      return { state: { filterResults: items, filterEnrichPending: false } };
+    }
     case "pwKofi":
       return { go: { url: { href: KOFI, title: "TeleLatino" } } };
     case "pwCafecito":
@@ -467,8 +481,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       const row = (Array.isArray(state.home) ? state.home : []).find((r) => r.id === id);
       if (!row || !row.ref) return { route }; // sin ref (p.ej. la fila en vivo): cae a los ítems cacheados
       try { const { items, next } = await browse(row.ref);
-        await enrichArt([{ items }], [], undefined, Date.now() + 6000).catch(() => {}); // pósters TMDB encima del portal
-        return { route, state: { catId: id, catItems: items, catNext: next || null, catError: null } }; }
+        return { route, state: { catId: id, catItems: items, catNext: next || null, catError: null, catEnrichPending: Array.isArray(items) && items.length > 0 } }; } // pósters TMDB: lazy por tic (catEnrich)
       catch (e) { return { route, state: { catId: id, catItems: null, catNext: null, catError: errorText(e) } }; }
     }
     case "catMore": {
@@ -477,8 +490,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       try { const { items, next } = await browse(row.ref, state.catNext);
         const seen = new Set((state.catItems || []).map((i) => i.id));
         const fresh = items.filter((i) => !seen.has(i.id)); // el browse por nombre puede repetir entre páginas
-        await enrichArt([{ items: fresh }], [], undefined, Date.now() + 6000).catch(() => {}); // pósters TMDB encima del portal
-        return { state: { catItems: [...(state.catItems || []), ...fresh], catNext: next || null } }; }
+        return { state: { catItems: [...(state.catItems || []), ...fresh], catNext: next || null, catEnrichPending: true } }; } // pósters TMDB: lazy por tic (catEnrich)
       catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
     }
     case "toFilter": {
