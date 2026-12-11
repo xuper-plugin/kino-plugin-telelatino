@@ -42,11 +42,10 @@ test("error de fetch no se cachea", async () => {
   assert.equal(mem["tltv:badges"], undefined);
 });
 
-test("badgesFor resuelve varios sin repetir fetch", async () => {
-  const calls = [];
-  const f = async (url) => { calls.push(url); return { ok: true, json: async () => ({ teams: [{ strSport: "Soccer", strBadge: "https://r2.thesportsdb.com/" + url.split("t=")[1] }] }) }; };
-  const r = await badgesFor(["A", "B", "A"], { fetchImpl: f });
-  assert.deepEqual(Object.keys(r).sort(), ["A", "B"]);
-  assert.ok(r.A.endsWith("/A") && r.B.endsWith("/B"));
-  assert.equal(calls.length, 2);
+test("badgesFor: solo mapa+caché, NUNCA red (así no cuelga el home)", async () => {
+  // La API de TheSportsDB colgaba el home (sin timers en Kino); badgesFor ya no toca la red.
+  mem["tltv:badges"] = JSON.stringify({ "club x": "https://r2.thesportsdb.com/cx.png" });
+  const r = badgesFor(["Club X", "Equipo Sin Mapa"]);
+  assert.equal(r["Club X"], "https://r2.thesportsdb.com/cx.png"); // viene de la caché
+  assert.equal(r["Equipo Sin Mapa"], ""); // sin mapa ni caché -> vacío (cae al ⚽); nunca toca la red
 });

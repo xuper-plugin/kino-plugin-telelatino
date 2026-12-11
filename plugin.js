@@ -3653,7 +3653,6 @@ var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/
 
 // src/teamLogos.js
 var KEY2 = "tltv:badges";
-var LIMIT = 1;
 function store2() {
   const s = globalThis.kino && globalThis.kino.storage;
   return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
@@ -3666,53 +3665,14 @@ function loadCache() {
     return {};
   }
 }
-function saveCache(norm, url) {
-  try {
-    const s = store2();
-    if (!s) return;
-    const c = loadCache();
-    c[norm] = url;
-    s.set(KEY2, JSON.stringify(c));
-  } catch (_) {
-  }
-}
-function parseTeams(json) {
-  const teams = json && Array.isArray(json.teams) ? json.teams.filter(Boolean) : [];
-  const t2 = teams.find((x2) => x2.strSport === "Soccer") || teams[0];
-  return t2 && typeof t2.strBadge === "string" ? t2.strBadge : "";
-}
-async function badgeFor(name, { fetchImpl } = {}) {
-  try {
-    const norm = String(name || "").trim().toLowerCase();
-    if (!norm) return "";
-    if (typeof badges_default[norm] === "string" && badges_default[norm]) return badges_default[norm];
-    const cached = loadCache();
-    if (typeof cached[norm] === "string") return cached[norm];
-    const f = fetchImpl || globalThis.kino?.fetch;
-    if (typeof f !== "function") return "";
-    const res = await f("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(name.trim()), {});
-    if (!res || res.ok === false || res.status && res.status >= 400) return "";
-    const json = typeof res.json === "function" ? await res.json() : JSON.parse(await res.text());
-    if (!json || typeof json !== "object") return "";
-    const url = parseTeams(json);
-    saveCache(norm, url);
-    return url;
-  } catch (_) {
-    return "";
-  }
-}
-async function badgesFor(names, { fetchImpl } = {}) {
+function badgesFor(names) {
   const out = {};
   try {
-    const uniq = [...new Set((names || []).filter((n) => typeof n === "string" && n.trim()))];
-    let i2 = 0;
-    const worker = async () => {
-      while (i2 < uniq.length) {
-        const n = uniq[i2++];
-        out[n] = await badgeFor(n, { fetchImpl });
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(LIMIT, uniq.length) }, worker));
+    const cached = loadCache();
+    for (const n of new Set((names || []).filter((x2) => typeof x2 === "string" && x2.trim()))) {
+      const norm = n.trim().toLowerCase();
+      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
+    }
   } catch (_) {
   }
   return out;
@@ -4373,7 +4333,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
   const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
   let bg = {};
   try {
-    bg = await badgesFor(names, { fetchImpl });
+    bg = badgesFor(names);
   } catch (_) {
   }
   for (const g of shown) {
@@ -5649,7 +5609,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
   }
   let bg = {};
   try {
-    bg = await badgesFor([m.teamA.name, m.teamB.name], {});
+    bg = badgesFor([m.teamA.name, m.teamB.name]);
   } catch (_) {
   }
   const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";

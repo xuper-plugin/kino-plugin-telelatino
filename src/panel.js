@@ -120,7 +120,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     return { ...base, elements: [{ type: "status", text: `${tname(m.teamA)}  ${m.score || "vs"}  ${tname(m.teamB)}` }] };
   }
   let bg = {};
-  try { bg = await badgesFor([m.teamA.name, m.teamB.name], {}); } catch (_) {}
+  try { bg = badgesFor([m.teamA.name, m.teamB.name]); } catch (_) {} // mapa+caché, sin red
   const tab = TABS.some((t) => t.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {

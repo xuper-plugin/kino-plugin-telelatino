@@ -117,7 +117,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
   const shown = live.length ? live : games.filter((g) => g && g.gameState === "pre");
   const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
   let bg = {};
-  try { bg = await badgesFor(names, { fetchImpl }); } catch (_) {}
+  try { bg = badgesFor(names); } catch (_) {} // mapa+caché, sin red
   for (const g of shown) {
     const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
     const code = String((ch && ch.channelCode) || "");

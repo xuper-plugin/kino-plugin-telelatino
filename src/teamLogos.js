@@ -1,7 +1,6 @@
 // Escudos estables de TheSportsDB por nombre de equipo, cacheados en kino.storage ("tltv:badges"). Nunca lanza.
 import BADGES from "./badges.js"; // mapa estático nombre(normalizado)->escudo, pre-bajado: evita el 429 de la API en el device
 const KEY = "tltv:badges";
-const LIMIT = 1; // secuencial: la key gratis "123" devuelve 429 ante un burst; 1-por-vez + cache evita gatillarlo
 
 function store() {
   const s = globalThis.kino && globalThis.kino.storage;
@@ -40,13 +39,18 @@ export async function badgeFor(name, { fetchImpl } = {}) {
   } catch (_) { return ""; }
 }
 
-export async function badgesFor(names, { fetchImpl } = {}) {
+// Solo mapa estático + caché, SIN red. Se usa dentro de home()/panel (bloqueantes) y Kino no tiene timers:
+// una sola fetch colgada a TheSportsDB (key "123", que cuelga/429) llegaba a los 15 s y tumbaba toda la
+// pantalla (timeout ~20 s de Kino). Los equipos sin mapa quedan "" y caen al ⚽. badgeFor (con red) se
+// conserva para regenerar el mapa estático fuera del device.
+export function badgesFor(names) {
   const out = {};
   try {
-    const uniq = [...new Set((names || []).filter((n) => typeof n === "string" && n.trim()))];
-    let i = 0;
-    const worker = async () => { while (i < uniq.length) { const n = uniq[i++]; out[n] = await badgeFor(n, { fetchImpl }); } };
-    await Promise.all(Array.from({ length: Math.min(LIMIT, uniq.length) }, worker));
+    const cached = loadCache();
+    for (const n of new Set((names || []).filter((x) => typeof x === "string" && x.trim()))) {
+      const norm = n.trim().toLowerCase();
+      out[n] = (typeof BADGES[norm] === "string" && BADGES[norm]) ? BADGES[norm] : (typeof cached[norm] === "string" ? cached[norm] : "");
+    }
   } catch (_) {}
   return out;
 }
