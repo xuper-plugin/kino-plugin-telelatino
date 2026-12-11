@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.10.5",
+  "version": "0.11.0",
   "apiVersion": 30,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -37,7 +37,9 @@
     "www.thesportsdb.com",
     "r2.thesportsdb.com",
     "*.p27i1en9.com",
-    "joqotx.p27i1en9.com"
+    "joqotx.p27i1en9.com",
+    "github.com",
+    "*.githubusercontent.com"
   ],
   "streamHosts": "any",
   "settings": [
@@ -80,6 +82,6 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "130ff4d92254992d4c038a78bd271b6ce5d5a8857c80835bb01717e5ae77baa24aa32c82be0746c4dcef835de1c158e8407e18ad5b64eb472885bae40e9eb70f"
+    "value": "649b525d0a63f3221b318ef83e8bc0f847b7be582a17e39f1869ca4bb909a7254b478eee423c2612767154e2586aa4b49dbe9b6318aaa983ee6b11dbbd680f07"
   }
 }

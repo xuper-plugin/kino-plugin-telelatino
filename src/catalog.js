@@ -5,6 +5,7 @@ import { itemRef, catRef, shelfRef, decodeRef } from "./refs.js";
 import { VOD_SECTIONS, FEATURED_CODES } from "./constants.js";
 import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 import { liveNow } from "./live.js";
+import { fetchHomeCache, liveRow, readLiveCache } from "./homeCache.js";
 
 const PAGE_SIZE = 25;
 
@@ -198,6 +199,8 @@ async function section(columnCode, { fetchImpl } = {}) {
 /** Home con las filas curadas del portal (portada/películas/series); cae a géneros si vienen vacías. */
 export async function home({ fetchImpl } = {}) {
   if (!hasSession()) return [];
+  const cached = await fetchHomeCache({ fetchImpl }); // home pre-generado: cero portal/TMDB; el live sale del cache de storage, sin red
+  if (cached) { const lr = liveRow(readLiveCache()); return lr ? [lr, ...cached.rows] : cached.rows; }
   const [secs, live] = await Promise.all([
     Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => []))),
     liveNow({ fetchImpl }).catch(() => []),
@@ -218,9 +221,8 @@ export async function home({ fetchImpl } = {}) {
   }
   const vodRows = rows.length ? rows : await homeByGenres({ fetchImpl });
   // Fila "En vivo ahora" arriba: ítems kind:"live" que Kino reproduce por resolve(live:<code>) al tocar (sin ref: no hay "ver más").
-  const liveItems = (Array.isArray(live) ? live : []).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
-  if (!liveItems.length) return vodRows;
-  return [{ id: "en-vivo-ahora", title: "⚽ En vivo ahora", titleEn: "⚽ Live now", items: liveItems }, ...vodRows];
+  const lr = liveRow(live);
+  return lr ? [lr, ...vodRows] : vodRows;
 }
 
 /** Carrusel destacado real (máx 5) con banner de fondo. [] sin sesión o ante falla. */

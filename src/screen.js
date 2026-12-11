@@ -9,6 +9,8 @@ import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO } from "./paywall.js";
 import { refreshConsts } from "./consts.js";
+import { fetchHomeCache, liveRow, writeLiveCache } from "./homeCache.js";
+import { liveNow } from "./live.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -214,6 +216,11 @@ export async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.n
 
 async function loadHome(deadline = Date.now() + 15000, enrich = true) {
   try {
+    const hc = await fetchHomeCache();
+    if (hc) { // TMDB ya viene horneado; sin live (lo trae el tic liveLoad)
+      const rows = hc.rows.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
+      return { ...slimHome(rows), ...(hc.featured.length ? { featured: hc.featured } : {}), homeError: null, fromCache: true };
+    }
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
     const feat = feat0.map((i) => ({ ...i }));
@@ -403,6 +410,7 @@ export async function screen({ state, route, caps, insets }) {
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   const tree = homePage(state, Array.isArray(caps) ? caps : [], insets || {});
   if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
+  else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   return tree;
 }
 
@@ -433,7 +441,7 @@ async function load() {
     }
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
     const home = await loadHome(deadline, false);
-    return { state: { ready: true, account: sess.meta, ...home, enrichPending: Array.isArray(home.home) && home.home.length > 0 } };
+    return { state: { ready: true, account: sess.meta, ...home, enrichPending: !home.fromCache && Array.isArray(home.home) && home.home.length > 0, livePending: !!home.fromCache && Array.isArray(home.home) && home.home.length > 0 } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
@@ -444,6 +452,18 @@ async function enrichTick() {
   const r = await loadHome(Date.now() + 15000, true);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   return { state: { ...r, enrichPending: false } };
+}
+
+// Tic de fondo (una vez): trae el live DESPUÉS del home, antepone la fila y la cachea en storage para el home() nativo.
+async function liveTick(state) {
+  const done = { livePending: false };
+  try {
+    const live = (await liveNow()).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    writeLiveCache(live);
+    const row = liveRow(live);
+    if (!row || !Array.isArray(state.home)) return { state: done };
+    return { state: { ...done, home: [slimHome([row]).home[0], ...state.home.filter((r) => r.id !== row.id)] } };
+  } catch (_) { return { state: done }; }
 }
 
 export async function screenEvent({ name, value, arg, state = {}, route }) {
@@ -457,6 +477,8 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
     }
     case "enrich":
       return enrichTick();
+    case "liveLoad":
+      return liveTick(state);
     case "catEnrich": {
       if (!Array.isArray(state.catItems) || !state.catItems.length) return { state: { catEnrichPending: false } };
       const items = state.catItems.map((i) => ({ ...i }));
