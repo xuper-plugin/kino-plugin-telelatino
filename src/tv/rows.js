@@ -12,11 +12,14 @@ export const watchAction = (c) => ({ go: { play: titleGo(c) } });
 // the +18 tile's pink (a solid 1x1 PNG: a box background only takes colour roles)
 const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 
+/** A row's title as Kino's card item, without `bd` (only the TV head's backdrop uses it). */
+const cardOf = ({ bd, ...it }) => it;
+
 /** What Kino shows when [card] has the focus (backdrop from `backdrops[id]` when the card has none of its own). */
 export function focusDataOf(card, backdrops = {}) {
   const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Película" : "", card.year].filter(Boolean).join(" · ");
   const subEn = [card.kind === "series" ? "Series" : card.kind === "movie" ? "Movie" : "", card.year].filter(Boolean).join(" · ");
-  const backdrop = card.backdrop || backdrops[card.id];
+  const backdrop = card.backdrop || (card.bd ? (card.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card.bd : card.bd) : "") || backdrops[card.id];
   return { ...(backdrop ? { backdrop } : {}), title: card.title, titleEn: card.title, subtitle: sub, subtitleEn: subEn,
     ref: card.ref, kind: card.kind, id: card.id };
 }
@@ -32,7 +35,7 @@ export function railNode(row, { wide = false, focus } = {}) {
       ...(row.ref ? [{ type: "TextButton", key: key + "-more", ...twin("Ver todo", "See all", "labelText"), onPressed: { go: { browse: { ref: row.ref, title: row.title, titleEn } } } }] : []),
     ] },
     { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: row.items.map((it) => ({
-      type: "titleCard", key: `${key}-${it.id}`, item: it, size: wide ? "large" : "medium", focusData: focus(it) })) },
+      type: "titleCard", key: `${key}-${it.id}`, item: cardOf(it), size: wide ? "large" : "medium", focusData: focus(it) })) },
   ] };
 }
 

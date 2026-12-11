@@ -118,3 +118,22 @@ test("teléfono: device phone y sin device dan el mismo árbol, sin menú TV", a
   assert.equal(nodes(a, (n) => n.key === "tvNav").length, 0);
   assert.ok(nodes(a, (n) => n.type === "heroCard").length >= 1);
 });
+
+test("TV: una película del inicio lleva su propio fondo en el focusData (slimHome guarda bd)", async () => {
+  const { slimHome } = await import("../src/screen.js");
+  const raw = [{ id: "g9", title: "Fila 9", ref: "browse:g9", items: [{ ...item("m9"), backdrop: "https://b/m9.jpg" }, ...Array.from({ length: 11 }, (_, i) => item("x" + i))] }];
+  const s = slimHome(raw);
+  assert.equal(s.home[0].items[0].bd, "https://b/m9.jpg");
+  const t = await tv({ ...STATE, home: [...STATE.home, ...s.home] });
+  const card = nodes(t, (n) => n.type === "titleCard" && n.item.id === "m9")[0];
+  assert.equal(card.focusData.backdrop, "https://b/m9.jpg");
+  assert.equal(card.item.bd, undefined);
+});
+
+test("TV: el fondo de TMDB se guarda corto (/<id>.jpg); uno largo que no es de TMDB no se guarda", async () => {
+  const { slimHome } = await import("../src/screen.js");
+  const url = "https://image.tmdb.org/t/p/w780/abc123.jpg";
+  const s = slimHome([{ id: "t1", title: "T", ref: "x", items: [{ id: "A1", ref: "v:A1:1", title: "A", kind: "movie", poster: "https://p/a.jpg", backdrop: url }] }]);
+  assert.equal(s.home[0].items[0].bd, "/abc123.jpg");
+  assert.equal(slimHome([{ id: "t2", title: "T", ref: "x", items: [{ id: "A2", ref: "v:A2:1", title: "A", kind: "movie", backdrop: "https://x/" + "y".repeat(200) }] }]).home[0].items[0].bd, undefined);
+});

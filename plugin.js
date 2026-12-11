@@ -4956,10 +4956,11 @@ var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
 var heading = (key, es, en) => ({ type: "Text", key, style: "h5", bold: true, ...twin2(es, en) });
 var titleGo = (c) => ({ ref: c.ref, kind: c.kind, id: c.id, title: c.title });
 var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
+var cardOf = ({ bd, ...it }) => it;
 function focusDataOf(card, backdrops = {}) {
   const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Pel\xEDcula" : "", card.year].filter(Boolean).join(" \xB7 ");
   const subEn = [card.kind === "series" ? "Series" : card.kind === "movie" ? "Movie" : "", card.year].filter(Boolean).join(" \xB7 ");
-  const backdrop = card.backdrop || backdrops[card.id];
+  const backdrop = card.backdrop || (card.bd ? card.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card.bd : card.bd : "") || backdrops[card.id];
   return {
     ...backdrop ? { backdrop } : {},
     title: card.title,
@@ -4983,7 +4984,7 @@ function railNode(row, { wide = false, focus } = {}) {
     { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: row.items.map((it) => ({
       type: "titleCard",
       key: `${key}-${it.id}`,
-      item: it,
+      item: cardOf(it),
       size: wide ? "large" : "medium",
       focusData: focus(it)
     })) }
@@ -5338,6 +5339,8 @@ function homePage(state, caps2 = [], insets = {}) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
   return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
 }
+var TMDB_BD = "https://image.tmdb.org/t/p/w780";
+var bdOf = (u) => typeof u !== "string" ? void 0 : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : void 0;
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
   const anyBackdrop = rows.some((r) => pick(r, "backdrop"));
@@ -5387,6 +5390,8 @@ function slimHome(rows) {
         kind: i2.kind,
         poster: i2.poster,
         year: i2.year,
+        ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
+        // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB } : {}
       }))
     }))
