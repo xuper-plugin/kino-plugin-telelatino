@@ -174,39 +174,52 @@ function contentEncryptJs(plain, keyD) {
 
 // ── ruta nativa (kino.crypto, síncrona): evita AES/base64 en JS puro, lento en QuickJS ARMv7 ──
 // customB64 = base64 estándar con alfabeto permutado y sin padding: se traduce por carácter (A[i] <-> STD[i]).
+// Tablas por código de carácter y salida en un Uint8Array: lineal. (Armar el string con `out += c` es cuadrático en el QuickJS de
+// Kino: 1,6 s para una respuesta de 61 KB en el TV.)
 let _mapFor = "";
 let _toStd = null;
 let _toCustom = null;
 function maps() {
   const A = needConsts().b64;
   if (_mapFor !== A) {
-    _toStd = {};
-    _toCustom = {};
+    _toStd = new Int16Array(128).fill(-1);
+    _toCustom = new Int16Array(128).fill(-1);
     for (let i = 0; i < 64; i++) {
-      _toStd[A[i]] = STD_B64[i];
-      _toCustom[STD_B64[i]] = A[i];
+      _toStd[A.charCodeAt(i)] = STD_B64.charCodeAt(i);
+      _toCustom[STD_B64.charCodeAt(i)] = A.charCodeAt(i);
     }
     _mapFor = A;
   }
 }
-function customToStd(str) {
-  let s = str;
-  while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
-  if (s.length % 4 === 1) throw new Error("custom_b64: longitud inválida");
-  maps();
+function codesToString(u8) {
   let out = "";
-  for (let i = 0; i < s.length; i++) {
-    const c = _toStd[s[i]];
-    if (c === undefined) throw new Error("custom_b64: carácter fuera de alfabeto");
-    out += c;
+  for (let i = 0; i < u8.length; i += 8192) out += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+  return out;
+}
+function translate(str, n, table, padTo4) {
+  const pad = padTo4 ? (4 - (n % 4)) % 4 : 0;
+  const out = new Uint8Array(n + pad);
+  for (let i = 0; i < n; i++) {
+    const c = str.charCodeAt(i);
+    const v = c < 128 ? table[c] : -1;
+    if (v < 0) throw new Error("custom_b64: carácter fuera de alfabeto");
+    out[i] = v;
   }
-  return out + "===".slice(0, (4 - (s.length % 4)) % 4);
+  out.fill(61, n); // "="
+  return codesToString(out);
+}
+function customToStd(str) {
+  let n = str.length;
+  while (n > 0 && str.charCodeAt(n - 1) === 61) n--;
+  if (n % 4 === 1) throw new Error("custom_b64: longitud inválida");
+  maps();
+  return translate(str, n, _toStd, true);
 }
 function stdToCustom(b64) {
+  let n = b64.length;
+  while (n > 0 && b64.charCodeAt(n - 1) === 61) n--;
   maps();
-  let out = "";
-  for (let i = 0; i < b64.length && b64[i] !== "="; i++) out += _toCustom[b64[i]];
-  return out;
+  return translate(b64, n, _toCustom, false);
 }
 function nativeFn(name) {
   const c = globalThis.kino && globalThis.kino.crypto;

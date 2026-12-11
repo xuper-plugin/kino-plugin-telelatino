@@ -3142,33 +3142,44 @@ var _toCustom = null;
 function maps() {
   const A = needConsts().b64;
   if (_mapFor !== A) {
-    _toStd = {};
-    _toCustom = {};
+    _toStd = new Int16Array(128).fill(-1);
+    _toCustom = new Int16Array(128).fill(-1);
     for (let i2 = 0; i2 < 64; i2++) {
-      _toStd[A[i2]] = STD_B64[i2];
-      _toCustom[STD_B64[i2]] = A[i2];
+      _toStd[A.charCodeAt(i2)] = STD_B64.charCodeAt(i2);
+      _toCustom[STD_B64.charCodeAt(i2)] = A.charCodeAt(i2);
     }
     _mapFor = A;
   }
 }
-function customToStd(str3) {
-  let s = str3;
-  while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
-  if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
-  maps();
+function codesToString(u83) {
   let out = "";
-  for (let i2 = 0; i2 < s.length; i2++) {
-    const c = _toStd[s[i2]];
-    if (c === void 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
-    out += c;
+  for (let i2 = 0; i2 < u83.length; i2 += 8192) out += String.fromCharCode.apply(null, u83.subarray(i2, i2 + 8192));
+  return out;
+}
+function translate(str3, n, table, padTo4) {
+  const pad = padTo4 ? (4 - n % 4) % 4 : 0;
+  const out = new Uint8Array(n + pad);
+  for (let i2 = 0; i2 < n; i2++) {
+    const c = str3.charCodeAt(i2);
+    const v = c < 128 ? table[c] : -1;
+    if (v < 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
+    out[i2] = v;
   }
-  return out + "===".slice(0, (4 - s.length % 4) % 4);
+  out.fill(61, n);
+  return codesToString(out);
+}
+function customToStd(str3) {
+  let n = str3.length;
+  while (n > 0 && str3.charCodeAt(n - 1) === 61) n--;
+  if (n % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
+  maps();
+  return translate(str3, n, _toStd, true);
 }
 function stdToCustom(b64) {
+  let n = b64.length;
+  while (n > 0 && b64.charCodeAt(n - 1) === 61) n--;
   maps();
-  let out = "";
-  for (let i2 = 0; i2 < b64.length && b64[i2] !== "="; i2++) out += _toCustom[b64[i2]];
-  return out;
+  return translate(b64, n, _toCustom, false);
 }
 function nativeFn(name) {
   const c = globalThis.kino && globalThis.kino.crypto;
@@ -5155,8 +5166,9 @@ function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = tru
 }
 
 // src/tv/moreArt.js
-var MORE_POSTER = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAEsBAMAAAB01OGNAAAAD1BMVEUqLTZfYmiVlpvKy83////XrFxkAAAABXRSTlP//////9a04d4AAAD2SURBVHja7djbCcJQEEXRGNOBFiCSArQDCdN/TUL8jg+49wRhTQPLnZjXDENgRggEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgkI5zqnt341BVl97IVFVLb+RcgZS5AilrSe+UqQIpYyVSZilSpEiRsj7SrxvTMuX1izdnaXjst6dFyvETcmv2sH0zj395TY0crsiJj/yFMxfjnnfIUYgQIUKE7PKJfY69n0bWHr0XOJFVVGSpFlkP/n5hQSAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBfDdPejqJCRULJdEAAAAASUVORK5CYII=";
-var MORE_BACKDROP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0BAMAAAAXyugiAAAAD1BMVEUqLTZfYmiVlpvKy83////XrFxkAAAABXRSTlP//////9a04d4AAADxSURBVHja7dnbDYIAEEVBRAvwwwZMKEATGlBv/zURC8AvoxedrWByeLPDUD4jICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg4B/M7lzum3OtBh6SHJuBU5JbM3BOecJnweqEp5QnHNOecJJQQgkllFBCCT/8ir8+DQn3L3y51JxtK3NvecVfm4cP9x84xPUXSf1tZqPPuklAAQUUUEABBfzS1P8Crv+Jvok1RPUip34VVr9MrF/Hvvu2CggICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICNg2C4yWbaDv1BB7AAAAAElFTkSuQmCC";
+var ART = "https://raw.githubusercontent.com/xuper-plugin/kino-plugin-telelatino/main/assets/";
+var MORE_POSTER = ART + "more-poster.png";
+var MORE_BACKDROP = ART + "more-backdrop.png";
 
 // src/tv/rows.js
 var twin2 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
