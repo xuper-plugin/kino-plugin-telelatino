@@ -4,6 +4,7 @@ import { needConsts, hasConsts } from "./consts.js";
 import { md5Hex, hexToBytes, bytesToHex, utf8Decode } from "./crypto.js";
 import { call, PortalError } from "./portal.js";
 import { newSession, sessionFromScalar } from "./session.js";
+import { relayMode, setRelayMode, clearRelayMode, directRetryDue } from "./relay/mode.js";
 
 let _cached = null;
 
@@ -130,7 +131,7 @@ async function anonSession({ fetchImpl } = {}) {
   const fp = { sn: "", androidId: randHex(8), cpuId: randHex(8), serialNumber: randHex(8), etheMac: randMac(), wifiMac: randMac() };
   const tokData = (await call(sess, "v3/snToken", fp, { authed: false, fetchImpl })).data || {};
   const snTok = tokData.snToken;
-  if (!snTok) throw new Error("TeleLatino no devolvió snToken");
+  if (!snTok) throw Object.assign(new Error("TeleLatino no devolvió snToken"), { code: "no_token" });
   const sn = (tokData.sn || md5Hex(snTok + needConsts().salt)).toLowerCase();
   sess.sn = sn;
   const act = (await call(sess, "v8/active", {
@@ -140,9 +141,45 @@ async function anonSession({ fetchImpl } = {}) {
   sess.userToken = act.userToken || "";
   sess.userId = act.userId || "";
   sess.meta = accountMeta(act);
-  if (!sess.userToken) throw new Error("TeleLatino no devolvió sesión");
+  if (!sess.userToken) throw Object.assign(new Error("TeleLatino no devolvió sesión"), { code: "no_token" });
   log("anon: active ok", { userId: sess.userId, free: act.getFreeAuthFlag });
   return sess;
+}
+
+// ── modo relay ──
+
+// Falla de red/HTML/5xx del portal: NO activa el relay (no es un bloqueo).
+function isTransport(e) { return /^(http|decode|transport)/.test(String(e && e.returnCode)); }
+
+/** La activación directa falló por el portal (portal100024/200001, sin token, getFree negado, error del portal), no por red. */
+export function shouldRelay(e) {
+  if (!e) return false;
+  if (e.code === "no_token" || e.code === "getfree_denied") return true;
+  return e instanceof PortalError && !isTransport(e);
+}
+
+/** ¿Las llamadas de contenido van por el relay? (modo guardado y sin sesión directa válida) */
+export const inRelay = () => !!relayMode() && !hasSession();
+
+/**
+ * Sesión directa o relay. → { sess } | { relay: true }. Directo primero; en modo relay solo reintenta directo pasado
+ * retryAt (si funciona se borra el modo). Los errores de red se relanzan (no activan el relay).
+ */
+export async function connect({ fetchImpl } = {}) {
+  let sess = await getSession({ fetchImpl });
+  if (sess && !membershipExpired(sess.meta)) { clearRelayMode(); return { sess }; }
+  if (relayMode() && !directRetryDue()) return { relay: true };
+  resetSession();
+  try {
+    sess = await activate({ fetchImpl });
+    clearRelayMode();
+    return { sess };
+  } catch (e) {
+    if (!shouldRelay(e)) throw e;
+    setRelayMode();
+    log("relay: activación directa falló", e && (e.code || e.returnCode));
+    return { relay: true };
+  }
 }
 
 // ── API pública ──
@@ -169,7 +206,12 @@ export async function getSession({ fetchImpl } = {}) {
 export async function activate({ fetchImpl } = {}) {
   const sess = await anonSession({ fetchImpl });
   if (canActivateTrial(sess.meta)) {
-    await call(sess, "v2/getFree", { portalCode: needConsts().portalCode }, { fetchImpl });
+    try {
+      await call(sess, "v2/getFree", { portalCode: needConsts().portalCode }, { fetchImpl });
+    } catch (e) {
+      if (e instanceof PortalError && !isTransport(e)) e.code = "getfree_denied"; // getFree negado → relay
+      throw e;
+    }
     const auth = (await call(sess, "v9/getAuthInfo", { type: "1", lang: "en" }, { fetchImpl })).data || {};
     sess.meta = { ...sess.meta, ...accountMeta(auth) };
     log("activate: trial ok", { days: sess.meta.remainingDays });
@@ -193,6 +235,7 @@ function isExpired(e) {
 }
 
 export async function withAuth(fn, { fetchImpl } = {}) {
+  if (inRelay()) throw Object.assign(new Error("TeleLatino TV: no disponible en modo alterno"), { code: "unavailable", relayOnly: true });
   let sess = await getSession({ fetchImpl });
   if (!sess || membershipExpired(sess.meta)) {
     resetSession();

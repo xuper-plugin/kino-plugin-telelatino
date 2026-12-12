@@ -24,7 +24,7 @@ test("art(): tv y movie con tamaños; null sin match", async () => {
   } };
   const t = makeTmdb();
   const tv = await t.art({ title: "Serie", year: "2020", kind: "series" });
-  assert.deepEqual(tv, { poster: "https://image.tmdb.org/t/p/w342/p.jpg", backdrop: "https://image.tmdb.org/t/p/w780/b.jpg", backdropLarge: "https://image.tmdb.org/t/p/w1280/b.jpg" });
+  assert.deepEqual(tv, { tmdbId: 3, poster: "https://image.tmdb.org/t/p/w342/p.jpg", backdrop: "https://image.tmdb.org/t/p/w780/b.jpg", backdropLarge: "https://image.tmdb.org/t/p/w1280/b.jpg", title: "Serie" });
   assert.equal(calls[0][0], "/search/tv");
   assert.equal(calls[0][1].first_air_date_year, "2020");
   const mv = await t.art({ title: "Peli", year: "2019", kind: "movie" });
@@ -32,5 +32,5 @@ test("art(): tv y movie con tamaños; null sin match", async () => {
   assert.equal(calls[1][1].year, "2019");
   assert.equal(await t.art({ title: "Nada", kind: "movie" }), null);
   delete globalThis.kino.tmdb;
-  assert.equal(await t.art({ title: "Peli", kind: "movie" }), undefined); // sin TMDB no es "no lo conoce": otra ronda
+  assert.equal(await t.art({ title: "Peli", kind: "movie" }), null);
 });

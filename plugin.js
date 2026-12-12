@@ -239,16 +239,16 @@ var inflt = function(dat, st, buf, dict) {
       var type = bits(dat, pos + 1, 3);
       pos += 3;
       if (!type) {
-        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t2 = s + l;
-        if (t2 > sl) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t3 = s + l;
+        if (t3 > sl) {
           if (fst)
             err(0);
           break;
         }
         if (resize)
           cbuf(bt + l);
-        buf.set(dat.subarray(s, Math.min(t2, s + buf.length - bt)), bt);
-        st.b = bt += l, st.p = pos = t2 * 8, st.f = final;
+        buf.set(dat.subarray(s, Math.min(t3, s + buf.length - bt)), bt);
+        st.b = bt += l, st.p = pos = t3 * 8, st.f = final;
         continue;
       } else if (type == 1)
         lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
@@ -961,13 +961,13 @@ function tonelliShanks(P) {
       throw new Error("Cannot find square root");
     let M = S2;
     let c = F.mul(F.ONE, cc);
-    let t2 = F.pow(n, Q);
+    let t3 = F.pow(n, Q);
     let R = F.pow(n, Q1div2);
-    while (!F.eql(t2, F.ONE)) {
-      if (F.is0(t2))
+    while (!F.eql(t3, F.ONE)) {
+      if (F.is0(t3))
         throw new Error("Cannot find square root: probably non-prime P");
       let i2 = 1;
-      let t_tmp = F.sqr(t2);
+      let t_tmp = F.sqr(t3);
       while (!F.eql(t_tmp, F.ONE)) {
         i2++;
         t_tmp = F.sqr(t_tmp);
@@ -978,7 +978,7 @@ function tonelliShanks(P) {
       const b = F.pow(c, exponent);
       M = i2;
       c = F.sqr(b);
-      t2 = F.mul(t2, c);
+      t3 = F.mul(t3, c);
       R = F.mul(R, b);
     }
     return R;
@@ -1298,10 +1298,10 @@ function getWindowSize(P) {
 }
 function oddMultiples(p, size) {
   const dbl = p.double();
-  const t2 = [p];
+  const t3 = [p];
   for (let j = 1; j < size; j++)
-    t2.push(t2[j - 1].add(dbl));
-  return t2;
+    t3.push(t3[j - 1].add(dbl));
+  return t3;
 }
 function wnafDigits(n, W) {
   const size = 2 ** W;
@@ -2026,8 +2026,8 @@ function montgomery(curveDef) {
     let x_3 = u;
     let z_3 = _1n5;
     const kx = k ^ k >> _1n5;
-    for (let t2 = BigInt(montgomeryBits - 1); t2 >= _0n5; t2--) {
-      const mask2 = cmask(P, kx >> t2);
+    for (let t3 = BigInt(montgomeryBits - 1); t3 >= _0n5; t3--) {
+      const mask2 = cmask(P, kx >> t3);
       ({ x_2, x_3 } = swap(mask2, x_2, x_3));
       ({ x_2: z_2, x_3: z_3 } = swap(mask2, z_2, z_3));
       const A = x_2 + z_2;
@@ -2437,17 +2437,17 @@ function mul(a, b) {
   return res;
 }
 var sbox = /* @__PURE__ */ (() => {
-  const t2 = new Uint8Array(256);
+  const t3 = new Uint8Array(256);
   for (let i2 = 0, x2 = 1; i2 < 256; i2++, x2 ^= mul2(x2))
-    t2[i2] = x2;
+    t3[i2] = x2;
   const box = new Uint8Array(256);
   box[0] = 99;
   for (let i2 = 0; i2 < 255; i2++) {
-    let x2 = t2[255 - i2];
+    let x2 = t3[255 - i2];
     x2 |= x2 << 8;
-    box[t2[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
+    box[t3[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
   }
-  clean(t2);
+  clean(t3);
   return box;
 })();
 var invSbox = /* @__PURE__ */ (() => {
@@ -2459,30 +2459,30 @@ var invSbox = /* @__PURE__ */ (() => {
 var rotr32_8 = (n) => n << 24 | n >>> 8;
 var rotl32_8 = (n) => n << 8 | n >>> 24;
 var genEncT = (shift) => {
-  const t2 = new Int32Array(256);
+  const t3 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = sbox[i2];
     let v = mul(s, 3) << 24 | s << 16 | s << 8 | mul(s, 2);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t2[i2] = v;
+    t3[i2] = v;
   }
-  return t2;
+  return t3;
 };
 var TE0 = /* @__PURE__ */ genEncT(0);
 var TE1 = /* @__PURE__ */ genEncT(1);
 var TE2 = /* @__PURE__ */ genEncT(2);
 var TE3 = /* @__PURE__ */ genEncT(3);
 var genDecT = (shift) => {
-  const t2 = new Int32Array(256);
+  const t3 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = invSbox[i2];
     let v = mul(s, 11) << 24 | mul(s, 13) << 16 | mul(s, 9) << 8 | mul(s, 14);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t2[i2] = v;
+    t3[i2] = v;
   }
-  return t2;
+  return t3;
 };
 var TD0 = /* @__PURE__ */ genDecT(0);
 var TD1 = /* @__PURE__ */ genDecT(1);
@@ -2515,12 +2515,12 @@ function expandKeyInto(key, out) {
   for (let i2 = 0, p = 0; i2 < nk; i2++, p += 4)
     out[i2] = le32(key, p);
   for (let i2 = nk; i2 < totalWords; i2++) {
-    let t2 = out[i2 - 1];
+    let t3 = out[i2 - 1];
     if (i2 % nk === 0)
-      t2 = subWord(rotr32_8(t2)) ^ xPowers[i2 / nk - 1];
+      t3 = subWord(rotr32_8(t3)) ^ xPowers[i2 / nk - 1];
     else if (nk > 6 && (i2 & 7) === 4)
-      t2 = subWord(t2);
-    out[i2] = out[i2 - nk] ^ t2;
+      t3 = subWord(t3);
+    out[i2] = out[i2 - nk] ^ t3;
   }
   return totalWords;
 }
@@ -2547,25 +2547,25 @@ function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   s1 ^= XK[1];
   s2 ^= XK[2];
   s3 ^= XK[3];
-  let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+  let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
   for (let k = 4; k < rkEnd - 4; k += 8) {
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[k];
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[k + 1];
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[k + 2];
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[k + 2];
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[k + 3];
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ XK[k + 4];
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ XK[k + 5];
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ XK[k + 6];
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ XK[k + 7];
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ XK[k + 4];
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ XK[k + 5];
+    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ XK[k + 6];
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ XK[k + 7];
   }
   t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[rkEnd - 4];
   t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[rkEnd - 3];
-  t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[rkEnd - 2];
+  t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[rkEnd - 2];
   t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[rkEnd - 1];
-  BLK[0] = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ XK[rkEnd];
-  BLK[1] = (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
-  BLK[2] = (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
-  BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ XK[rkEnd + 3];
+  BLK[0] = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ XK[rkEnd];
+  BLK[1] = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
+  BLK[2] = (sbox[t22 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
+  BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ XK[rkEnd + 3];
 }
 var MAX_ALIGNED_CHUNK = 1073741824;
 function validateBlockDecrypt(data, dst) {
@@ -2639,67 +2639,67 @@ function cbcEncLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   const m36 = XK[o + 36], m37 = XK[o + 37], m38 = XK[o + 38], m39 = XK[o + 39];
   for (let p = 0; p < n32; p += 4) {
     let s0 = c0 ^ src32[p] ^ k0, s1 = c1 ^ src32[p + 1] ^ k1, s2 = c2 ^ src32[p + 2] ^ k2, s3 = c3 ^ src32[p + 3] ^ k3;
-    let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+    let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
     if (o > 4) {
       t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k4;
       t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k5;
-      t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k6;
+      t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k6;
       t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k7;
-      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k8;
-      s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k9;
-      s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k10;
-      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ k11;
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k8;
+      s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k9;
+      s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k10;
+      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k11;
       if (o > 12) {
         t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k12;
         t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k13;
-        t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k14;
+        t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k14;
         t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k15;
-        s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k16;
-        s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k17;
-        s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k18;
-        s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ k19;
+        s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k16;
+        s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k17;
+        s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k18;
+        s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k19;
       }
     }
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m0;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m1;
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m2;
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m2;
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m3;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m4;
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m5;
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m6;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m7;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m4;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m5;
+    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m6;
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m7;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m8;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m9;
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m10;
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m10;
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m11;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m12;
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m13;
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m14;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m15;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m12;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m13;
+    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m14;
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m15;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m16;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m17;
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m18;
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m18;
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m19;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m20;
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m21;
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m22;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m23;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m20;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m21;
+    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m22;
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m23;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m24;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m25;
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m26;
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m26;
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m27;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t2 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m28;
-    s1 = TE0[t1 & 255] ^ TE1[t2 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m29;
-    s2 = TE0[t2 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m30;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t2 >>> 24] ^ m31;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m28;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m29;
+    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m30;
+    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m31;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m32;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m33;
-    t2 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m34;
+    t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m34;
     t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m35;
-    dst32[p] = c0 = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t2 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ m36;
-    dst32[p + 1] = c1 = (sbox[t1 & 255] | sbox[t2 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ m37;
-    dst32[p + 2] = c2 = (sbox[t2 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ m38;
-    dst32[p + 3] = c3 = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t2 >>> 24] << 24) ^ m39;
+    dst32[p] = c0 = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ m36;
+    dst32[p + 1] = c1 = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ m37;
+    dst32[p + 2] = c2 = (sbox[t22 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ m38;
+    dst32[p + 3] = c3 = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ m39;
   }
   BLK[0] = c0;
   BLK[1] = c1;
@@ -2725,67 +2725,67 @@ function cbcDecLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   for (let p = 0; p < n32; p += 4) {
     const n0 = src32[p], n1 = src32[p + 1], n2 = src32[p + 2], n3 = src32[p + 3];
     let s0 = n0 ^ k0, s1 = n1 ^ k1, s2 = n2 ^ k2, s3 = n3 ^ k3;
-    let t0 = 0, t1 = 0, t2 = 0, t3 = 0;
+    let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
     if (o > 4) {
       t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ k4;
       t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ k5;
-      t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k6;
+      t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k6;
       t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k7;
-      s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k8;
-      s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ k9;
-      s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k10;
-      s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k11;
+      s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k8;
+      s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k9;
+      s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k10;
+      s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k11;
       if (o > 12) {
         t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ k12;
         t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ k13;
-        t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k14;
+        t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k14;
         t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k15;
-        s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k16;
-        s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ k17;
-        s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k18;
-        s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k19;
+        s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k16;
+        s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k17;
+        s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k18;
+        s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k19;
       }
     }
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m0;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m1;
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m2;
+    t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m2;
     t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m3;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m4;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ m5;
-    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m6;
-    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m7;
+    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m4;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m5;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m6;
+    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m7;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m8;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m9;
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m10;
+    t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m10;
     t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m11;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m12;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ m13;
-    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m14;
-    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m15;
+    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m12;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m13;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m14;
+    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m15;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m16;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m17;
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m18;
+    t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m18;
     t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m19;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m20;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ m21;
-    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m22;
-    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m23;
+    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m20;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m21;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m22;
+    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m23;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m24;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m25;
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m26;
+    t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m26;
     t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m27;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t2 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m28;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t2 >>> 24] ^ m29;
-    s2 = TD0[t2 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m30;
-    s3 = TD0[t3 & 255] ^ TD1[t2 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m31;
+    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m28;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m29;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m30;
+    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m31;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m32;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m33;
-    t2 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m34;
+    t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m34;
     t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m35;
-    dst32[p] = (invSbox[t0 & 255] | invSbox[t3 >>> 8 & 255] << 8 | invSbox[t2 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ m36 ^ c0;
-    dst32[p + 1] = (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t3 >>> 16 & 255] << 16 | invSbox[t2 >>> 24] << 24) ^ m37 ^ c1;
-    dst32[p + 2] = (invSbox[t2 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t3 >>> 24] << 24) ^ m38 ^ c2;
-    dst32[p + 3] = (invSbox[t3 & 255] | invSbox[t2 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ m39 ^ c3;
+    dst32[p] = (invSbox[t0 & 255] | invSbox[t3 >>> 8 & 255] << 8 | invSbox[t22 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ m36 ^ c0;
+    dst32[p + 1] = (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t3 >>> 16 & 255] << 16 | invSbox[t22 >>> 24] << 24) ^ m37 ^ c1;
+    dst32[p + 2] = (invSbox[t22 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t3 >>> 24] << 24) ^ m38 ^ c2;
+    dst32[p + 3] = (invSbox[t3 & 255] | invSbox[t22 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ m39 ^ c3;
     c0 = n0;
     c1 = n1;
     c2 = n2;
@@ -3000,8 +3000,8 @@ async function refreshConsts() {
 }
 
 // src/crypto.js
-function utf8Encode(str3) {
-  const s = String(str3 == null ? "" : str3);
+function utf8Encode(str4) {
+  const s = String(str4 == null ? "" : str4);
   const out = [];
   for (let i2 = 0; i2 < s.length; i2++) {
     let c = s.charCodeAt(i2);
@@ -3111,8 +3111,8 @@ function customB64Encode(bytes) {
   }
   return out;
 }
-function customB64Decode(str3) {
-  let s = str3;
+function customB64Decode(str4) {
+  let s = str4;
   while (s.length > 0 && s[s.length - 1] === "=") s = s.slice(0, -1);
   if (s.length % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   const REV = rev2();
@@ -3156,11 +3156,11 @@ function codesToString(u83) {
   for (let i2 = 0; i2 < u83.length; i2 += 8192) out += String.fromCharCode.apply(null, u83.subarray(i2, i2 + 8192));
   return out;
 }
-function translate(str3, n, table, padTo4) {
+function translate(str4, n, table, padTo4) {
   const pad = padTo4 ? (4 - n % 4) % 4 : 0;
   const out = new Uint8Array(n + pad);
   for (let i2 = 0; i2 < n; i2++) {
-    const c = str3.charCodeAt(i2);
+    const c = str4.charCodeAt(i2);
     const v = c < 128 ? table[c] : -1;
     if (v < 0) throw new Error("custom_b64: car\xE1cter fuera de alfabeto");
     out[i2] = v;
@@ -3168,12 +3168,12 @@ function translate(str3, n, table, padTo4) {
   out.fill(61, n);
   return codesToString(out);
 }
-function customToStd(str3) {
-  let n = str3.length;
-  while (n > 0 && str3.charCodeAt(n - 1) === 61) n--;
+function customToStd(str4) {
+  let n = str4.length;
+  while (n > 0 && str4.charCodeAt(n - 1) === 61) n--;
   if (n % 4 === 1) throw new Error("custom_b64: longitud inv\xE1lida");
   maps();
-  return translate(str3, n, _toStd, true);
+  return translate(str4, n, _toStd, true);
 }
 function stdToCustom(b64) {
   let n = b64.length;
@@ -3291,12 +3291,12 @@ var PortalError = class extends Error {
     this.detail = message2;
   }
 };
-function buildRequestBody(sess, endpoint, bean, { authed = true, host } = {}) {
+function buildRequestBody(sess, endpoint, bean, { authed: authed2 = true, host } = {}) {
   const C = needConsts();
   const deviceBody = { ...C.device, sn: sess.sn || "", deviceToken: "", reserve1: "" };
   const body = {
     ...deviceBody,
-    ...authed ? { userId: sess.userId || "", userToken: sess.userToken } : {},
+    ...authed2 ? { userId: sess.userId || "", userToken: sess.userToken } : {},
     ...bean || {}
   };
   const wire = contentEncrypt(utf8Encode(JSON.stringify(body)), sess.keyD);
@@ -3320,8 +3320,8 @@ function nativeText(txt, keyD) {
     const k2 = globalThis.kino.crypto;
     if (typeof k2.gunzip !== "function") return null;
     try {
-      const t2 = k2.gunzip(b64);
-      return typeof t2 === "string" ? t2 : null;
+      const t3 = k2.gunzip(b64);
+      return typeof t3 === "string" ? t3 : null;
     } catch (_) {
       return null;
     }
@@ -3329,8 +3329,8 @@ function nativeText(txt, keyD) {
   const k = globalThis.kino.crypto;
   if (typeof k.convert === "function") {
     try {
-      const t2 = k.convert(b64, "base64", "utf8");
-      if (typeof t2 === "string") return t2;
+      const t3 = k.convert(b64, "base64", "utf8");
+      if (typeof t3 === "string") return t3;
     } catch (_) {
     }
   }
@@ -3367,14 +3367,14 @@ function decodeResponse(rawText, keyD, status = 0) {
   }
   return obj;
 }
-async function call(sess, endpoint, bean, { authed = true, host, fetchImpl } = {}) {
+async function call(sess, endpoint, bean, { authed: authed2 = true, host, fetchImpl } = {}) {
   const f = fetchImpl || globalThis.kino?.fetch;
   if (typeof f !== "function") throw new PortalError("transport", "fetch no disponible", endpoint);
   let lastErr;
   for (const h of host ? [host] : hostOrder()) {
     let ans;
     try {
-      const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed, host: h });
+      const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed: authed2, host: h });
       const res = await f(url, { method: "POST", headers, body, cookies: false });
       const status = Number(res?.status) || 0;
       let text2;
@@ -3420,9 +3420,72 @@ async function callGet(sess, pathWithQuery, { fetchImpl } = {}) {
   throw lastErr;
 }
 
+// src/relay/store.js
+function storage() {
+  return typeof kino !== "undefined" && kino && kino.storage ? kino.storage : null;
+}
+function log(m) {
+  try {
+    kino.log("store: " + m);
+  } catch (_) {
+  }
+}
+function getText(key) {
+  const s = storage();
+  if (!s) return null;
+  try {
+    const v = s.get(key);
+    return typeof v === "string" ? v : null;
+  } catch (_) {
+    return null;
+  }
+}
+function getJson(key) {
+  const t3 = getText(key);
+  if (t3 === null) return null;
+  try {
+    return JSON.parse(t3);
+  } catch (_) {
+    remove(key);
+    return null;
+  }
+}
+function setText(key, text2, opts) {
+  if (typeof text2 !== "string") throw new TypeError("store.setText(" + key + "): the value must be a string");
+  const s = storage();
+  if (!s) return false;
+  try {
+    if (opts && opts.ttlMs) s.set(key, text2, { ttlMs: opts.ttlMs });
+    else s.set(key, text2);
+    return true;
+  } catch (e) {
+    log("set " + key + " failed: " + (e && (e.code || e.message) || e));
+    return false;
+  }
+}
+function setJson(key, obj, opts) {
+  return setText(key, JSON.stringify(obj), opts);
+}
+function remove(key) {
+  const s = storage();
+  if (!s) return;
+  try {
+    s.remove(key);
+  } catch (_) {
+  }
+}
+
+// src/relay/mode.js
+var MODE_KEY = "tltv:mode";
+var RETRY_MS = 6 * 60 * 6e4;
+function relayMode() {
+  const o = getJson(MODE_KEY);
+  return o && o.relay === true ? o : null;
+}
+
 // src/auth.js
 var _cached = null;
-function log(...args) {
+function log2(...args) {
   try {
     const k = globalThis.kino;
     if (k && typeof k.log === "function") k.log(...args);
@@ -3544,7 +3607,7 @@ async function anonSession({ fetchImpl } = {}) {
   const fp = { sn: "", androidId: randHex(8), cpuId: randHex(8), serialNumber: randHex(8), etheMac: randMac(), wifiMac: randMac() };
   const tokData = (await call(sess, "v3/snToken", fp, { authed: false, fetchImpl })).data || {};
   const snTok = tokData.snToken;
-  if (!snTok) throw new Error("TeleLatino no devolvi\xF3 snToken");
+  if (!snTok) throw Object.assign(new Error("TeleLatino no devolvi\xF3 snToken"), { code: "no_token" });
   const sn = (tokData.sn || md5Hex(snTok + needConsts().salt)).toLowerCase();
   sess.sn = sn;
   const act = (await call(sess, "v8/active", {
@@ -3563,10 +3626,14 @@ async function anonSession({ fetchImpl } = {}) {
   sess.userToken = act.userToken || "";
   sess.userId = act.userId || "";
   sess.meta = accountMeta(act);
-  if (!sess.userToken) throw new Error("TeleLatino no devolvi\xF3 sesi\xF3n");
-  log("anon: active ok", { userId: sess.userId, free: act.getFreeAuthFlag });
+  if (!sess.userToken) throw Object.assign(new Error("TeleLatino no devolvi\xF3 sesi\xF3n"), { code: "no_token" });
+  log2("anon: active ok", { userId: sess.userId, free: act.getFreeAuthFlag });
   return sess;
 }
+function isTransport2(e) {
+  return /^(http|decode|transport)/.test(String(e && e.returnCode));
+}
+var inRelay = () => !!relayMode() && !hasSession();
 async function getSession({ fetchImpl } = {}) {
   if (_cached && !stale(_cached)) return _cached;
   const stored = loadStored();
@@ -3592,10 +3659,15 @@ async function getSession({ fetchImpl } = {}) {
 async function activate({ fetchImpl } = {}) {
   const sess = await anonSession({ fetchImpl });
   if (canActivateTrial(sess.meta)) {
-    await call(sess, "v2/getFree", { portalCode: needConsts().portalCode }, { fetchImpl });
+    try {
+      await call(sess, "v2/getFree", { portalCode: needConsts().portalCode }, { fetchImpl });
+    } catch (e) {
+      if (e instanceof PortalError && !isTransport2(e)) e.code = "getfree_denied";
+      throw e;
+    }
     const auth = (await call(sess, "v9/getAuthInfo", { type: "1", lang: "en" }, { fetchImpl })).data || {};
     sess.meta = { ...sess.meta, ...accountMeta(auth) };
-    log("activate: trial ok", { days: sess.meta.remainingDays });
+    log2("activate: trial ok", { days: sess.meta.remainingDays });
   }
   _cached = sess;
   saveStored(sess);
@@ -3618,6 +3690,7 @@ function isExpired(e) {
   return code.startsWith("aaa") || msg.includes("\u767B\u5F55");
 }
 async function withAuth(fn, { fetchImpl } = {}) {
+  if (inRelay()) throw Object.assign(new Error("TeleLatino TV: no disponible en modo alterno"), { code: "unavailable", relayOnly: true });
   let sess = await getSession({ fetchImpl });
   if (!sess || membershipExpired(sess.meta)) {
     resetSession();
@@ -3630,6 +3703,628 @@ async function withAuth(fn, { fetchImpl } = {}) {
     resetSession();
     const fresh = await activate({ fetchImpl });
     return await fn(fresh);
+  }
+}
+
+// src/relay/config.js
+var DEFAULT_SERVER = "https://x.xkplugins.site";
+var PLUGIN_VERSION = "0.13.0";
+var MIN_KINO_FLOOR = "0.9.91";
+function serverUrl() {
+  return DEFAULT_SERVER;
+}
+function lang() {
+  try {
+    return (typeof kino !== "undefined" && kino.lang) === "en" ? "en" : "es";
+  } catch (_) {
+    return "es";
+  }
+}
+
+// src/relay/kinoGate.js
+var MIN_KEY = "tltv:relay:minKino";
+var VER = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})/;
+function parseVersion(v) {
+  const m = typeof v === "string" ? VER.exec(v.trim()) : null;
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function cmp(a, b) {
+  for (let i2 = 0; i2 < 3; i2++) if (a[i2] !== b[i2]) return a[i2] - b[i2];
+  return 0;
+}
+function kinoVersion() {
+  try {
+    return typeof kino.appVersion === "string" ? kino.appVersion : "";
+  } catch (_) {
+    return "";
+  }
+}
+function minKino() {
+  const floor = parseVersion(MIN_KINO_FLOOR);
+  const told = parseVersion(getText(MIN_KEY) || "");
+  return told && cmp(told, floor) > 0 ? told.join(".") : floor.join(".");
+}
+function learnMinKino(v) {
+  const p = parseVersion(v || "");
+  if (p) setText(MIN_KEY, p.join("."));
+}
+function updateKinoText() {
+  let en = false;
+  try {
+    en = String(kino.lang || "es").startsWith("en");
+  } catch (_) {
+  }
+  return updateKinoTextIn(en ? "en" : "es");
+}
+function updateKinoError() {
+  const e = kino.error("unavailable", "TeleLatino TV: Kino " + (kinoVersion() || "?") + " is older than " + minKino(), { userMessage: updateKinoText() });
+  try {
+    e.updateKino = true;
+  } catch (_) {
+  }
+  return e;
+}
+function updateKinoTextIn(lng) {
+  const need = minKino();
+  return lng === "en" ? `TeleLatino TV needs Kino ${need} or newer. Open Settings \u25B8 App \u25B8 Settings for all profiles \u25B8 Updates and tap "Check for updates".` : `Para usar TeleLatino TV necesitas Kino ${need} o m\xE1s reciente. Abre Ajustes \u25B8 App \u25B8 Ajustes de todos los perfiles \u25B8 Actualizaciones y toca \xABBuscar actualizaciones\xBB.`;
+}
+
+// src/relay/flight.js
+var flights = /* @__PURE__ */ new Map();
+var seq = 0;
+var startedAt = 0;
+function beginCall() {
+  flights.clear();
+  seq++;
+  startedAt = Date.now();
+}
+function once(key, fn, opts) {
+  const force = !!(opts && opts.force);
+  let p = force ? void 0 : flights.get(key);
+  if (!p) {
+    p = Promise.resolve().then(fn);
+    flights.set(key, p);
+  }
+  return p;
+}
+function inFlight(key) {
+  return flights.has(key);
+}
+function callStartedAt() {
+  return startedAt || Date.now();
+}
+var CLOCK_SKEW_MS = 60 * 1e3;
+
+// src/relay/api.js
+var _bearer = null;
+var BEARER_KEY = "tltv:relay:bearer";
+var RELOGIN_KEY = "tltv:relay:relogin";
+var NOT_MEMBER_KEY = "tltv:relay:notmember";
+function log3(m) {
+  try {
+    kino.log("" + m);
+  } catch (_) {
+  }
+}
+var t = (es, en) => lang() === "en" ? en : es;
+function jsonBody(body) {
+  return body === void 0 ? void 0 : { json: body };
+}
+async function rawBackend(method, path, body, bearer, timeoutMs = 2e4, attempt) {
+  const headers = { "Content-Type": "application/json", "X-Plugin-Version": PLUGIN_VERSION };
+  if (bearer) headers["Authorization"] = "Bearer " + bearer;
+  if (attempt) headers["X-Kino-Attempt"] = attempt;
+  const kv = kinoVersion();
+  if (kv) headers["X-Kino-Version"] = kv;
+  const res = await kino.fetch(serverUrl() + path, {
+    method,
+    headers,
+    body: jsonBody(body),
+    cookies: false,
+    timeoutMs
+  });
+  if (res && res.status === 426) {
+    learnMinKino(res.headers && res.headers["x-min-kino"]);
+    log3("backend: 426 update_kino on " + path + " (Kino " + (kv || "?") + ", minimum " + (res.headers && res.headers["x-min-kino"] || "?") + ")");
+    throw updateKinoError();
+  }
+  return res;
+}
+async function storedBearer() {
+  if (_bearer) return _bearer;
+  _bearer = getText(BEARER_KEY);
+  return _bearer || null;
+}
+function dropBearer() {
+  _bearer = null;
+  remove(BEARER_KEY);
+}
+function notActivatedText(lng) {
+  const es = "Abre TeleLatino TV desde el men\xFA para activarlo y vuelve a intentarlo.";
+  const enText = "Open TeleLatino TV from the menu to activate it, then try again.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function notActivated() {
+  return kino.error("auth_required", "TeleLatino TV: not activated", { userMessage: notActivatedText() });
+}
+async function currentBearer() {
+  return storedBearer();
+}
+function markNotMember() {
+  setText(NOT_MEMBER_KEY, "1");
+}
+function notMemberActive() {
+  return getText(NOT_MEMBER_KEY) === "1";
+}
+function notMemberText(lng) {
+  const es = "Debes estar en el grupo de Kino en Telegram. \xDAnete al grupo y vuelve a validar tu Telegram.";
+  const enText = "You must be in the Kino group on Telegram. Join the group, then re-validate your Telegram.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function notMember() {
+  const e = kino.error("unavailable", "TeleLatino TV: not a Kino group member (403 not_member)", { userMessage: notMemberText() });
+  try {
+    e.status = 403;
+    e.detail = "not_member";
+  } catch (_) {
+  }
+  return e;
+}
+function sessionExpiredText(lng) {
+  const es = "La sesi\xF3n venci\xF3. Abre la pantalla de TeleLatino TV para reconectarte.";
+  const enText = "The session expired. Open the TeleLatino TV screen to reconnect.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function bearerRefused(b) {
+  if (getText(BEARER_KEY) === b) {
+    log3("session refused by the backend (401): forgotten; the screen signs in again on its next opening");
+    dropBearer();
+    setText(RELOGIN_KEY, "1");
+  } else if (_bearer === b) _bearer = null;
+}
+var RL_KEY = "tltv:relay:rl";
+var RL_MIN_MS = 6e4;
+var RL_MAX_MS = 10 * 6e4;
+var _rl = null;
+function familyOf(path) {
+  const m = /^\/*([^/?#]+)/.exec(String(path == null ? "" : path));
+  return m ? m[1].toLowerCase() : "";
+}
+function rlMap() {
+  if (!_rl) {
+    _rl = {};
+    const s = getJson(RL_KEY);
+    if (s && typeof s === "object" && !Array.isArray(s)) for (const k of Object.keys(s)) {
+      const v = Number(s[k]);
+      if (v > 0) _rl[k] = v;
+    }
+  }
+  return _rl;
+}
+function limitedUntil(fam, now = Date.now()) {
+  const u = Number(rlMap()[fam]) || 0;
+  return u > now && u - now <= RL_MAX_MS ? u : 0;
+}
+function retryAfterMs(res) {
+  const h = res && res.headers || {};
+  const v = Number(h["retry-after"] != null ? h["retry-after"] : h["Retry-After"]);
+  return Number.isFinite(v) && v > 0 ? v * 1e3 : 0;
+}
+function noteLimited(fam, res) {
+  const now = Date.now();
+  const m = rlMap();
+  m[fam] = Math.max(Number(m[fam]) || 0, now + Math.min(RL_MAX_MS, Math.max(RL_MIN_MS, retryAfterMs(res))));
+  for (const k of Object.keys(m)) if (!(m[k] > now)) delete m[k];
+  setJson(RL_KEY, m, { ttlMs: RL_MAX_MS });
+  log3("backend 429 on /" + fam + ": that family waits " + Math.round((m[fam] - now) / 1e3) + " s");
+}
+function rateLimitedText(lng) {
+  const es = "Demasiadas solicitudes. Prueba en un minuto.";
+  const enText = "Too many requests. Try again in a minute.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function rateLimited(fam) {
+  const e = kino.error("unavailable", "TeleLatino TV: backend rate limited (429) on " + fam, { userMessage: rateLimitedText() });
+  try {
+    e.rateLimited = true;
+  } catch (_) {
+  }
+  return e;
+}
+function regionBlockedText(lng) {
+  const es = "TeleLatino TV no est\xE1 disponible en tu regi\xF3n en este momento. Prueba m\xE1s tarde.";
+  const enText = "TeleLatino TV is not available in your region right now. Try again later.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+function regionBlocked(fam) {
+  const e = kino.error("unavailable", "TeleLatino TV: backend 451 region_blocked " + fam, { userMessage: regionBlockedText() });
+  try {
+    e.status = 451;
+    e.detail = "region_blocked";
+  } catch (_) {
+  }
+  return e;
+}
+function isRateLimited(e) {
+  return !!e && (e.rateLimited === true || /rate limited \(429\)/.test(String(e.message || "")));
+}
+async function authed(method, path, body, timeoutMs, fam, deadline) {
+  const family = fam || familyOf(path);
+  try {
+    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+  } catch (e) {
+    if (!trialNeeded(e)) throw e;
+  }
+  await trialForRetry(family, deadline);
+  try {
+    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+  } catch (e) {
+    throw trialNeeded(e) ? trialError(family) : e;
+  }
+}
+function authedStep(method, path, body, timeoutMs, fam, deadline) {
+  return authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, fam || familyOf(path)), fam);
+}
+async function authedOnce(method, path, body, timeoutMs, fam) {
+  const b = await storedBearer();
+  if (!b) throw notActivated();
+  if (notMemberActive()) throw notMember();
+  const family = fam || familyOf(path);
+  if (limitedUntil(family)) throw rateLimited(family);
+  const res = await rawBackend(method, path, body, b, timeoutMs);
+  if (res.status === 401) {
+    bearerRefused(b);
+    const e = kino.error("unavailable", "TeleLatino TV: session refused (401) on " + path, { userMessage: sessionExpiredText() });
+    try {
+      e.status = 401;
+    } catch (_) {
+    }
+    throw e;
+  }
+  if (res.status === 429) {
+    noteLimited(family, res);
+    throw rateLimited(family);
+  }
+  if (res.status === 451) throw regionBlocked(family);
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const j = res.json();
+      detail = j && typeof j.detail === "string" ? j.detail : "";
+    } catch (_) {
+    }
+    if (res.status === 403 && detail === "not_member") {
+      markNotMember();
+      throw notMember();
+    }
+    const e = kino.error("unavailable", "TeleLatino TV: backend " + res.status + (detail ? " " + detail : "") + " " + family);
+    try {
+      e.status = Number(res.status) || 0;
+      e.detail = detail;
+    } catch (_) {
+    }
+    throw e;
+  }
+  return res.json();
+}
+function backendStatus(e) {
+  if (e && Number(e.status) > 0) return Number(e.status);
+  const m = /backend (\d{3})\b/.exec(String(e && e.message || ""));
+  return m ? Number(m[1]) : 0;
+}
+var EGRESS_STEP = "/egress/step";
+var SEARCH_STEP = "/search/step";
+var RESOLVE_STEP = "/resolve/step";
+var ROUTE_MISSING = "Not Found";
+var MAX_EGRESS_STEPS = 6;
+var MAX_BATCH_STEPS = 10;
+var MIN_LEFT_MS = 800;
+var BACKEND_HOP_TIMEOUT_MS = 8e3;
+var RESOLVE_PORTAL_TIMEOUT_MS = 1e4;
+var SEARCH_PORTAL_TIMEOUT_MS = 8e3;
+var CATALOG_PORTAL_TIMEOUT_MS = 8e3;
+var RESULT_KEYS = ["programResult", "seriesResult", "personResult", "resourceResult"];
+var _noRoute = {};
+var isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var detailOf = (e) => e && typeof e.detail === "string" ? e.detail : "";
+var routeMissing = (e) => backendStatus(e) === 404 && detailOf(e) === ROUTE_MISSING || backendStatus(e) === 405;
+var staleStep = (e) => backendStatus(e) === 400 && (detailOf(e) === "bad_step" || detailOf(e) === "step_mismatch");
+var resultsOf = (r) => r && isObj(r.results) ? r.results : null;
+var wasRefused = (e) => !!e && (typeof e.refused === "string" || / never sends /.test(String(e.message || "")));
+function timeoutBefore(deadline, max2, family) {
+  if (!deadline) return max2;
+  const left = deadline - Date.now();
+  if (left < MIN_LEFT_MS) throw kino.error("unavailable", "TeleLatino TV: " + family + " flow out of time");
+  return max2 ? Math.min(max2, left) : left;
+}
+function timeoutIn(o, max2) {
+  return timeoutBefore(o.deadline, max2, o.family);
+}
+async function postStep(body, o) {
+  const path = o.stepPath === EGRESS_STEP && _noRoute.egressStep ? SEARCH_STEP : o.stepPath;
+  const post = o.post === authed ? authedStep : o.post;
+  try {
+    return await post("POST", path, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+  } catch (e) {
+    if (path !== EGRESS_STEP || !routeMissing(e)) throw e;
+    _noRoute.egressStep = true;
+    log3("egress: the backend has no /egress/step: steps go to /search/step");
+    return post("POST", SEARCH_STEP, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+  }
+}
+async function runEgress(first, o) {
+  let r = first;
+  let n = 0;
+  while (r && (r.egress || Array.isArray(r.tickets))) {
+    if (n++ >= (o.maxSteps || MAX_EGRESS_STEPS)) throw kino.error("unavailable", "TeleLatino TV: too many egress steps (" + o.family + ")");
+    const refused = o.refuses ? o.refuses(r) : "";
+    if (refused) throw refusedStep(o.family, refused);
+    r = r.egress ? await postStep({ step: r.step, response: await askPortal(r.egress, o) }, o) : await postStep({ step: r.step, answers: await answerTickets(r.tickets, r.parallel === true, o) }, o);
+  }
+  return r;
+}
+function refusedStep(family, what) {
+  const e = kino.error("unavailable", "TeleLatino TV: " + family + " never sends " + what);
+  try {
+    e.refused = what;
+  } catch (_) {
+  }
+  return e;
+}
+async function askPortal(tk, o) {
+  const resp = await kino.fetch(tk.url, {
+    method: tk.method || "POST",
+    headers: tk.headers || {},
+    body: tk.body,
+    // opaque ciphertext (string)
+    cookies: false,
+    timeoutMs: timeoutIn(o, o.portalTimeoutMs)
+  });
+  return resp.text();
+}
+async function answerTickets(tickets, parallel, o) {
+  if (!tickets.length || tickets.some((tk) => !isObj(tk) || !tk.id || !tk.url)) {
+    throw kino.error("unavailable", "TeleLatino TV: malformed batch step (" + o.family + ")");
+  }
+  const texts = [];
+  if (parallel) texts.push(...await Promise.all(tickets.map((tk) => askPortal(tk, o))));
+  else for (const tk of tickets) texts.push(await askPortal(tk, o));
+  const answers = {};
+  tickets.forEach((tk, i2) => {
+    answers[tk.id] = { response: texts[i2] };
+  });
+  return answers;
+}
+async function egressFlow(o) {
+  if (o.getPath && _noRoute[o.family]) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try {
+      r = await o.post("POST", o.start, void 0, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+    } catch (e) {
+      if (o.getPath && routeMissing(e)) {
+        _noRoute[o.family] = true;
+        log3(o.family + ": the backend has no " + o.family + " egress: GET path");
+        return null;
+      }
+      if (o.getPath && backendStatus(e) === 404 && !detailOf(e)) {
+        log3(o.family + ": 404 with no detail on the egress start: GET path this once");
+        return null;
+      }
+      throw e;
+    }
+    try {
+      r = await runEgress(r, o);
+    } catch (e) {
+      if (attempt === 0 && staleStep(e)) {
+        log3(o.family + ": step refused (" + detailOf(e) + "): starting over");
+        continue;
+      }
+      if (o.post === authed && trialNeeded(e)) {
+        if (attempt > 0) throw trialError(o.family);
+        await trialForRetry(o.family, o.deadline);
+        log3(o.family + ": the trial was renewed mid-flow: starting over");
+        continue;
+      }
+      throw e;
+    }
+    const out = o.done(r);
+    if (out != null) return out;
+    throw kino.error("unavailable", "TeleLatino TV: " + o.family + " answer without results");
+  }
+  throw kino.error("unavailable", "TeleLatino TV: " + o.family + " step refused twice");
+}
+async function relayResolve(tail, deadline, fresh = false) {
+  const r = await egressFlow({
+    start: "/resolve/" + tail + (tail.includes("?") ? "&" : "?") + "batch=1" + (fresh ? "&fresh=1" : ""),
+    family: "resolve",
+    stepPath: RESOLVE_STEP,
+    backendTimeoutMs: BACKEND_HOP_TIMEOUT_MS,
+    maxSteps: MAX_BATCH_STEPS,
+    portalTimeoutMs: RESOLVE_PORTAL_TIMEOUT_MS,
+    post: authed,
+    deadline,
+    done: (x2) => x2 || {}
+  });
+  const s = r.stream || (isObj(r.results) ? r.results.stream : null);
+  if (!s || !s.url) throw kino.error("unavailable", t("TeleLatino TV: no se pudo abrir el video", "TeleLatino TV: could not open the video"));
+  return s;
+}
+var PREPARE_START = "/resolve/prepare";
+var PREPARE_FAMILY = "prepare";
+var SLB_MAX_AHEAD_MS = 6 * 60 * 6e4;
+var _prepared = { bearer: "", until: 0 };
+function slbUntil(v, now = Date.now()) {
+  const exp = epochMs(v);
+  return exp > now && exp - now <= SLB_MAX_AHEAD_MS ? exp : 0;
+}
+function prepareRefuses(r) {
+  if (r.egress || !Array.isArray(r.tickets)) return "a classic ticket";
+  const plays = (tk) => isObj(tk) && (String(tk.id).toLowerCase() === "play" || /startplay/i.test(String(tk.url || "")));
+  return r.tickets.some(plays) ? "a play" : "";
+}
+async function prepareRelay(deadline) {
+  const b = await storedBearer();
+  const now = Date.now();
+  if (b && b === _prepared.bearer && now < _prepared.until) {
+    log3("prepare: still ready for " + Math.round((_prepared.until - now) / 6e4) + " min: nothing asked");
+    return { ready: true, slbExpiresAt: _prepared.until };
+  }
+  let res;
+  try {
+    res = await egressFlow({
+      start: PREPARE_START,
+      family: PREPARE_FAMILY,
+      stepPath: RESOLVE_STEP,
+      backendTimeoutMs: BACKEND_HOP_TIMEOUT_MS,
+      maxSteps: MAX_BATCH_STEPS,
+      portalTimeoutMs: RESOLVE_PORTAL_TIMEOUT_MS,
+      post: authed,
+      getPath: true,
+      deadline,
+      done: resultsOf,
+      refuses: prepareRefuses
+    });
+  } catch (e) {
+    if (!wasRefused(e)) throw e;
+    _noRoute[PREPARE_FAMILY] = true;
+    log3("prepare: the backend asked for " + (e.refused || "work prepare never sends") + ": nothing sent, no prepare for the rest of this runtime");
+    return null;
+  }
+  if (res == null) return null;
+  if (res.ready !== true) {
+    log3("prepare: the backend answered not ready");
+    return res;
+  }
+  const until = slbUntil(res.slbExpiresAt);
+  if (until) _prepared = { bearer: b, until };
+  log3("prepare: ready" + (until ? ", " + Math.round((until - Date.now()) / 6e4) + " min of CDN authorization left" : ""));
+  return res;
+}
+async function egressSearch(q) {
+  return egressFlow({
+    start: "/search/egress?q=" + encodeURIComponent(q) + "&page=1&size=25",
+    family: "search",
+    stepPath: SEARCH_STEP,
+    portalTimeoutMs: SEARCH_PORTAL_TIMEOUT_MS,
+    post: authed,
+    getPath: true,
+    done: (r) => resultsOf(r) || (isObj(r) && RESULT_KEYS.some((k) => k in r) ? r : null)
+    // a bare body: tolerated
+  });
+}
+async function egressColumn(columnId, page2, size) {
+  return egressFlow({
+    start: "/column/egress?column_id=" + encodeURIComponent(columnId) + "&page=" + page2 + "&size=" + size,
+    family: "column",
+    stepPath: EGRESS_STEP,
+    portalTimeoutMs: CATALOG_PORTAL_TIMEOUT_MS,
+    post: authed,
+    getPath: true,
+    done: resultsOf
+  });
+}
+async function egressItem(contentId, type, deadline) {
+  return egressFlow({
+    start: "/item/egress?content_id=" + encodeURIComponent(contentId) + "&language=en&type=" + encodeURIComponent(type == null ? "" : type),
+    family: "item",
+    stepPath: EGRESS_STEP,
+    portalTimeoutMs: CATALOG_PORTAL_TIMEOUT_MS,
+    post: authed,
+    getPath: true,
+    done: resultsOf,
+    deadline,
+    backendTimeoutMs: deadline ? BACKEND_HOP_TIMEOUT_MS : void 0
+  });
+}
+var TRIAL_KEY = "tltv:relay:trial";
+var TRIAL_FLIGHT = "xuper:trial";
+var TRIAL_BUDGET_MS = 1e4;
+var TRIAL_CALL_BUDGET_MS = 16e3;
+var TRIAL_PORTAL_TIMEOUT_MS = 6e3;
+var TRIAL_OPEN_EVERY_MS = 6 * 60 * 6e4;
+var TRIAL_MAX_AHEAD_MS = 30 * 24 * 60 * 6e4;
+function trialFailedText(lng) {
+  const es = "No se pudo preparar tu sesi\xF3n de TeleLatino TV. Int\xE9ntalo de nuevo en un momento.";
+  const enText = "Could not prepare your TeleLatino TV session. Try again in a moment.";
+  return lng === "en" ? enText : lng === "es" ? es : t(es, enText);
+}
+var trialNeeded = (e) => backendStatus(e) === 409 && detailOf(e) === "trial_needed";
+function trialStamp() {
+  const s = getJson(TRIAL_KEY);
+  return isObj(s) ? s : {};
+}
+function epochMs(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n < 1e12 ? n * 1e3 : n);
+}
+async function trialFlow(cap) {
+  const deadline = Math.min(Date.now() + TRIAL_BUDGET_MS, callStartedAt() + TRIAL_CALL_BUDGET_MS, cap || Infinity);
+  const res = await egressFlow({
+    start: "/trial/egress",
+    family: "trial",
+    stepPath: EGRESS_STEP,
+    portalTimeoutMs: TRIAL_PORTAL_TIMEOUT_MS,
+    post: authedOnce,
+    getPath: true,
+    deadline,
+    done: resultsOf
+  });
+  if (res == null) return false;
+  if (res.ready !== true) throw kino.error("unavailable", "TeleLatino TV: trial answer not ready");
+  const expiresAt = epochMs(res.expiresAt);
+  setJson(TRIAL_KEY, { ...trialStamp(), expiresAt });
+  log3("trial: ready" + (expiresAt ? ", " + Math.round((expiresAt - Date.now()) / 6e4) + " min left" : ""));
+  return true;
+}
+async function trialForRetry(fam, deadline) {
+  log3("backend 409 trial_needed on /" + fam + ": preparing the trial session");
+  if (!inFlight(TRIAL_FLIGHT)) setJson(TRIAL_KEY, { ...trialStamp(), expiresAt: 0 });
+  let ok = false;
+  try {
+    ok = await once(TRIAL_FLIGHT, () => trialFlow(deadline));
+  } catch (e) {
+    if (isRateLimited(e) || backendStatus(e) === 401 || backendStatus(e) === 451) throw e;
+    log3("trial: failed (" + (e && (e.code || e.message) || e) + ")");
+  }
+  if (!ok) throw trialError(fam);
+}
+function trialError(fam) {
+  const e = kino.error("unavailable", "TeleLatino TV: backend 409 trial_needed " + fam + " (trial not ready)", { userMessage: trialFailedText() });
+  try {
+    e.status = 409;
+    e.detail = "trial_needed";
+  } catch (_) {
+  }
+  return e;
+}
+var CONTRIB_TRIAL_START = "/trial/egress?contrib=1";
+var CONTRIB_FAMILY = "contrib";
+async function contribTrial(deadline) {
+  if (!await storedBearer()) return { ok: false, status: "nobearer" };
+  if (_noRoute[CONTRIB_FAMILY]) return { ok: false, status: "noroute" };
+  try {
+    const r = await egressFlow({
+      start: CONTRIB_TRIAL_START,
+      family: CONTRIB_FAMILY,
+      stepPath: EGRESS_STEP,
+      portalTimeoutMs: TRIAL_PORTAL_TIMEOUT_MS,
+      backendTimeoutMs: BACKEND_HOP_TIMEOUT_MS,
+      post: authedOnce,
+      deadline,
+      done: resultsOf
+    });
+    return { ok: true, contributed: r.contributed === true, reason: typeof r.reason === "string" ? r.reason : "" };
+  } catch (e) {
+    if (routeMissing(e)) {
+      _noRoute[CONTRIB_FAMILY] = true;
+      return { ok: false, status: "noroute" };
+    }
+    const st = backendStatus(e);
+    if (st === 409 && detailOf(e) === "contrib_not_needed") return { ok: false, status: "blocked" };
+    if (isRateLimited(e)) return { ok: false, status: 429 };
+    return { ok: false, status: st || "error" };
   }
 }
 
@@ -3651,10 +4346,10 @@ function liveRef(channelCode) {
 }
 var B64_ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function b64ToStr(s) {
-  const t2 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
+  const t3 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
   let out = "", buf = 0, bits2 = 0;
-  for (let k = 0; k < t2.length; k++) {
-    buf = buf << 6 | B64_ALPH.indexOf(t2[k]);
+  for (let k = 0; k < t3.length; k++) {
+    buf = buf << 6 | B64_ALPH.indexOf(t3[k]);
     bits2 += 6;
     if (bits2 >= 8) {
       bits2 -= 8;
@@ -3697,53 +4392,6 @@ function decodeRef(ref) {
   return { kind: "unknown", raw: s };
 }
 
-// src/filters.js
-var PAGE_SIZE = 48;
-var SECTIONS = [[3723, "Pel\xEDculas"], [3724, "Series"], [3725, "Infantil"], [71841, "Anime"]];
-var DEFAULT_SECTION = SECTIONS[0][0];
-var strs = (a) => Array.isArray(a) ? a.map((x2) => String(x2 == null ? "" : x2).trim()).filter(Boolean) : [];
-function parseSections(data) {
-  const list = Array.isArray(data?.childColumnList) ? data.childColumnList : [];
-  const have = new Set(list.map((c) => Number(c && (c.columnId ?? c.id))));
-  return SECTIONS.filter(([id]) => have.has(id)).map(([id, name]) => ({ id, name }));
-}
-function parseFacets(data) {
-  const d = data || {};
-  const audios = (Array.isArray(d.audio) ? d.audio : []).filter((a) => a && a.key).map((a) => ({ key: String(a.key), value: String(a.value || a.key) }));
-  return { genres: strs(d.tags), countries: strs(d.originalCountry), years: strs(d.year), audios };
-}
-function slimItems(list) {
-  return (Array.isArray(list) ? list : []).map((a) => {
-    const i2 = mapResource(a);
-    const icon = Array.isArray(a?.posterList) && a.posterList.find((p) => p && p.fileType === "icon" && p.fileUrl);
-    return { id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: icon ? https(icon.fileUrl) : i2.poster, year: i2.year };
-  }).filter((i2) => i2.id);
-}
-async function filterSections({ fetchImpl } = {}) {
-  const ans = await withAuth(
-    (sess) => call(sess, "v3/getColumnContents", { columnId: 0, isAv1: "0", pageNum: 1, pageSize: 1e3, specialFlag: "0" }, { fetchImpl }),
-    { fetchImpl }
-  );
-  return parseSections(ans?.data);
-}
-async function filterFacets({ language = "es", fetchImpl } = {}) {
-  const ans = await withAuth((sess) => call(sess, "v3/filterGenre", { language }, { fetchImpl }), { fetchImpl });
-  return parseFacets(ans?.data);
-}
-async function filterResults({ columnId = DEFAULT_SECTION, tags = "", year = "", audio = "", originalCountry = "", page: page2 = 1, language = "es" } = {}, { fetchImpl } = {}) {
-  const ans = await withAuth(
-    (sess) => call(
-      sess,
-      "v3/filterByContent",
-      { columnId, language, pageNum: page2, pageSize: PAGE_SIZE, tags, year, audio, originalCountry, score: "" },
-      { fetchImpl }
-    ),
-    { fetchImpl }
-  );
-  const d = ans?.data || {};
-  return { items: slimItems(d.assetList), total: Number(d.totalSize) || 0 };
-}
-
 // src/titleClean.js
 var B = "(?<![\\p{L}\\p{N}_])";
 var E = "(?![\\p{L}\\p{N}_])";
@@ -3756,8 +4404,8 @@ var SEASON = new RegExp(SEASON_SOURCE, "giu");
 var BRACKETS = /[([{][^)\]}]*[)\]}]/g;
 function cleanSeriesTitle(title) {
   if (typeof title !== "string") return "";
-  const t2 = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
-  return t2.length >= 2 ? t2 : "";
+  const t3 = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
+  return t3.length >= 2 ? t3 : "";
 }
 var ENDS_IN_DIGIT = /[0-9]\s*$/;
 var tails = null;
@@ -3820,41 +4468,11 @@ function collapseSeasons(items, read) {
   });
 }
 function isGenericEpisodeName(name) {
-  const t2 = String(name || "").trim();
-  const cut = t2.lastIndexOf("_");
+  const t3 = String(name || "").trim();
+  const cut = t3.lastIndexOf("_");
   if (cut < 0) return false;
-  const rest = t2.slice(cut + 1).trim();
-  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t2.slice(0, cut).trim();
-}
-
-// src/badges.js
-var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
-
-// src/teamLogos.js
-var KEY2 = "tltv:badges";
-function store2() {
-  const s = globalThis.kino && globalThis.kino.storage;
-  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
-}
-function loadCache() {
-  try {
-    const o = JSON.parse(store2()?.get(KEY2) || "{}");
-    return o && typeof o === "object" ? o : {};
-  } catch (_) {
-    return {};
-  }
-}
-function badgesFor(names) {
-  const out = {};
-  try {
-    const cached = loadCache();
-    for (const n of new Set((names || []).filter((x2) => typeof x2 === "string" && x2.trim()))) {
-      const norm = n.trim().toLowerCase();
-      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
-    }
-  } catch (_) {
-  }
-  return out;
+  const rest = t3.slice(cut + 1).trim();
+  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t3.slice(0, cut).trim();
 }
 
 // src/seasonRuns.js
@@ -3905,19 +4523,19 @@ var TRAILING_NUMBER = /[\s._-]*\d+$/;
 var plainTitle = (s) => s.toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/\s+/g, " ").trim();
 function isGenericTitle(s) {
   if (typeof s !== "string") return true;
-  const t2 = plainTitle(s);
-  if (GENERIC_TITLE.test(t2)) return true;
-  const cut = t2.lastIndexOf("_");
+  const t3 = plainTitle(s);
+  if (GENERIC_TITLE.test(t3)) return true;
+  const cut = t3.lastIndexOf("_");
   if (cut < 0) return false;
-  const series = t2.slice(0, cut).trim();
-  const rest = t2.slice(cut + 1).trim();
+  const series = t3.slice(0, cut).trim();
+  const rest = t3.slice(cut + 1).trim();
   return GENERIC_TITLE.test(rest) || TRAILING_NUMBER.test(rest) && rest.replace(TRAILING_NUMBER, "").trim() === series;
 }
 var str = (v) => typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
 function toIntOrNull(v) {
-  const t2 = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
-  if (t2 === null || !INT.test(t2.trim())) return null;
-  const n = Number(t2.trim());
+  const t3 = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
+  if (t3 === null || !INT.test(t3.trim())) return null;
+  const n = Number(t3.trim());
   return n >= -2147483648 && n <= 2147483647 ? n || 0 : null;
 }
 function parseSeasonList(list, ownId) {
@@ -4023,14 +4641,14 @@ async function enrich(raw, tmdb, deadline) {
 
 // src/tmdb.js
 var TMDB_LANGUAGE = "es-MX";
-var MIN_LEFT_MS = 500;
+var MIN_LEFT_MS2 = 500;
 var IMG = "https://image.tmdb.org/t/p";
 var IMDB_ID = /^tt\d{7,}$/;
 var AIR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 var INT2 = /^[+-]?\d+$/;
 var MIN_RUNTIME = 1;
 var MAX_RUNTIME = 1e3;
-var isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
+var isObj2 = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
 var text = (v) => typeof v === "string" ? v : "";
 var blank = (s) => s.trim() === "";
 function optInt(v) {
@@ -4039,25 +4657,25 @@ function optInt(v) {
   return 0;
 }
 var imageUrl = (path, size) => typeof path !== "string" || blank(path) || path === "null" ? "" : `${IMG}/${size}${path}`;
-var plainWords = (t2) => String(t2).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+var plainWords = (t3) => String(t3).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function parseSeriesByImdb(body) {
-  const o = isObj(body) ? body : null;
-  const tv = o && Array.isArray(o.tv_results) && isObj(o.tv_results[0]) ? o.tv_results[0] : null;
+  const o = isObj2(body) ? body : null;
+  const tv = o && Array.isArray(o.tv_results) && isObj2(o.tv_results[0]) ? o.tv_results[0] : null;
   if (tv === null) return null;
   const tmdbId = optInt(tv.id);
   if (tmdbId <= 0) return null;
   return { tmdbId, title: text(tv.name), poster: imageUrl(tv.poster_path, "w500"), backdrop: imageUrl(tv.backdrop_path, "w1280") };
 }
-function pickRaw(body, title, nameKey, origKey) {
-  const o = isObj(body) ? body : null;
+function pickRaw(body, title, nameKey, origKey, exactOnly = false) {
+  const o = isObj2(body) ? body : null;
   const want = plainWords(title);
   if (!o || !Array.isArray(o.results) || want === "") return null;
-  const hits = o.results.filter((r2) => isObj(r2) && optInt(r2.id) > 0).slice(0, 10);
+  const hits = o.results.filter((r2) => isObj2(r2) && optInt(r2.id) > 0).slice(0, 10);
   const forms = (r2) => [plainWords(text(r2[nameKey])), plainWords(text(r2[origKey]))];
   const exact = hits.filter((r2) => forms(r2).includes(want));
   let r = null;
   if (exact.length === 1) r = exact[0];
-  else if (exact.length === 0) {
+  else if (exact.length === 0 && !exactOnly) {
     const words = want.split(" ");
     const holding = hits.filter((h) => forms(h).some((f) => {
       const fw = f.split(" ");
@@ -4071,6 +4689,12 @@ function pickRaw(body, title, nameKey, origKey) {
   }
   return r;
 }
+var EN_WORDS = /\b(the|of|and|to|for|with|from|my|your|his|her|their|is|are|was|when|how|what|who|into|you|we|they|after|before|under|over)\b/i;
+function esTitle(portal, tmdbEs) {
+  const p = text(portal).trim(), t3 = text(tmdbEs).trim();
+  if (!t3 || !/\p{Script=Latin}/u.test(t3) || plainWords(p) === plainWords(t3)) return p || t3;
+  return !/\p{Script=Latin}/u.test(p) || EN_WORDS.test(p) ? t3 : p;
+}
 function pickSeriesByTitle(body, title) {
   const r = pickRaw(body, title, "name", "original_name");
   return r === null ? null : { tmdbId: optInt(r.id), title: text(r.name), poster: imageUrl(r.poster_path, "w500"), backdrop: imageUrl(r.backdrop_path, "w1280") };
@@ -4080,10 +4704,10 @@ var BACKDROP_SIZE = "w780";
 var BACKDROP_LARGE = "w1280";
 var artOf = (r) => ({ tmdbId: optInt(r.id), poster: imageUrl(r.poster_path, POSTER_SIZE), backdrop: imageUrl(r.backdrop_path, BACKDROP_SIZE), backdropLarge: imageUrl(r.backdrop_path, BACKDROP_LARGE) });
 function parseSeasonEpisodes(body) {
-  const o = isObj(body) ? body : null;
+  const o = isObj2(body) ? body : null;
   if (!o) return null;
   const list = Array.isArray(o.episodes) ? o.episodes : [];
-  return list.filter(isObj).map((e) => {
+  return list.filter(isObj2).map((e) => {
     const episode = optInt(e.episode_number);
     const name = text(e.name);
     const airDate = text(e.air_date).trim();
@@ -4101,10 +4725,10 @@ function parseSeasonEpisodes(body) {
 function makeTmdb({ now = () => Date.now() } = {}) {
   async function read(path, params, deadline) {
     try {
-      if (typeof deadline === "number" && deadline - now() < MIN_LEFT_MS) return null;
+      if (typeof deadline === "number" && deadline - now() < MIN_LEFT_MS2) return null;
       if (typeof kino.tmdb !== "function") return null;
       const body = await kino.tmdb(path, { ...params });
-      return isObj(body) ? body : null;
+      return isObj2(body) ? body : null;
     } catch (_) {
       return null;
     }
@@ -4129,18 +4753,42 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     const body = await read(`/tv/${tvId}/season/${season}`, { language }, deadline);
     return body === null ? null : parseSeasonEpisodes(body);
   }
-  async function art({ title, year, kind } = {}, deadline) {
-    if (typeof title !== "string" || title.trim() === "") return null;
+  async function artRaw({ title, year, kind, imdb } = {}, deadline) {
     const tv = kind === "series";
-    const y = /^\d{4}$/.test(String(year || "")) ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
+    const pub = (r2) => {
+      const a = artOf(r2);
+      return a.poster || a.backdrop ? { tmdbId: a.tmdbId, poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge, title: text(tv ? r2.name : r2.title).trim() } : null;
+    };
+    if (typeof imdb === "string" && IMDB_ID.test(imdb)) {
+      const body2 = await read(`/find/${imdb}`, { external_source: "imdb_id", language: TMDB_LANGUAGE }, deadline);
+      if (body2 === null) return void 0;
+      const list = tv ? body2.tv_results : body2.movie_results;
+      const r2 = Array.isArray(list) ? list[0] : null;
+      const a = isObj2(r2) && optInt(r2.id) > 0 ? pub(r2) : null;
+      if (a) return a;
+    }
+    if (typeof title !== "string" || title.trim() === "") return null;
+    const hasYear = /^\d{4}$/.test(String(year || ""));
+    const y = hasYear ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
     const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
     if (body === null) return void 0;
-    const r = tv ? pickRaw(body, title, "name", "original_name") : pickRaw(body, title, "title", "original_title");
-    if (r === null) return null;
-    const a = artOf(r);
-    return a.poster || a.backdrop ? { poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge } : null;
+    const r = tv ? pickRaw(body, title, "name", "original_name", !hasYear) : pickRaw(body, title, "title", "original_title", !hasYear);
+    return r === null ? null : pub(r);
   }
-  return { art, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
+  async function logo({ tmdbId, kind } = {}, deadline) {
+    if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+    const body = await read(`/${kind === "series" ? "tv" : "movie"}/${tmdbId}/images`, { include_image_language: "es,en,null" }, deadline);
+    if (body === null) return void 0;
+    const list = (Array.isArray(body.logos) ? body.logos : []).filter((l) => isObj2(l) && typeof l.file_path === "string" && !blank(l.file_path));
+    for (const lang2 of ["es", "en", null]) {
+      const of = list.filter((l) => lang2 === null ? !l.iso_639_1 : l.iso_639_1 === lang2);
+      const pick = of.find((l) => /\.png$/i.test(l.file_path)) || of[0];
+      if (pick) return pick.file_path;
+    }
+    return null;
+  }
+  const art = async (q, deadline) => await artRaw(q, deadline) ?? null;
+  return { art, artRaw, logo, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
 }
 
 // src/vod.js
@@ -4162,8 +4810,8 @@ function safeDecode(s) {
     return String(s);
   }
 }
-function parseQuery(str3) {
-  let s = String(str3 == null ? "" : str3);
+function parseQuery(str4) {
+  let s = String(str4 == null ? "" : str4);
   const q = s.indexOf("?");
   if (q >= 0) s = s.slice(q + 1);
   const out = {};
@@ -4267,6 +4915,7 @@ function rankVariants(variants) {
 var MAX_ALTERNATIVES = 8;
 var AUTH_MARGIN_S = 300;
 async function resolve(ref, { fetchImpl } = {}) {
+  if (inRelay()) return relayResolveRef(ref);
   const d = decodeRef(ref);
   return withAuth(
     async (sess) => {
@@ -4359,13 +5008,13 @@ async function enrichEpisodes(answer, asset, seriesId, deadline) {
     const raw = rawDetail(asset, String(seriesId));
     const { extra, series } = await enrich(raw, makeTmdb(), deadline);
     for (const ep of answer.episodes) {
-      const t2 = extra.get(ep.number);
-      if (!t2) continue;
-      if (t2.title && isGenericTitle(ep.title)) ep.title = t2.title;
-      if (t2.still && !ep.still) ep.still = t2.still;
-      if (t2.overview && !ep.overview) ep.overview = t2.overview;
-      if (t2.airDate) ep.airDate = t2.airDate;
-      if (t2.runtimeMinutes) ep.runtimeMinutes = t2.runtimeMinutes;
+      const t3 = extra.get(ep.number);
+      if (!t3) continue;
+      if (t3.title && isGenericTitle(ep.title)) ep.title = t3.title;
+      if (t3.still && !ep.still) ep.still = t3.still;
+      if (t3.overview && !ep.overview) ep.overview = t3.overview;
+      if (t3.airDate) ep.airDate = t3.airDate;
+      if (t3.runtimeMinutes) ep.runtimeMinutes = t3.runtimeMinutes;
     }
     if (series && series.tmdbId > 0) {
       answer.series = answer.series || {};
@@ -4377,6 +5026,7 @@ async function enrichEpisodes(answer, asset, seriesId, deadline) {
   }
 }
 async function episodes(ref, { fetchImpl } = {}) {
+  if (inRelay()) return relayEpisodes(ref);
   const deadline = Date.now() + ENRICH_DEADLINE_MS;
   const d = decodeRef(ref);
   const seriesId = d.kind === "episode" ? d.seriesContentId : d.contentId;
@@ -4401,6 +5051,244 @@ async function episodes(ref, { fetchImpl } = {}) {
     },
     { fetchImpl }
   );
+}
+
+// src/relay/catalog.js
+var SECTION_NAME = {
+  magispro_Recommend: "populares",
+  magispro_moviestv: "pelicula",
+  magispro_seriestv: "series",
+  magispro_kids: "ninos",
+  magispro_animetv: "anime"
+};
+var COLUMN_PAGE_SIZE = 30;
+var RESOLVE_BUDGET_MS = 17e3;
+var PREPARE_BUDGET_MS = 12e3;
+var FRESH_AGAIN_MS = 5 * 6e4;
+var FRESH_MEMORY_MAX = 64;
+var _lastResolve = /* @__PURE__ */ new Map();
+function freshAgain(key, now = Date.now()) {
+  const last = _lastResolve.get(key);
+  _lastResolve.delete(key);
+  _lastResolve.set(key, now);
+  if (_lastResolve.size > FRESH_MEMORY_MAX) _lastResolve.delete(_lastResolve.keys().next().value);
+  return last !== void 0 && now - last >= 0 && now - last < FRESH_AGAIN_MS;
+}
+var tidy = (items) => collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it);
+var cards = (arr2) => (Array.isArray(arr2) ? arr2 : []).map(mapResource).filter((i2) => i2.id);
+var SEARCH_CACHE_TTL_MS = 18e4;
+var SEARCH_CACHE_MAX = 32;
+var _searchCache = /* @__PURE__ */ new Map();
+async function relaySearch(query) {
+  if (!await currentBearer()) return [];
+  const q = String(query == null ? "" : query).trim();
+  if (!q) return [];
+  const key = q.toLowerCase();
+  const now = Date.now();
+  const hit = _searchCache.get(key);
+  if (hit && now - hit.at < SEARCH_CACHE_TTL_MS) return hit.items;
+  let data;
+  try {
+    data = await egressSearch(q);
+    if (data == null) data = await authed("GET", `/search?q=${encodeURIComponent(q)}`);
+  } catch (e) {
+    return isRateLimited(e) && hit ? hit.items : [];
+  }
+  const list = [];
+  for (const k of ["resourceResult", "programResult", "seriesResult"]) {
+    const b = data && data[k];
+    const arr2 = b && (b.list || b.assetList || b.resourceList);
+    if (Array.isArray(arr2)) list.push(...arr2);
+  }
+  const items = tidy(cards(list));
+  _searchCache.delete(key);
+  _searchCache.set(key, { at: now, items });
+  while (_searchCache.size > SEARCH_CACHE_MAX) _searchCache.delete(_searchCache.keys().next().value);
+  return items;
+}
+async function relayHome() {
+  if (!await currentBearer()) return [];
+  const secs = await Promise.all(VOD_SECTIONS.map(async (c) => {
+    try {
+      const d = await authed("GET", `/section/${encodeURIComponent(SECTION_NAME[c] || c)}?page=1&size=30`);
+      const rows = d && d.rows ? d.rows : d;
+      const l = rows && (rows.recommendList || rows.columnList);
+      return Array.isArray(l) ? l : [];
+    } catch (e) {
+      if (e && (e.status === 401 || e.status === 451 || e.detail === "not_member" || e.updateKino)) throw e;
+      return [];
+    }
+  }));
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const fila of secs.flat()) {
+    const name = String(fila && fila.name || "").trim();
+    const list = fila && (fila.assetList || fila.contentList || fila.list);
+    if (!name || seen.has(name) || !Array.isArray(list)) continue;
+    const items = cards(list).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
+    if (!items.length) continue;
+    seen.add(name);
+    const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + out.length;
+    out.push({ id, title: name, titleEn: name, ref: shelfRef(fila.columnId, name), items });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+async function relayBrowse(ref, cursor) {
+  if (!await currentBearer()) return { items: [] };
+  const d = decodeRef(ref);
+  if (d.kind !== "shelf" || !d.columnId) return { items: [] };
+  const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
+  let data = await egressColumn(d.columnId, page2, COLUMN_PAGE_SIZE);
+  if (data == null) data = await authed("GET", `/column/${d.columnId}?page=${page2}&size=${COLUMN_PAGE_SIZE}`);
+  const items = tidy(cards(data && (data.items || data.assetList) || []));
+  const total = Number(data && data.total) || 0;
+  return page2 * COLUMN_PAGE_SIZE < total ? { items, next: String(page2 + 1) } : { items };
+}
+async function itemData(id, type, deadline) {
+  const d = await egressItem(id, type, deadline);
+  return d != null ? d : authed("GET", `/item/${encodeURIComponent(id)}`);
+}
+async function relayDetails(ref) {
+  try {
+    const d = decodeRef(ref);
+    if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
+    if (!await currentBearer()) return null;
+    const info = detailInfo((await itemData(d.contentId, d.type)).detail);
+    return Object.keys(info).length ? info : null;
+  } catch (_) {
+    return null;
+  }
+}
+async function relayEpisodes(ref) {
+  const d = decodeRef(ref);
+  const seriesId = d.kind === "episode" ? d.seriesContentId : d.contentId;
+  if (!seriesId) throw kino.error("not_found", "TeleLatino TV: no series behind this ref");
+  if (!await currentBearer()) throw notActivated();
+  const first = d.type === "0" ? "0" : "1";
+  for (const type of [first, first === "0" ? "1" : "0"]) {
+    const data = await itemData(seriesId, type);
+    const detail = data && data.detail;
+    const out = mapEpisodes({ assetData: detail }, seriesId);
+    if (out.episodes.length) {
+      await enrichEpisodes(out, detail, seriesId, Date.now() + 15e3);
+      return out;
+    }
+  }
+  return { episodes: [] };
+}
+async function relayResolveRef(ref) {
+  const d = decodeRef(ref);
+  if (d.kind !== "item" && d.kind !== "episode") throw kino.error("not_found", "TeleLatino TV: ref not playable");
+  const id = d.kind === "episode" ? d.episodeContentId : d.contentId;
+  if (!id) throw kino.error("not_found", "TeleLatino TV: ref not playable");
+  if (!await currentBearer()) throw notActivated();
+  const series = d.kind === "episode" ? d.seriesContentId : "";
+  const q = series ? `?series=${encodeURIComponent(series)}` : "";
+  const stream = await relayResolve(encodeURIComponent(id) + q, callStartedAt() + RESOLVE_BUDGET_MS, freshAgain(id + "|" + series));
+  const out = { url: stream.url, mime: "video/mp2t" };
+  const e = Number(stream.expiresAt) || 0;
+  const left = e - Math.floor(Date.now() / 1e3);
+  if (e && left > 30) out.expiresInSeconds = Math.min(left, 86400);
+  const subs = [];
+  for (const s of Array.isArray(stream.subtitles) ? stream.subtitles : []) {
+    if (!s || !s.url || subs.length >= 30) continue;
+    const sub = { url: String(s.url) };
+    if (s.language) sub.lang = String(s.language).slice(0, 20);
+    const ft = String(s.fileType || "").toLowerCase();
+    if (ft === "vtt" || ft === "srt") sub.format = ft;
+    subs.push(sub);
+  }
+  if (subs.length) out.subtitles = subs;
+  return out;
+}
+async function relayPrepare(ref) {
+  try {
+    const r = decodeRef(ref);
+    if (r.kind !== "item" && r.kind !== "episode") return "skip";
+    if (!await currentBearer()) return "skip";
+    const out = await prepareRelay(callStartedAt() + PREPARE_BUDGET_MS);
+    return out == null ? "skip" : out.ready === true ? "ready" : "failed";
+  } catch (_) {
+    return "failed";
+  }
+}
+
+// src/filters.js
+var PAGE_SIZE = 48;
+var SECTIONS = [[3723, "Pel\xEDculas"], [3724, "Series"], [3725, "Infantil"], [71841, "Anime"]];
+var DEFAULT_SECTION = SECTIONS[0][0];
+var strs = (a) => Array.isArray(a) ? a.map((x2) => String(x2 == null ? "" : x2).trim()).filter(Boolean) : [];
+function parseSections(data) {
+  const list = Array.isArray(data?.childColumnList) ? data.childColumnList : [];
+  const have = new Set(list.map((c) => Number(c && (c.columnId ?? c.id))));
+  return SECTIONS.filter(([id]) => have.has(id)).map(([id, name]) => ({ id, name }));
+}
+function parseFacets(data) {
+  const d = data || {};
+  const audios = (Array.isArray(d.audio) ? d.audio : []).filter((a) => a && a.key).map((a) => ({ key: String(a.key), value: String(a.value || a.key) }));
+  return { genres: strs(d.tags), countries: strs(d.originalCountry), years: strs(d.year), audios };
+}
+function slimItems(list) {
+  return (Array.isArray(list) ? list : []).map((a) => {
+    const i2 = mapResource(a);
+    const icon = Array.isArray(a?.posterList) && a.posterList.find((p) => p && p.fileType === "icon" && p.fileUrl);
+    return { id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: icon ? https(icon.fileUrl) : i2.poster, year: i2.year };
+  }).filter((i2) => i2.id);
+}
+async function filterSections({ fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(sess, "v3/getColumnContents", { columnId: 0, isAv1: "0", pageNum: 1, pageSize: 1e3, specialFlag: "0" }, { fetchImpl }),
+    { fetchImpl }
+  );
+  return parseSections(ans?.data);
+}
+async function filterFacets({ language = "es", fetchImpl } = {}) {
+  const ans = await withAuth((sess) => call(sess, "v3/filterGenre", { language }, { fetchImpl }), { fetchImpl });
+  return parseFacets(ans?.data);
+}
+async function filterResults({ columnId = DEFAULT_SECTION, tags = "", year = "", audio = "", originalCountry = "", page: page2 = 1, language = "es" } = {}, { fetchImpl } = {}) {
+  const ans = await withAuth(
+    (sess) => call(
+      sess,
+      "v3/filterByContent",
+      { columnId, language, pageNum: page2, pageSize: PAGE_SIZE, tags, year, audio, originalCountry, score: "" },
+      { fetchImpl }
+    ),
+    { fetchImpl }
+  );
+  const d = ans?.data || {};
+  return { items: slimItems(d.assetList), total: Number(d.totalSize) || 0 };
+}
+
+// src/badges.js
+var badges_default = { "1. fc union berlin": "https://r2.thesportsdb.com/images/media/team/badge/q0o5001599679795.png", "ac milan": "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png", "afc bournemouth": "https://r2.thesportsdb.com/images/media/team/badge/gh5hc31761433174.png", "aj auxerre": "https://r2.thesportsdb.com/images/media/team/badge/lzdtbf1658753355.png", "as monaco": "https://r2.thesportsdb.com/images/media/team/badge/fl2ti01649168915.png", "as roma": "https://r2.thesportsdb.com/images/media/team/badge/jwro2s1760820674.png", "alajuelense": "https://r2.thesportsdb.com/images/media/team/badge/zi9ft21707630526.png", "alianza lima": "https://r2.thesportsdb.com/images/media/team/badge/y5wov41580040189.png", "angers": "https://r2.thesportsdb.com/images/media/team/badge/ix6q4w1678808069.png", "arsenal": "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png", "fc cologne": "https://r2.thesportsdb.com/images/media/team/badge/2j1sc91566049407.png", "fc motagua": "https://r2.thesportsdb.com/images/media/team/badge/zi6mw31581857175.png", "fiorentina": "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png", "france u17": "https://r2.thesportsdb.com/images/media/team/badge/fa4m5u1788198919.png", "frosinone": "https://r2.thesportsdb.com/images/media/team/badge/a7xa151603170120.png", "fulham": "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png", "guadalajara": "https://r2.thesportsdb.com/images/media/team/badge/qt2hk81757606691.png", "hamburg sv": "https://r2.thesportsdb.com/images/media/team/badge/tvtppt1473453296.png", "independiente santa fe": "https://r2.thesportsdb.com/images/media/team/badge/16vs771629122765.png", "internazionale": "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png", "palmeiras": "https://r2.thesportsdb.com/images/media/team/badge/vsqwqp1473538105.png", "paris fc": "https://r2.thesportsdb.com/images/media/team/badge/yuvtsy1447594254.png", "parma": "https://r2.thesportsdb.com/images/media/team/badge/6yiaxs1627406063.png", "rb leipzig": "https://r2.thesportsdb.com/images/media/team/badge/zjgapo1594244951.png", "real espa\xF1a": "https://r2.thesportsdb.com/images/media/team/badge/i28zh01589120247.png", "sc freiburg": "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png", "saprissa": "https://r2.thesportsdb.com/images/media/team/badge/tvj33z1707630611.png", "sassuolo": "https://r2.thesportsdb.com/images/media/team/badge/xystvp1448806138.png", "schalke 04": "https://r2.thesportsdb.com/images/media/team/badge/hnci291621593978.png", "senegal u17": "https://r2.thesportsdb.com/images/media/team/badge/wg09dx1731000589.png", "aston villa": "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png", "atl\xE9tico bucaramanga": "https://r2.thesportsdb.com/images/media/team/badge/rtjs411576157184.png", "bayer leverkusen": "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png", "bayern munich": "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png", "bologna": "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png", "borussia dortmund": "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png", "borussia m\xF6nchengladbach": "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png", "brentford": "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png", "brest": "https://r2.thesportsdb.com/images/media/team/badge/z69be41598797026.png", "brighton & hove albion": "https://r2.thesportsdb.com/images/media/team/badge/zn0x7h1605371909.png", "como": "https://r2.thesportsdb.com/images/media/team/badge/02x81t1627405841.png", "coventry city": "https://r2.thesportsdb.com/images/media/team/badge/uxyqys1424033798.png", "cruz azul": "https://r2.thesportsdb.com/images/media/team/badge/wcd2yi1781543370.png", "crystal palace": "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png", "eintracht frankfurt": "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png", "everton": "https://r2.thesportsdb.com/images/media/team/badge/eqayrf1523184794.png", "fc augsburg": "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png", "ipswich town": "https://r2.thesportsdb.com/images/media/team/badge/mdj1ey1634670785.png", "italy u17": "https://r2.thesportsdb.com/images/media/team/badge/o7tny81731992143.png", "jamaica": "https://r2.thesportsdb.com/images/media/team/badge/v6mk4r1594321722.png", "lens": "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png", "lille": "https://r2.thesportsdb.com/images/media/team/badge/txcsg21741597962.png", "liverpool": "https://r2.thesportsdb.com/images/media/team/badge/kfaher1737969724.png", "lorient": "https://r2.thesportsdb.com/images/media/team/badge/sxsttw1473504748.png", "lyon": "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png", "mainz": "https://r2.thesportsdb.com/images/media/team/badge/fhm9v51552134916.png", "mamelodi sundowns": "https://r2.thesportsdb.com/images/media/team/badge/u3md311784744590.png", "manchester city": "https://r2.thesportsdb.com/images/media/team/badge/vwpvry1467462651.png", "manchester united": "https://r2.thesportsdb.com/images/media/team/badge/xzqdr11517660252.png", "marseille": "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png", "napoli": "https://r2.thesportsdb.com/images/media/team/badge/l8qyxv1742982541.png", "sporting san jos\xE9": "https://r2.thesportsdb.com/images/media/team/badge/7wzxlo1606770023.png", "stade rennais": "https://r2.thesportsdb.com/images/media/team/badge/ypturx1473504818.png", "strasbourg": "https://r2.thesportsdb.com/images/media/team/badge/b8k77w1766625501.png", "sunderland": "https://r2.thesportsdb.com/images/media/team/badge/tprtus1448813498.png", "tsg hoffenheim": "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png", "torino": "https://r2.thesportsdb.com/images/media/team/badge/xxprty1448806802.png", "toulouse": "https://r2.thesportsdb.com/images/media/team/badge/17eqox1688449282.png", "troyes": "https://r2.thesportsdb.com/images/media/team/badge/sl5kzg1766617559.png", "udinese": "https://r2.thesportsdb.com/images/media/team/badge/vwvstr1448806811.png", "united states": "https://r2.thesportsdb.com/images/media/team/badge/86mluc1731001482.png" };
+
+// src/teamLogos.js
+var KEY2 = "tltv:badges";
+function store2() {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+}
+function loadCache() {
+  try {
+    const o = JSON.parse(store2()?.get(KEY2) || "{}");
+    return o && typeof o === "object" ? o : {};
+  } catch (_) {
+    return {};
+  }
+}
+function badgesFor(names) {
+  const out = {};
+  try {
+    const cached = loadCache();
+    for (const n of new Set((names || []).filter((x2) => typeof x2 === "string" && x2.trim()))) {
+      const norm = n.trim().toLowerCase();
+      out[n] = typeof badges_default[norm] === "string" && badges_default[norm] ? badges_default[norm] : typeof cached[norm] === "string" ? cached[norm] : "";
+    }
+  } catch (_) {
+  }
+  return out;
 }
 
 // src/live.js
@@ -4542,6 +5430,34 @@ function liveNow({ fetchImpl } = {}) {
   return withAuth((sess) => epgItems(sess, { fetchImpl }), { fetchImpl });
 }
 
+// src/artCache.js
+var KEY3 = "tltv:art3";
+var HIT_MS = 30 * 864e5;
+var MISS_MS = 3 * 864e5;
+var IMG2 = "https://image.tmdb.org/t/p";
+var mem = null;
+var store3 = () => {
+  const s = globalThis.kino && globalThis.kino.storage;
+  return s && typeof s.get === "function" && typeof s.set === "function" ? s : null;
+};
+var load = () => {
+  if (mem) return mem;
+  mem = /* @__PURE__ */ new Map();
+  try {
+    const o = JSON.parse(store3()?.get(KEY3) || "{}");
+    for (const [k, v] of Object.entries(o)) if (Array.isArray(v)) mem.set(k, v);
+  } catch (_) {
+  }
+  return mem;
+};
+function cachedArt(id, now = Date.now()) {
+  const e = load().get(String(id));
+  if (!e || !(now - e[0] < (e.length > 1 ? HIT_MS : MISS_MS))) return void 0;
+  if (e.length < 2) return null;
+  if (!e[1] && !e[2]) return void 0;
+  return { title: e[3] || "", tmdbId: e[4] || 0, poster: e[1] ? `${IMG2}/w342${e[1]}` : "", backdrop: e[2] ? `${IMG2}/w780${e[2]}` : "", backdropLarge: e[2] ? `${IMG2}/w1280${e[2]}` : "" };
+}
+
 // src/homeCache.js
 var HOME_URL = "https://github.com/xuper-plugin/kino-plugin-telelatino/releases/download/home/home.json";
 var MAX_AGE_MS = 12 * 3600 * 1e3;
@@ -4585,11 +5501,21 @@ function readLiveCache(maxAge = LIVE_MAX_AGE_MS) {
 }
 
 // src/catalog.js
+function withCachedArt(items) {
+  for (const i2 of items) {
+    const a = i2 && i2.kind !== "live" && i2.id ? cachedArt(i2.id) : null;
+    if (!a) continue;
+    if (a.title) i2.title = esTitle(i2.title, a.title);
+    if (a.poster) i2.poster = a.poster;
+    if (a.backdrop) i2.backdrop = a.backdrop;
+  }
+  return items;
+}
 var PAGE_SIZE3 = 25;
 var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
 function posterFrom(list) {
   if (!Array.isArray(list)) return "";
-  const by = (t2) => list.find((p) => p && p.fileType === t2 && p.fileUrl);
+  const by = (t3) => list.find((p) => p && p.fileType === t3 && p.fileUrl);
   return https((by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl);
 }
 var IMDB_ID2 = /^tt\d{5,10}$/;
@@ -4616,6 +5542,7 @@ function detailInfo(a) {
   return out;
 }
 async function details(ref, { fetchImpl } = {}) {
+  if (inRelay()) return relayDetails(ref);
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
@@ -4624,6 +5551,14 @@ async function details(ref, { fetchImpl } = {}) {
       { fetchImpl }
     );
     const info = detailInfo(ans?.data?.assetData);
+    if (info.ids && info.ids.imdb) {
+      const a = await makeTmdb().art({ imdb: info.ids.imdb, kind: "movie" }, Date.now() + 5e3).catch(() => null);
+      if (a) {
+        if (a.title) info.title = esTitle(info.title, a.title);
+        if (a.poster) info.poster = a.poster;
+        if (a.backdropLarge) info.backdrop = a.backdropLarge;
+      }
+    }
     return Object.keys(info).length ? info : null;
   } catch (_) {
     return null;
@@ -4646,6 +5581,7 @@ function mapResource(r) {
     year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
     overview: x2.description || x2.intro || "",
     backdrop: stage ? https(stage.fileUrl) : "",
+    ...IMDB_ID2.test(String(x2.keyWords || "").trim()) ? { ids: { imdb: String(x2.keyWords).trim() } } : {},
     ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
   };
 }
@@ -4656,9 +5592,9 @@ function rawList(ans) {
 }
 function extractList(list) {
   const items = list.map(mapResource).filter((i2) => i2.id);
-  return collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
+  return withCachedArt(collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
     (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
-  );
+  ));
 }
 async function searchPage(value, page2, fetchImpl) {
   const ans = await withAuth(
@@ -4674,6 +5610,7 @@ async function searchPage(value, page2, fetchImpl) {
   return { items: extractList(list), full: list.length === PAGE_SIZE3 };
 }
 async function search(query, { fetchImpl } = {}) {
+  if (inRelay()) return withCachedArt(await relaySearch(query));
   if (!hasSession()) return [];
   return (await searchPage(query, 1, fetchImpl)).items;
 }
@@ -4684,7 +5621,7 @@ async function categories({ fetchImpl } = {}) {
     { fetchImpl }
   );
   const tags = ans?.data?.tags;
-  return Array.isArray(tags) ? tags.map((t2) => ({ id: t2, title: t2 })) : [];
+  return Array.isArray(tags) ? tags.map((t3) => ({ id: t3, title: t3 })) : [];
 }
 async function shelveData(columnId, page2, fetchImpl) {
   const ans = await withAuth(
@@ -4693,10 +5630,15 @@ async function shelveData(columnId, page2, fetchImpl) {
   );
   const d = ans?.data || {};
   const list = Array.isArray(d.assetList) ? d.assetList : [];
-  const items = list.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it);
+  const items = withCachedArt(list.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it));
   return { items, full: list.length === PAGE_SIZE3 };
 }
 async function browse(ref, cursor, { fetchImpl } = {}) {
+  if (inRelay()) {
+    const r = await relayBrowse(ref, cursor);
+    withCachedArt(r && r.items || []);
+    return r;
+  }
   if (!hasSession()) return { items: [] };
   const page2 = Math.max(1, parseInt(cursor || "1", 10) || 1);
   if (typeof ref === "string" && ref.startsWith("filter:")) {
@@ -4764,12 +5706,19 @@ async function section(columnCode, { fetchImpl } = {}) {
   return Array.isArray(l) ? l : [];
 }
 async function home({ fetchImpl } = {}) {
-  if (!hasSession()) return [];
-  const cached = await fetchHomeCache({ fetchImpl });
-  if (cached) {
-    const lr2 = liveRow(readLiveCache());
-    return lr2 ? [lr2, ...cached.rows] : cached.rows;
+  if (inRelay() || hasSession()) {
+    const cached = await fetchHomeCache({ fetchImpl });
+    if (cached) {
+      const lr2 = liveRow(readLiveCache());
+      return lr2 ? [lr2, ...cached.rows] : cached.rows;
+    }
   }
+  if (inRelay()) {
+    const rows2 = await relayHome();
+    rows2.forEach((r) => withCachedArt(r.items || []));
+    return rows2;
+  }
+  if (!hasSession()) return [];
   const [secs, live] = await Promise.all([
     Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => []))),
     liveNow({ fetchImpl }).catch(() => [])
@@ -4780,6 +5729,7 @@ async function home({ fetchImpl } = {}) {
     const name = String(fila?.name || "").trim();
     if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
     const items = fila.assetList.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
+    withCachedArt(items);
     if (!items.length) continue;
     seen.add(name);
     const id = name.replace(/[^A-Za-z0-9._~-]/g, "_").slice(0, 128) || "row" + rows.length;
@@ -4819,6 +5769,86 @@ async function related(contentId, type, { fetchImpl } = {}) {
   } catch (_) {
     return [];
   }
+}
+
+// src/relay/contrib.js
+var CONTRIB_INTERVAL_MS = 3 * 36e5;
+var TOTAL_MS = 25e3;
+var HOME_CONTRIB_END_MS = 15e3;
+var CONTRIB_WINDOW_MS = 8e3;
+var CONTRIBUTE_SETTING = "contributeSeeds";
+var str2 = (v) => typeof v === "string" ? v : v === null || v === void 0 ? "" : String(v);
+var WORD = /^[A-Za-z0-9_-]{1,24}$/;
+function trace(event, fields) {
+  const parts = ["seed_contrib", event];
+  for (const [k, v] of Object.entries(fields || {})) {
+    if (v === void 0 || v === null) continue;
+    const s = typeof v === "boolean" ? v ? "1" : "0" : str2(v);
+    parts.push(k + "=" + (WORD.test(s) ? s : "?"));
+  }
+  try {
+    kino.log(parts.join(" "));
+  } catch (_) {
+  }
+}
+var enabled = () => {
+  try {
+    return kino.config.get(CONTRIBUTE_SETTING) !== false;
+  } catch (_) {
+    return true;
+  }
+};
+var running = false;
+var TRIAL_AT_KEY = "tltv:relay:contribTrialAt";
+var TRIAL_OFF_KEY = "tltv:relay:contribTrialOff";
+var TRIAL_BLOCKED_MS = 7 * 24 * 36e5;
+var TRIAL_MIN_WINDOW_MS = 6e3;
+var readStamp = (key) => {
+  const v = Number(getText(key));
+  return Number.isFinite(v) && v > 0 ? v : null;
+};
+var trialDue = (now) => {
+  const last = readStamp(TRIAL_AT_KEY);
+  if (last !== null && now - last >= 0 && now - last < CONTRIB_INTERVAL_MS) return false;
+  const off = readStamp(TRIAL_OFF_KEY);
+  return !(off !== null && now < off && off - now <= TRIAL_BLOCKED_MS);
+};
+async function maybeContributeTrial({ deadline = Infinity } = {}) {
+  if (running) return false;
+  running = true;
+  try {
+    if (!enabled()) {
+      trace("trial_skip", { why: "off" });
+      return false;
+    }
+    const now = Date.now();
+    if (!trialDue(now)) {
+      trace("trial_skip", { why: "rate" });
+      return false;
+    }
+    const end = Math.min(now + TOTAL_MS, Number.isFinite(deadline) ? deadline : Infinity);
+    if (end - now < TRIAL_MIN_WINDOW_MS) {
+      trace("trial_skip", { why: "time" });
+      return false;
+    }
+    setText(TRIAL_AT_KEY, String(now));
+    const r = await contribTrial(end);
+    if (!r.ok) {
+      if (r.status === "blocked") setText(TRIAL_OFF_KEY, String(now + TRIAL_BLOCKED_MS));
+      trace("trial_send", { ok: false, code: r.status });
+      return false;
+    }
+    trace("trial_done", { ok: r.contributed ? 1 : 0, why: r.reason || void 0 });
+    return r.contributed;
+  } catch (_) {
+    return false;
+  } finally {
+    running = false;
+  }
+}
+async function afterHome(homeStartedAt) {
+  const deadline = Math.min(Date.now() + CONTRIB_WINDOW_MS, homeStartedAt + HOME_CONTRIB_END_MS);
+  return await maybeContributeTrial({ deadline }) || null;
 }
 
 // src/sign-o3.js
@@ -4895,11 +5925,11 @@ function sign_o3(token, ms, o3) {
   for (let i2 = 0; i2 < 64; i2++) {
     G.push(i2 < 16 ? o3.round1[i2] : i2 < 32 ? (5 * i2 + 1) % 16 : i2 < 48 ? (3 * i2 + 5) % 16 : 7 * i2 % 16);
   }
-  const str3 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
-  const length = str3.length + SALT.length;
+  const str4 = "token=" + token + "&sign2_method=sign_o3&instance=0&start_moment=" + ms;
+  const length = str4.length + SALT.length;
   const padded = new Uint8Array(Math.ceil((length + 9) / 64) * 64);
-  for (let i2 = 0; i2 < str3.length; i2++) padded[i2] = str3.charCodeAt(i2) & 255;
-  padded.set(SALT, str3.length);
+  for (let i2 = 0; i2 < str4.length; i2++) padded[i2] = str4.charCodeAt(i2) & 255;
+  padded.set(SALT, str4.length);
   padded[length] = 128;
   const dv = new DataView(padded.buffer);
   dv.setUint32(padded.length - 8, length * 8 >>> 0, true);
@@ -5139,7 +6169,7 @@ var navSection = (name) => {
 var twin = (es, en, k = "labelText") => ({ [k]: es, [k + "En"]: en });
 function tvNav(section2, searchHere) {
   const tabs = [...SECTIONS2.map((s) => ({ value: s.id, ...twin(s.label, s.labelEn, "label") })), { value: "menu", label: "M\xE1s", labelEn: "More" }];
-  const value = tabs.some((t2) => t2.value === section2) ? { value: section2 } : {};
+  const value = tabs.some((t3) => t3.value === section2) ? { value: section2 } : {};
   return { type: "Row", key: "tvNav", gap: 8, crossAxisAlignment: "center", children: [
     { type: "Image", key: "tvWordmark", url: LOGO, aspect: "1:1", fit: "contain", h: 32, w: 32, alt: "TeleLatino TV", altEn: "TeleLatino TV" },
     { type: "tabs", key: "tvTabs", flex: 1, divider: false, onChange: "nav", tabs, ...value },
@@ -5415,7 +6445,7 @@ async function secMore(state) {
 }
 
 // src/screen.js
-var t = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
+var t2 = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
 function bar(title, titleEn, leading) {
   return { type: "AppBar", mergeWithKinoBar: true, dense: true, title, titleEn, leading };
 }
@@ -5438,12 +6468,12 @@ function fmtPortalDay(s) {
 var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
-var heading2 = (es, en) => t(es, en, { style: "h4", bold: true });
+var heading2 = (es, en) => t2(es, en, { style: "h4", bold: true });
 var PINK_BG2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 function genreTiles(rows) {
   const tile = (r) => {
-    const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
-    const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t("\u26BD", "\u26BD", { style: "hero" })] };
+    const label = t2(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t2("\u26BD", "\u26BD", { style: "hero" })] };
     const kids = r.id === "en-vivo-ahora" ? [ball, label] : r.img ? [
       { type: "Image", url: r.img, fit: "cover", alt: r.title, altEn: r.titleEn || r.title, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
@@ -5468,18 +6498,18 @@ function genreTiles(rows) {
     onTap: "toAdult",
     children: [{ type: "Stack", h: 96, children: [
       { type: "Image", url: PINK_BG2, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
-      t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
+      t2("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
   return [heading2("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
 }
 var isLiveRow2 = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function footballSection(row) {
-  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t("\u26BD", "\u26BD", { style: "h3" })] };
+  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t2("\u26BD", "\u26BD", { style: "h3" })] };
   const logo = (u, alt) => ({ type: "Image", ...String(u).startsWith("https://") ? { url: u } : {}, aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
   const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name),
-    t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
+    t2(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
   ] });
   const card = (m) => ({
     type: "Card",
@@ -5489,7 +6519,7 @@ function footballSection(row) {
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
     children: [{ type: "Row", align: "center", padding: 12, gap: 4, children: [
       teamCol(m.crestA, m.teamA),
-      t("vs", "vs", { color: "muted", bold: true }),
+      t2("vs", "vs", { color: "muted", bold: true }),
       teamCol(m.crestB, m.teamB)
     ] }]
   });
@@ -5502,7 +6532,7 @@ function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
   const cell = (c, i2) => ({ type: "Stack", key: "top-" + c.id, w: fit(shift + Math.round(h * 2 / 3)), h, onTap: goTitle(c), children: [
-    t(String(i2 + 1), String(i2 + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
+    t2(String(i2 + 1), String(i2 + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
     { type: "Image", url: c.poster, aspect: "2:3", fit: "cover", h, radius: "medium", alt: c.title, altEn: c.title, positioned: { left: shift, top: 0 } }
   ] });
   return [
@@ -5515,8 +6545,8 @@ function picksRow(items) {
   const card = (c) => ({ type: "Card", key: "pick-" + c.id, flush: true, radius: "large", w: 240, onTap: goTitle(c), children: [
     { type: "Image", url: c.backdrop, aspect: "16:9", fit: "cover", alt: c.title, altEn: c.title },
     { type: "Column", padding: 8, gap: 4, children: [
-      t(c.title, c.title, { bold: true, maxLines: 1 }),
-      t([c.year, c.genre].filter(Boolean).join(" \xB7 "), [c.year, c.genre].filter(Boolean).join(" \xB7 "), { style: "caption", color: "muted" })
+      t2(c.title, c.title, { bold: true, maxLines: 1 }),
+      t2([c.year, c.genre].filter(Boolean).join(" \xB7 "), [c.year, c.genre].filter(Boolean).join(" \xB7 "), { style: "caption", color: "muted" })
     ] }
   ] });
   return [
@@ -5569,7 +6599,7 @@ function homePage(state, caps2 = [], insets = {}) {
       children: children2
     });
     heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
+      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t2("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] }
@@ -5584,7 +6614,7 @@ function homePage(state, caps2 = [], insets = {}) {
   } else if (!rows) {
     for (let i2 = 0; i2 < 3; i2++) children.push({ type: "Skeleton", key: "sk" + i2, shape: "card" });
   } else if (!rows.length) {
-    children.push(t("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
+    children.push(t2("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
   } else {
     const railOrLive = (r, size) => isLiveRow2(r) ? footballSection(r) : [titleRail(r, size)];
     children.push(...genreTiles(rows));
@@ -5728,12 +6758,12 @@ function settingsPage(a) {
   const membershipCard = days != null && days > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
     { type: "Column", padding: 16, gap: 12, children: [
       { type: "Row", mainAxisAlignment: "spaceBetween", children: [
-        t("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
-        ...until ? [t("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
+        t2("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
+        ...until ? [t2("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
       ] },
       { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
-        t(String(days), String(days), { style: "hero", bold: true }),
-        t("d\xEDas restantes", "days left", { color: "muted" })
+        t2(String(days), String(days), { style: "hero", bold: true }),
+        t2("d\xEDas restantes", "days left", { color: "muted" })
       ] },
       { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, days / 3)) }
     ] }
@@ -5750,14 +6780,14 @@ function settingsPage(a) {
       { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
         { type: "Image", key: "avatar", url: LOGO, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover", alt: "", altEn: "" },
         { type: "Column", gap: 4, flex: 1, children: [
-          t("Sesi\xF3n an\xF3nima", "Anonymous session", { bold: true }),
-          t("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
+          t2("Sesi\xF3n an\xF3nima", "Anonymous session", { bold: true }),
+          t2("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
         ] }
       ] }
     ] },
     membershipCard
   ];
-  children.push(t("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
+  children.push(t2("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar("Configuraci\xF3n", "Settings", backBtn), children);
 }
 var FACETS = [
@@ -5789,18 +6819,18 @@ function filterPage(state) {
       background: "surfaceVariant",
       onTap: { event: "pickFacet", arg: f.id },
       children: [{ type: "Column", padding: 12, gap: 2, children: [
-        t(f.es, f.en, { style: "caption", color: "muted" }),
-        t(facetLabel(f, facets, filter[f.id]), facetLabel(f, facets, filter[f.id]), { bold: true, maxLines: 1 })
+        t2(f.es, f.en, { style: "caption", color: "muted" }),
+        t2(facetLabel(f, facets, filter[f.id]), facetLabel(f, facets, filter[f.id]), { bold: true, maxLines: 1 })
       ] }]
     })) });
     if (FACETS.some((f) => filter[f.id])) body.push({ type: "TextButton", key: "fclear", icon: "close", labelText: "Limpiar filtros", labelTextEn: "Clear filters", onPressed: "clearFilter" });
   }
   const res = state.filterResults;
   if (!res) body.push({ type: "Skeleton", key: "fload", lines: 4 });
-  else if (!res.length) body.push(t("Sin resultados con estos filtros", "No results for these filters", { color: "muted" }));
+  else if (!res.length) body.push(t2("Sin resultados con estos filtros", "No results for these filters", { color: "muted" }));
   else {
     const n = `${state.filterTotal || res.length} t\xEDtulos`;
-    body.push(t(n, n.replace("t\xEDtulos", "titles"), { style: "caption", color: "muted" }));
+    body.push(t2(n, n.replace("t\xEDtulos", "titles"), { style: "caption", color: "muted" }));
     body.push({ type: "titleGrid", key: "fres", items: res, columns: 3 });
   }
   const fTree = page(bar("Filtrar", "Filter", backBtn), body);
@@ -5820,7 +6850,7 @@ function filterPickPage(state, facetId) {
       radius: "large",
       background: v === cur ? "primary" : "surfaceVariant",
       onTap: { event: "setFilter", arg: v },
-      children: [{ type: "Column", padding: 12, children: [t(label, label, { bold: v === cur, maxLines: 1 })] }]
+      children: [{ type: "Column", padding: 12, children: [t2(label, label, { bold: v === cur, maxLines: 1 })] }]
     };
   };
   return page(bar(f.es, f.en, backBtn), [{ type: "GridView", key: "fopts", columns: 2, gap: 8, children: ["", ...f.list(facets)].map(opt) }]);
@@ -5841,10 +6871,10 @@ function adultPage(state) {
   const found = state.adultSearchItems;
   if (Array.isArray(found)) {
     body.push({ type: "TextButton", key: "aclear", icon: "close", labelText: "Limpiar b\xFAsqueda", labelTextEn: "Clear search", onPressed: "adultClear" });
-    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t("Sin resultados", "No results", { color: "muted" }));
+    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t2("Sin resultados", "No results", { color: "muted" }));
   } else if (!cats) body.push({ type: "Skeleton", key: "aload", lines: 4 });
   else body.push({ type: "GridView", key: "acats", columns: 2, gap: 8, children: cats.map((c) => {
-    const label = t(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const label = t2(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
     const kids = c.poster ? [
       { type: "Image", url: c.poster, fit: "cover", alt: c.name, altEn: c.name, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
@@ -5868,7 +6898,7 @@ function adultCatPage(state, id) {
   const body = [];
   if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
   if (!items) body.push({ type: "Skeleton", key: "aiload", lines: 4 });
-  else if (!items.length) body.push(t("Sin t\xEDtulos", "No titles", { color: "muted" }));
+  else if (!items.length) body.push(t2("Sin t\xEDtulos", "No titles", { color: "muted" }));
   else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: 3 });
   return page(bar(cat.name, cat.name, backBtn), body);
 }
@@ -5912,7 +6942,7 @@ async function screen({ state, route, caps: caps2, insets, device }) {
       const body = [];
       if (state.catError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.catError });
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
-      else if (!state.catItems.length) body.push(t("Sin t\xEDtulos", "No titles", { color: "muted" }));
+      else if (!state.catItems.length) body.push(t2("Sin t\xEDtulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: device === "tv" ? 6 : 3, flex: 1, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
       if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "Text", key: "catMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" });
       const catTree = gridPage(bar(head[0], head[1], backBtn), body);
@@ -5991,7 +7021,7 @@ async function prefetchHomeSnap() {
     return false;
   }
 }
-async function load({ snap: snap2 = false } = {}) {
+async function load2({ snap: snap2 = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
     const sn = snap2 ? readHomeSnap() : null;
@@ -6076,17 +7106,17 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       if (hasConsts()) {
         const before = rawBlob();
         const skipVault = !retry && constsFresh();
-        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load({ snap: !retry })]);
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load2({ snap: !retry })]);
         if ((out.state.loadError || out.state.homeError) && skipVault) await refreshConsts();
         if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) {
           resetSession();
-          return done(await load({ snap: !retry }));
+          return done(await load2({ snap: !retry }));
         }
         return done(out);
       }
       const r = await refreshConsts();
       if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable" }, ...welcomed ? {} : { focus: "pwEnter" } };
-      return done(await load({ snap: !retry }));
+      return done(await load2({ snap: !retry }));
     }
     case "enrich":
       return enrichTick();
@@ -6201,20 +7231,20 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
 
 // src/football.js
 var arr = (x2) => Array.isArray(x2) ? x2 : [];
-var str2 = (x2) => x2 == null ? "" : String(x2);
-var team = (t2) => ({ name: str2(t2 && t2.teamName), alias: str2(t2 && t2.teamAlias), logo: https(str2(t2 && t2.teamLogo)) });
+var str3 = (x2) => x2 == null ? "" : String(x2);
+var team = (t3) => ({ name: str3(t3 && t3.teamName), alias: str3(t3 && t3.teamAlias), logo: https(str3(t3 && t3.teamLogo)) });
 var get = (sess, path, fetchImpl) => callGet(sess, path, { fetchImpl }).then((r) => r && r.data || {});
 function parseMatch(list, channelCode) {
   const g = arr(list).find((x2) => x2 && arr(x2.channelInfoList).some((c) => c && c.channelCode === channelCode));
   if (!g) return null;
   return {
-    gameId: str2(g.gameId),
+    gameId: str3(g.gameId),
     teamA: team(g.team_a),
     teamB: team(g.team_b),
-    league: str2(g.matchName),
-    score: str2(g.score),
-    state: str2(g.gameState),
-    logo: https(str2(g.matchLogo))
+    league: str3(g.matchName),
+    score: str3(g.score),
+    state: str3(g.gameState),
+    logo: https(str3(g.matchLogo))
   };
 }
 function matchByChannelCode(channelCode, { fetchImpl } = {}) {
@@ -6224,29 +7254,29 @@ function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   }, { fetchImpl });
 }
 var KINDS = { 1: "goal", 2: "yellow", 3: "red", 4: "sub" };
-var minOf = (t2) => {
-  const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(str2(t2));
+var minOf = (t3) => {
+  const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(str3(t3));
   return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 0;
 };
 function parseTimeline(data) {
   const out = [];
   for (const side2 of ["a", "b"]) {
     for (const e of arr(data && data["team_" + side2] && data["team_" + side2].teamEvent)) {
-      const name = str2(e && e.eventName).trim();
+      const name = str3(e && e.eventName).trim();
       if (!name) continue;
       const n = name.toLowerCase();
-      const kind = KINDS[str2(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
+      const kind = KINDS[str3(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
       const text2 = name.replace(/\s+(Goal|Yellow Card|Red Card|Substitution)$/i, "");
-      out.push({ min: minOf(e.eventTime), time: str2(e.eventTime), team: side2, kind, text: text2 });
+      out.push({ min: minOf(e.eventTime), time: str3(e.eventTime), team: side2, kind, text: text2 });
     }
   }
   return out.sort((x2, y) => x2.min - y.min);
 }
-var player = (p) => ({ name: str2(p && p.name), number: str2(p && p.number) });
-var side = (t2) => ({
-  squad: str2(t2 && t2.squad),
-  goalkeeper: t2 && t2.goalkeeper && t2.goalkeeper.name ? player(t2.goalkeeper) : null,
-  players: arr(t2 && t2.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
+var player = (p) => ({ name: str3(p && p.name), number: str3(p && p.number) });
+var side = (t3) => ({
+  squad: str3(t3 && t3.squad),
+  goalkeeper: t3 && t3.goalkeeper && t3.goalkeeper.name ? player(t3.goalkeeper) : null,
+  players: arr(t3 && t3.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
 });
 var parseLineUps = (data) => ({ a: side(data && data.team_a), b: side(data && data.team_b) });
 var timeline = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseTimeline(await get(sess, "epg/v2/getTeamEvent?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
@@ -6268,14 +7298,14 @@ async function panel(context = {}) {
     if (!items.length) {
       return { title, titleEn: title, elements: [head, { type: "status", text: "No hay relacionados", textEn: "Nothing related" }] };
     }
-    const cards = items.map((i2) => ({
+    const cards2 = items.map((i2) => ({
       type: "card",
       children: [
         ...String(i2.poster).startsWith("https://") ? [{ type: "image", url: i2.poster, aspect: "2:3", alt: i2.title }] : [],
         { type: "button", key: keyOf(i2), label: String(i2.title).slice(0, 60) }
       ]
     }));
-    return { title, titleEn: title, elements: [head, ...cards] };
+    return { title, titleEn: title, elements: [head, ...cards2] };
   }
   return { title, titleEn: title, elements: [] };
 }
@@ -6299,7 +7329,7 @@ var TABS = [
 ];
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
 var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
-var tname = (t2) => t2.name || t2.alias || "?";
+var tname = (t3) => t3.name || t3.alias || "?";
 var T2 = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
@@ -6362,7 +7392,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     bg = badgesFor([m.teamA.name, m.teamB.name]);
   } catch (_) {
   }
-  const tab = TABS.some((t2) => t2.id === tabWanted) ? tabWanted : "crono";
+  const tab = TABS.some((t3) => t3.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
     if (tab === "form") body = lineupNodes(m, await lineUps(m.gameId));
@@ -6404,29 +7434,64 @@ async function guard(fn) {
   }
 }
 async function home2() {
+  beginCall();
   await prefetchHomeSnap();
-  return guard(() => home());
+  const startedAt2 = Date.now();
+  const rows = await guard(() => home());
+  try {
+    Promise.resolve(afterHome(startedAt2)).catch(() => {
+    });
+  } catch (_) {
+  }
+  return rows;
 }
 async function search2(query) {
+  beginCall();
   return guard(() => search(query && typeof query === "object" && query.q != null ? query.q : query));
 }
 async function browse2(ref, cursor) {
+  beginCall();
   return guard(() => browse(ref, cursor));
 }
 async function details2(ref) {
+  beginCall();
   return details(ref);
 }
 async function episodes2(ref) {
+  beginCall();
   return guard(() => episodes(ref));
 }
 async function resolve3(ref) {
+  beginCall();
   return guard(() => decodeRef(ref).kind === "live" ? resolve2(ref) : resolve(ref));
 }
 async function liveCategories2() {
+  beginCall();
   return guard(() => liveCategories());
 }
 async function liveChannels2(query) {
+  beginCall();
   return guard(() => liveChannels(query || {}));
+}
+async function prepare(ref) {
+  beginCall();
+  return inRelay() ? relayPrepare(ref) : null;
+}
+async function screen2(arg) {
+  beginCall();
+  return screen(arg);
+}
+async function screenEvent2(ev) {
+  beginCall();
+  return screenEvent(ev);
+}
+async function panel2(ctx) {
+  beginCall();
+  return panel(ctx);
+}
+async function panelAction2(ev) {
+  beginCall();
+  return panelAction(ev);
 }
 export {
   browse2 as browse,
@@ -6435,11 +7500,12 @@ export {
   home2 as home,
   liveCategories2 as liveCategories,
   liveChannels2 as liveChannels,
-  panel,
-  panelAction,
+  panel2 as panel,
+  panelAction2 as panelAction,
+  prepare,
   resolve3 as resolve,
-  screen,
-  screenEvent,
+  screen2 as screen,
+  screenEvent2 as screenEvent,
   search2 as search,
   sign
 };

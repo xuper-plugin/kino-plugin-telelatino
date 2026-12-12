@@ -1,7 +1,8 @@
 // Resolve de VOD (película/episodio -> URL MP4 reproducible) y listado de episodios.
 import { needConsts } from "./consts.js";
 import { call, PortalError } from "./portal.js";
-import { withAuth } from "./auth.js";
+import { withAuth, inRelay } from "./auth.js";
+import { relayEpisodes, relayResolveRef } from "./relay/catalog.js";
 import { decodeRef, episodeRef, itemRef } from "./refs.js";
 import { displaySeriesTitle, isGenericEpisodeName } from "./titleClean.js";
 import { detailInfo, posterFrom } from "./catalog.js";
@@ -150,6 +151,7 @@ const MAX_ALTERNATIVES = 8; // contrato de Kino
 const AUTH_MARGIN_S = 300; // Kino re-resuelve 5 min antes de que venza el token (Xuper)
 
 export async function resolve(ref, { fetchImpl } = {}) {
+  if (inRelay()) return relayResolveRef(ref);
   const d = decodeRef(ref);
   return withAuth(
     async (sess) => {
@@ -202,7 +204,7 @@ export async function resolve(ref, { fetchImpl } = {}) {
 
 // Respuesta `episodes` de Kino desde v4/getItemData, como el plugin de Xuper: capítulos de esta temporada,
 // los chips de temporada (sameSeasonSeriesList: cada temporada es un título de serie del portal) y el título sin "T1".
-function mapEpisodes(data, seriesId) {
+export function mapEpisodes(data, seriesId) {
   const d = data || {};
   const a = d.assetData || {};
   const arr = a.simpleProgramList || d.episodeList || d.seriesList || d.episodes || [];
@@ -251,7 +253,7 @@ const ENRICH_DEADLINE_MS = 15000; // TMDB termina a los 15 s, antes de los 20 s 
  * Imagen, nombre real, sinopsis, fecha y duración de cada capítulo desde TMDB (`kino.tmdb`, la llave de Kino), y los ids
  * de la serie. Portado de enrichEpisodes de Xuper. Best-effort: si falla, la lista queda como la dio el portal.
  */
-async function enrichEpisodes(answer, asset, seriesId, deadline) {
+export async function enrichEpisodes(answer, asset, seriesId, deadline) {
   try {
     const raw = rawDetail(asset, String(seriesId));
     const { extra, series } = await enrich(raw, makeTmdb(), deadline);
@@ -276,6 +278,7 @@ async function enrichEpisodes(answer, asset, seriesId, deadline) {
 }
 
 export async function episodes(ref, { fetchImpl } = {}) {
+  if (inRelay()) return relayEpisodes(ref);
   const deadline = Date.now() + ENRICH_DEADLINE_MS;
   const d = decodeRef(ref);
   const seriesId = d.kind === "episode" ? d.seriesContentId : d.contentId;

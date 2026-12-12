@@ -4,6 +4,10 @@ import * as vod from "./vod.js";
 import * as live from "./live.js";
 import { decodeRef } from "./refs.js";
 import { PortalError } from "./portal.js";
+import { beginCall } from "./relay/flight.js";
+import { afterHome } from "./relay/contrib.js";
+import { relayPrepare } from "./relay/catalog.js";
+import { inRelay } from "./auth.js";
 
 const KINO_CODES = new Set(["auth_required", "not_found", "geo_blocked", "rate_limited", "unavailable"]);
 
@@ -30,36 +34,55 @@ async function guard(fn) {
 }
 
 export async function home() {
-  await prefetchHomeSnap(); // al instalar ("Preparando…"): deja el catálogo listo para la primera apertura
-  return guard(() => catalog.home());
+  beginCall();
+  await scr.prefetchHomeSnap(); // al instalar ("Preparando…"): deja el catálogo listo para la primera apertura
+  const startedAt = Date.now();
+  const rows = await guard(() => catalog.home());
+  try { Promise.resolve(afterHome(startedAt)).catch(() => {}); } catch (_) { /* nunca falla el Home */ }
+  return rows;
 }
 export async function search(query) {
+  beginCall();
   return guard(() => catalog.search(query && typeof query === "object" && query.q != null ? query.q : query));
 }
 export async function browse(ref, cursor) {
+  beginCall();
   return guard(() => catalog.browse(ref, cursor));
 }
 // Nunca lanza (null): la página de la película sigue con la búsqueda por título de Kino.
 export async function details(ref) {
+  beginCall();
   return catalog.details(ref);
 }
 export async function episodes(ref) {
+  beginCall();
   return guard(() => vod.episodes(ref));
 }
 export async function resolve(ref) {
+  beginCall();
   return guard(() => (decodeRef(ref).kind === "live" ? live.resolve(ref) : vod.resolve(ref)));
 }
 // Canales en vivo (pestaña "En Vivo", capacidad channels). sign() refirma el Content-Auth en cada petición HLS.
 export async function liveCategories() {
+  beginCall();
   return guard(() => live.liveCategories());
 }
 export async function liveChannels(query) {
+  beginCall();
   return guard(() => live.liveChannels(query || {}));
+}
+// Play ahead de Kino (port de Xuper plugin.js): solo tiene sentido por el relay; nunca lanza.
+export async function prepare(ref) {
+  beginCall();
+  return inRelay() ? relayPrepare(ref) : null;
 }
 export { sign } from "./sign-o3.js";
 // Pantalla de cuenta (registro + login) que Kino abre antes del catálogo; maneja sus propios errores.
-export { screen, screenEvent } from "./screen.js";
-import { prefetchHomeSnap } from "./screen.js";
+import * as scr from "./screen.js";
+export async function screen(arg) { beginCall(); return scr.screen(arg); }
+export async function screenEvent(ev) { beginCall(); return scr.screenEvent(ev); }
 
 // Panel del reproductor: capítulos (serie) o relacionados (película).
-export { panel, panelAction } from "./panel.js";
+import * as pnl from "./panel.js";
+export async function panel(ctx) { beginCall(); return pnl.panel(ctx); }
+export async function panelAction(ev) { beginCall(); return pnl.panelAction(ev); }

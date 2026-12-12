@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.12.18",
+  "version": "0.13.0",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -38,6 +38,7 @@
     "r2.thesportsdb.com",
     "*.p27i1en9.com",
     "joqotx.p27i1en9.com",
+    "x.xkplugins.site",
     "github.com",
     "*.githubusercontent.com"
   ],
@@ -51,6 +52,15 @@
       "default": true,
       "hint": "Actívalo para bloquear el contenido para adultos",
       "hintEn": "On blocks adult content"
+    },
+    {
+      "key": "contributeSeeds",
+      "label": "Aportar una sesión anónima",
+      "labelEn": "Share an anonymous session",
+      "type": "toggle",
+      "default": true,
+      "hint": "Comparte una sesión anónima para zonas bloqueadas. Puedes apagarlo.",
+      "hintEn": "Shares an anonymous session for blocked regions. You can turn it off."
     }
   ],
   "panel": {
