@@ -20,7 +20,7 @@ import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
 import { navEvent, secMore } from "./tv/nav.js";
-import { fitList } from "./fitState.js";
+import { fitList, STATE_BUDGET } from "./fitState.js";
 import { utf8Encode } from "./crypto.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
@@ -718,19 +718,19 @@ async function liveTick(state) {
 // solo si el open lleva <= 8 s (una segunda carga más tarde se pasaría).
 const OPEN_MINT_MS = 17000, RELOAD_LATE_MS = 8000;
 
-// Tope del estado con margen bajo los 64 KB de Kino (un patch más grande se rechaza y queda el estado viejo): si el estado que
-// resulta no cabe, se sueltan filas VOD del final (nunca la fila en vivo ni los destacados).
-const STATE_MAX = 56 * 1024;
+// Tope del estado bajo los 64 KB de Kino (un patch más grande se rechaza y queda el estado viejo), el mismo STATE_BUDGET con que
+// fitList deja crecer catItems/filterResults: si el estado que resulta no cabe, se sueltan filas VOD del final (nunca la fila en
+// vivo ni los destacados). Esas filas desaparecen del home hasta la próxima carga, y los tiles de género salen de la misma lista.
 function fitHome(prev, out) {
   if (!out || !out.state || !Array.isArray(out.state.home)) return out;
   const size = (home) => utf8Encode(JSON.stringify({ ...prev, ...out.state, home })).length;
   let home = out.state.home;
-  while (home.filter((r) => !isLiveRow(r)).length > 1 && size(home) > STATE_MAX) {
+  while (home.filter((r) => !isLiveRow(r)).length > 1 && size(home) > STATE_BUDGET) {
     const last = home.map(isLiveRow).lastIndexOf(false);
     home = home.filter((_, k) => k !== last);
   }
   if (home === out.state.home) return out;
-  try { kino.log(`info: estado: ${out.state.home.length - home.length} filas fuera por el tope de ${STATE_MAX} B`); } catch (_) { /* sin log */ }
+  try { kino.log(`info: estado: ${out.state.home.length - home.length} filas fuera por el tope de ${STATE_BUDGET} B`); } catch (_) { /* sin log */ }
   return { ...out, state: { ...out.state, home } };
 }
 

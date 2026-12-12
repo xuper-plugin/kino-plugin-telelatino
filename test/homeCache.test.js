@@ -141,7 +141,8 @@ test("snapshot de 0.13.0 sigue funcionando: refs v: y pósters w342 enteros", as
   assert.equal(JSON.parse(_store.get("homeSnap")).v, 1, "no lo reescribe (sigue fresco)");
 });
 
-test("tope en runtime: home de 20 filas -> el estado cabe en 56 KB y la fila en vivo queda", async () => {
+test("tope en runtime: home de 20 filas -> el estado cabe en STATE_BUDGET y la fila en vivo queda", async () => {
+  const { STATE_BUDGET } = await import("../src/fitState.js"); // el umbral de fitHome (el de 56 KB es la meta con datos reales)
   const r0 = real();
   const extra = r0.rows.slice(0, 8).map((r, k) => ({ ...r, id: r.id + "-x" + k, items: r.items.map((i) => ({ ...i, id: i.id + "X" + k, ref: i.ref.replace(i.id, i.id + "X" + k) })) }));
   homeBody = { ...r0, rows: [...r0.rows, ...extra], generatedAt: new Date().toISOString() };
@@ -152,12 +153,32 @@ test("tope en runtime: home de 20 filas -> el estado cabe en 56 KB y la fila en 
     const warm = (await screenEvent({ name: "open", state: {} })).state;
     const r = await screenEvent({ name: "liveLoad", state: warm });
     for (const st of [warm, { ...warm, ...r.state }]) {
-      assert.ok(bytes(st) <= BUDGET, `${bytes(st)} B`);
+      assert.ok(bytes(st) <= STATE_BUDGET, `${bytes(st)} B`);
       assert.ok(st.home.length < 20 && st.home.length >= 12);
     }
     assert.equal(r.state.home[0].id, "en-vivo-ahora");
     assert.equal(r.state.home[0].items.length, 15);
     assert.equal(logs.filter((m) => /filas fuera por el tope/.test(m)).length, 2); // una vez por estado recortado
+  } finally { delete globalThis.kino.log; }
+});
+
+test("fitHome no suelta filas si el estado cabe bajo STATE_BUDGET", async () => {
+  const { STATE_BUDGET } = await import("../src/fitState.js");
+  const st = await openWithLive(false);
+  const rows = st.home.length;
+  // "Ver todo" abierto: fitList deja crecer catItems hasta STATE_BUDGET; el estado queda en ~59 KB (sobre 56 KB, bajo 60.000 B)
+  const catItems = [];
+  for (let n = 0; bytes({ ...st, catItems }) < 59000; n++) catItems.push({ id: "C" + n, ref: "v:C" + n + ":1", title: "Título " + n, kind: "movie", poster: "https://image.tmdb.org/t/p/w342/" + "p".repeat(27) + ".jpg" });
+  const prev = { ...st, catId: "accion", catItems };
+  games = games15();
+  const logs = [];
+  globalThis.kino.log = (m) => logs.push(m);
+  try {
+    const r = await screenEvent({ name: "liveLoad", state: prev });
+    const after = { ...prev, ...r.state };
+    assert.ok(bytes(after) > 56 * 1024 && bytes(after) <= STATE_BUDGET, `${bytes(after)} B`);
+    assert.equal(r.state.home.length, rows);
+    assert.equal(logs.filter((m) => /filas fuera por el tope/.test(m)).length, 0);
   } finally { delete globalThis.kino.log; }
 });
 

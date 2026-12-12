@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.1";
+var PLUGIN_VERSION = "0.13.2";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -7503,18 +7503,17 @@ async function liveTick(state) {
 }
 var OPEN_MINT_MS = 17e3;
 var RELOAD_LATE_MS = 8e3;
-var STATE_MAX = 56 * 1024;
 function fitHome(prev, out) {
   if (!out || !out.state || !Array.isArray(out.state.home)) return out;
   const size = (home4) => utf8Encode(JSON.stringify({ ...prev, ...out.state, home: home4 })).length;
   let home3 = out.state.home;
-  while (home3.filter((r) => !isLiveRow2(r)).length > 1 && size(home3) > STATE_MAX) {
+  while (home3.filter((r) => !isLiveRow2(r)).length > 1 && size(home3) > STATE_BUDGET) {
     const last = home3.map(isLiveRow2).lastIndexOf(false);
     home3 = home3.filter((_, k) => k !== last);
   }
   if (home3 === out.state.home) return out;
   try {
-    kino.log(`info: estado: ${out.state.home.length - home3.length} filas fuera por el tope de ${STATE_MAX} B`);
+    kino.log(`info: estado: ${out.state.home.length - home3.length} filas fuera por el tope de ${STATE_BUDGET} B`);
   } catch (_) {
   }
   return { ...out, state: { ...out.state, home: home3 } };
