@@ -21,6 +21,7 @@ import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
 import { navEvent, secMore } from "./tv/nav.js";
 import { fitList } from "./fitState.js";
+import { utf8Encode } from "./crypto.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -196,7 +197,9 @@ export function packItem(i) {
 }
 export function unpackItem(i) {
   const o = { ...i };
+  // supone que todo título no en vivo tiene un ref "v:" (okItem de home.json y mapResource del portal siempre lo ponen)
   if (o.ref === undefined && i.kind !== "live") o.ref = vRef(i);
+  // supone que un póster que empieza con "/" es un path TMDB w342: los del portal y TMDB siempre llegan como https://
   if (typeof o.poster === "string" && o.poster.startsWith("/")) o.poster = TMDB_PS + o.poster;
   if (o.poster === undefined && i.kind === "live" && crestOf(i).startsWith("https://")) o.poster = crestOf(i);
   return o;
@@ -608,14 +611,14 @@ function readHomeSnap() {
   try {
     const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
     const s = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured)
+    return (s.v === 1 || s.v === 2) && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured)
       ? { ...s, home: mapItems(s.home, packItem), featured: s.featured.map(slimFeat) } : null; // compacta el de 0.13.0 (URLs y refs enteros)
   } catch (_) { return null; }
 }
 function writeHomeSnap(h) {
   try {
     if (!Array.isArray(h.home) || !h.home.length) return;
-    const txt = JSON.stringify({ v: 1, at: Date.now(), home: h.home, featured: h.featured || [] });
+    const txt = JSON.stringify({ v: 2, at: Date.now(), home: h.home, featured: h.featured || [] }); // v 2: títulos compactos (packItem); un build anterior (solo v 1) lo rechaza
     if (txt.length <= HOME_SNAP_MAX) globalThis.kino.storage.set(HOME_SNAP_KEY, txt);
   } catch (_) { /* sin espacio: sin snapshot */ }
 }
@@ -715,7 +718,27 @@ async function liveTick(state) {
 // solo si el open lleva <= 8 s (una segunda carga más tarde se pasaría).
 const OPEN_MINT_MS = 17000, RELOAD_LATE_MS = 8000;
 
-export async function screenEvent({ name, value, arg, state = {}, route }) {
+// Tope del estado con margen bajo los 64 KB de Kino (un patch más grande se rechaza y queda el estado viejo): si el estado que
+// resulta no cabe, se sueltan filas VOD del final (nunca la fila en vivo ni los destacados).
+const STATE_MAX = 56 * 1024;
+function fitHome(prev, out) {
+  if (!out || !out.state || !Array.isArray(out.state.home)) return out;
+  const size = (home) => utf8Encode(JSON.stringify({ ...prev, ...out.state, home })).length;
+  let home = out.state.home;
+  while (home.filter((r) => !isLiveRow(r)).length > 1 && size(home) > STATE_MAX) {
+    const last = home.map(isLiveRow).lastIndexOf(false);
+    home = home.filter((_, k) => k !== last);
+  }
+  if (home === out.state.home) return out;
+  try { kino.log(`info: estado: ${out.state.home.length - home.length} filas fuera por el tope de ${STATE_MAX} B`); } catch (_) { /* sin log */ }
+  return { ...out, state: { ...out.state, home } };
+}
+
+export async function screenEvent(ev) {
+  return fitHome(ev.state || {}, await screenEventRaw(ev));
+}
+
+async function screenEventRaw({ name, value, arg, state = {}, route }) {
   if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route }); // the TV's tabs
   const nav = navSection(name); // TV: "nav.<section>"
   if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });

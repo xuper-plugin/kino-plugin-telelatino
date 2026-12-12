@@ -103,6 +103,64 @@ test("estado tras el tic liveLoad cabe con margen (home.json real + 15 partidos)
   assert.ok(bytes(after) <= BUDGET, `liveLoad: ${bytes(after)} B`);
 });
 
+test("packItem/unpackItem ida y vuelta: home.json real y partidos en vivo", async () => {
+  const { slimHome, packItem, unpackItem } = await import("../src/screen.js");
+  const { liveRow } = await import("../src/homeCache.js");
+  const crest = (k) => BADGES[teams[k]];
+  const lives = [
+    { id: "L1", title: "A vs B", ref: "live:L1", poster: crest(1), logo: crest(1), teamA: "A", teamB: "B", crestA: crest(0), crestB: crest(1), league: "Liga" },
+    { id: "L2", title: "A vs B", ref: "live:L2", poster: crest(0), logo: crest(0), teamA: "A", crestA: crest(0) }, // solo escudo A
+    { id: "L3", title: "A vs B", ref: "live:L3", poster: "https://cdn/m.png", logo: "https://cdn/m.png" }, // matchLogo, sin escudos
+    { id: "L4", title: "A vs B", ref: "live:L4", crestB: "http://x/b.png" }, // escudo no https: sin póster
+  ];
+  const s = slimHome([liveRow(lives), ...real().rows.map((r) => ({ ...r, titleEn: r.titleEn || r.title }))]);
+  const norm = (o) => JSON.parse(JSON.stringify(o));
+  const xs = [...s.home.flatMap((r) => r.items), ...s.top10, ...s.picks, ...s.featured].map((i) => norm(unpackItem(i))); // título entero
+  for (const x of [...xs, ...lives]) {
+    const p = norm(packItem(x));
+    assert.deepEqual(unpackItem(p), x);
+    assert.deepEqual(norm(packItem(unpackItem(p))), p); // compactar de nuevo no cambia nada
+  }
+  assert.ok(xs.some((x) => x.ref.startsWith("v:") && x.poster && x.poster.startsWith("https://image.tmdb.org/t/p/w342/")));
+});
+
+test("snapshot de 0.13.0 sigue funcionando: refs v: y pósters w342 enteros", async () => {
+  const { slimHome } = await import("../src/screen.js");
+  const { home: rows, featured } = slimHome(real().rows.map((r) => ({ ...r, titleEn: r.titleEn || r.title })));
+  const full = (i) => ({ ...i, ref: `v:${i.id}:${i.kind === "series" ? 0 : 1}`, ...(i.poster ? { poster: "https://image.tmdb.org/t/p/w342" + i.poster } : {}) });
+  const old = { v: 1, at: Date.now(), home: rows.map((r) => ({ ...r, items: r.items.map(full) })), featured: featured.map(full) };
+  _store.set("homeSnap", JSON.stringify(old));
+  homeFails = true; // sin home.json: solo el snapshot
+  const st = (await screenEvent({ name: "open", state: {} })).state;
+  assert.equal(st.home.length, 12);
+  assert.ok(bytes(st) < bytes(old), "se compacta al leerlo");
+  for (const device of ["phone", "tv"]) {
+    const tree = JSON.stringify(await screen({ state: st, route: { name: "main" }, caps: ["focusLogo", "focusDetails"], insets: {}, device }));
+    assert.ok(tree.includes('"ref":"v:') && tree.includes("/t/p/w342/"), device);
+  }
+  assert.equal(JSON.parse(_store.get("homeSnap")).v, 1, "no lo reescribe (sigue fresco)");
+});
+
+test("tope en runtime: home de 20 filas -> el estado cabe en 56 KB y la fila en vivo queda", async () => {
+  const r0 = real();
+  const extra = r0.rows.slice(0, 8).map((r, k) => ({ ...r, id: r.id + "-x" + k, items: r.items.map((i) => ({ ...i, id: i.id + "X" + k, ref: i.ref.replace(i.id, i.id + "X" + k) })) }));
+  homeBody = { ...r0, rows: [...r0.rows, ...extra], generatedAt: new Date().toISOString() };
+  games = games15();
+  const logs = [];
+  globalThis.kino.log = (m) => logs.push(m);
+  try {
+    const warm = (await screenEvent({ name: "open", state: {} })).state;
+    const r = await screenEvent({ name: "liveLoad", state: warm });
+    for (const st of [warm, { ...warm, ...r.state }]) {
+      assert.ok(bytes(st) <= BUDGET, `${bytes(st)} B`);
+      assert.ok(st.home.length < 20 && st.home.length >= 12);
+    }
+    assert.equal(r.state.home[0].id, "en-vivo-ahora");
+    assert.equal(r.state.home[0].items.length, 15);
+    assert.equal(logs.filter((m) => /filas fuera por el tope/.test(m)).length, 2); // una vez por estado recortado
+  } finally { delete globalThis.kino.log; }
+});
+
 test("fetchHomeCache: viejo (>12h), corrupto o fetch que falla -> null", async () => {
   homeBody.generatedAt = new Date(Date.now() - 13 * 3600 * 1000).toISOString();
   assert.equal(await fetchHomeCache(), null);
@@ -113,7 +171,6 @@ test("fetchHomeCache: viejo (>12h), corrupto o fetch que falla -> null", async (
 });
 
 test("open con cache: pinta el cache sin llamar al portal y pide el tic liveLoad", async () => {
-  homeBody.generatedAt = new Date().toISOString();
   const ans = await screenEvent({ name: "open", state: {} });
   assert.deepEqual(ans.state.home.map((r) => r.title), ["Body Horror"]);
   assert.equal(ans.state.featured[0].id, "F1");
@@ -123,7 +180,6 @@ test("open con cache: pinta el cache sin llamar al portal y pide el tic liveLoad
 });
 
 test("liveLoad antepone la fila en vivo y la cachea en storage", async () => {
-  homeBody.generatedAt = new Date().toISOString();
   const st = (await screenEvent({ name: "open", state: {} })).state;
   games = [{ gameState: "in", gameName: "A vs B", team_a: { teamName: "A" }, team_b: { teamName: "B" }, channelInfoList: [{ channelCode: "CH1" }] }];
   const r = await screenEvent({ name: "liveLoad", state: st });
@@ -138,7 +194,6 @@ test("liveLoad antepone la fila en vivo y la cachea en storage", async () => {
 });
 
 test("home() nativo: cache + live de storage; sin cache cae al portal", async () => {
-  homeBody.generatedAt = new Date().toISOString();
   await screenEvent({ name: "open", state: {} }); // activa sesión
   writeLiveCache([{ id: "m1", ref: "live:m1", title: "A vs B", teamA: "A", teamB: "B" }]);
   portalCalls.length = 0;

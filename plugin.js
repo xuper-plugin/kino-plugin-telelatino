@@ -7406,7 +7406,7 @@ function readHomeSnap() {
   try {
     const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
     const s = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? { ...s, home: mapItems(s.home, packItem), featured: s.featured.map(slimFeat) } : null;
+    return (s.v === 1 || s.v === 2) && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? { ...s, home: mapItems(s.home, packItem), featured: s.featured.map(slimFeat) } : null;
   } catch (_) {
     return null;
   }
@@ -7414,7 +7414,7 @@ function readHomeSnap() {
 function writeHomeSnap(h) {
   try {
     if (!Array.isArray(h.home) || !h.home.length) return;
-    const txt = JSON.stringify({ v: 1, at: Date.now(), home: h.home, featured: h.featured || [] });
+    const txt = JSON.stringify({ v: 2, at: Date.now(), home: h.home, featured: h.featured || [] });
     if (txt.length <= HOME_SNAP_MAX) globalThis.kino.storage.set(HOME_SNAP_KEY, txt);
   } catch (_) {
   }
@@ -7503,7 +7503,26 @@ async function liveTick(state) {
 }
 var OPEN_MINT_MS = 17e3;
 var RELOAD_LATE_MS = 8e3;
-async function screenEvent({ name, value, arg, state = {}, route }) {
+var STATE_MAX = 56 * 1024;
+function fitHome(prev, out) {
+  if (!out || !out.state || !Array.isArray(out.state.home)) return out;
+  const size = (home4) => utf8Encode(JSON.stringify({ ...prev, ...out.state, home: home4 })).length;
+  let home3 = out.state.home;
+  while (home3.filter((r) => !isLiveRow2(r)).length > 1 && size(home3) > STATE_MAX) {
+    const last = home3.map(isLiveRow2).lastIndexOf(false);
+    home3 = home3.filter((_, k) => k !== last);
+  }
+  if (home3 === out.state.home) return out;
+  try {
+    kino.log(`info: estado: ${out.state.home.length - home3.length} filas fuera por el tope de ${STATE_MAX} B`);
+  } catch (_) {
+  }
+  return { ...out, state: { ...out.state, home: home3 } };
+}
+async function screenEvent(ev) {
+  return fitHome(ev.state || {}, await screenEventRaw(ev));
+}
+async function screenEventRaw({ name, value, arg, state = {}, route }) {
   if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route });
   const nav = navSection(name);
   if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });
