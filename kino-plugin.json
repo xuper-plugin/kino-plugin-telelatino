@@ -59,8 +59,8 @@
       "labelEn": "Share an anonymous session",
       "type": "toggle",
       "default": true,
-      "hint": "Comparte una sesión anónima para zonas bloqueadas. Puedes apagarlo.",
-      "hintEn": "Shares an anonymous session for blocked regions. You can turn it off."
+      "hint": "Crea cada pocas horas una prueba anónima para otras regiones. No usa tu cuenta.",
+      "hintEn": "Every few hours, creates an anonymous trial for other regions. Not your account."
     }
   ],
   "panel": {
