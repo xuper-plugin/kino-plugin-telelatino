@@ -37,6 +37,8 @@ const { resetSession } = await import("../src/auth.js");
 const { _resetConsts } = await import("../src/consts.js");
 const { resetArtCache } = await import("../src/artCache.js");
 const { screenEvent } = await import("../src/plugin.js");
+const { setRelayMode, relayMode } = await import("../src/relay/mode.js");
+const { clearBearer } = await import("../src/relay/api.js");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const catalogCalls = () => log.filter((x) => x === "homeJson" || x === "portal:getNextColumns" || x === "portal:v3/getRecommends");
@@ -210,7 +212,7 @@ test("primera vez, sin blob: la credencial (mint) arranca sin esperar al vault",
   } finally { globalThis.kino.fetch = f0; }
 });
 
-test("open directo no espera al backend colgado", async () => {
+test("open directo: el portal y home.json arrancan antes de que conteste el backend", async () => {
   const f0 = globalThis.kino.fetch;
   globalThis.kino.fetch = async (url, o) => {
     if (/xkplugins/.test(String(url))) { await sleep(300); log.push("backend:end"); throw new Error("network"); }
@@ -226,4 +228,105 @@ test("open directo no espera al backend colgado", async () => {
     assert.ok(log.indexOf("net:v8/active") > -1 && log.indexOf("net:v8/active") < end, "el portal antes que el backend: " + log.join());
     assert.ok(log.indexOf("homeJson") > -1 && log.indexOf("homeJson") < end, "home.json antes que el backend: " + log.join());
   } finally { globalThis.kino.fetch = f0; }
+});
+
+// ── backend del relay (x.xkplugins.site) falso: registra ruta y timeoutMs; `hang` = no contesta (el fetch respeta su timeout) ──
+const okJson = (body) => ({ status: 200, ok: true, headers: {}, json: () => body, text: async () => JSON.stringify(body) });
+function withBackend({ hang = () => false, portal = null, config, identity } = {}) {
+  const f0 = globalThis.kino.fetch, k = globalThis.kino, prev = { config: k.config, identity: k.identity };
+  const calls = [], ids = [];
+  k.config = config ? { get: config } : undefined;
+  k.identity = { telegram: async ({ challenge }) => { ids.push(challenge); return identity === undefined ? { token: "TG", deviceKey: "DK", signature: "S", author: "A", codeHash: "H" } : identity; } };
+  k.fetch = async (url, o = {}) => {
+    const m = /xkplugins\.site(\/[^?]*)/.exec(String(url));
+    if (m) {
+      calls.push({ path: m[1], timeoutMs: o.timeoutMs });
+      if (hang(m[1])) { await sleep(o.timeoutMs / 1000); throw new Error("timeout " + o.timeoutMs); } // el timeout del fetch, a escala 1/1000
+      if (m[1] === "/session/challenge") return okJson({ challenge: "CH" });
+      if (m[1] === "/session") return okJson({ session: "B1" });
+      return { status: 404, ok: false, headers: {}, json: () => ({}), text: async () => "{}" };
+    }
+    if (portal) { const r = portal(epOf(url)); if (r) return enc(r); }
+    return f0(url, o);
+  };
+  return { calls, ids, restore: async () => { k.fetch = f0; k.config = prev.config; k.identity = prev.identity; await clearBearer(); } };
+}
+
+test("open con backend colgado: no pasa del presupuesto y el segundo open salta el mint", async () => {
+  const b = withBackend({ hang: (p) => p === "/session" });
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.ok(Array.isArray(ans.state.home) && ans.state.home.length > 0);
+    assert.deepEqual(b.calls.map((c) => c.path), ["/session/challenge", "/session"]);
+    const [ch, se] = b.calls.map((c) => c.timeoutMs);
+    assert.ok(ch > 0 && ch <= 5000 && se > 0 && se <= 6000, "timeouts: " + ch + " / " + se);
+    assert.ok(ch + se <= 11000, "el mint deja aire para la carga bajo los 15 s");
+    assert.equal(JSON.parse(store.get("tltv:relay:mintFail")).block, "unavailable");
+    b.calls.length = 0;
+    await screenEvent({ name: "open", state: {} });
+    assert.deepEqual(b.calls, [], "backoff: el segundo open no toca el backend");
+  } finally { await b.restore(); }
+});
+
+test("retry sale del modo relay si el directo funciona", async () => {
+  setRelayMode();
+  const b = withBackend();
+  try {
+    const ans = await screenEvent({ name: "retry", state: {} });
+    assert.equal(relayMode(), null);
+    assert.ok(ans.state.account && !ans.state.account.relay, "sesión directa");
+    assert.ok(Array.isArray(ans.state.home) && ans.state.home.length > 0);
+  } finally { await b.restore(); }
+});
+
+test("sin Bearer, relayBlock unavailable limpia el modo relay", async () => {
+  setRelayMode();
+  const b = withBackend({ hang: () => true });
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.equal(ans.state.constsError, "unavailable");
+    assert.equal(relayMode(), null);
+  } finally { await b.restore(); }
+});
+
+test("modo relay: un error relayOnly tiene su propio texto (no 'Revisa tu internet')", async () => {
+  setRelayMode();
+  const ans = await screenEvent({ name: "toFilter", state: {} });
+  assert.equal(ans.state.filterError, "Esta sección no está disponible en el modo alterno.");
+  globalThis.kino.lang = "en";
+  try {
+    const en = await screenEvent({ name: "toFilter", state: {} });
+    assert.equal(en.state.filterError, "This section isn't available in alternate mode.");
+  } finally { delete globalThis.kino.lang; }
+});
+
+const seedsOff = (k) => (k === "contributeSeeds" ? false : undefined);
+
+test("contributeSeeds off + directo: open no llama a identity ni al backend", async () => {
+  const b = withBackend({ config: seedsOff });
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.ok(Array.isArray(ans.state.home) && ans.state.home.length > 0);
+    assert.deepEqual(b.ids, []);
+    assert.deepEqual(b.calls, []);
+  } finally { await b.restore(); }
+});
+
+test("contributeSeeds off + relay: sí saca el Bearer", async () => {
+  // el directo falla por el portal en esta misma apertura: cae al relay y saca el Bearer dentro del mismo open
+  const b = withBackend({ config: seedsOff, portal: (ep) => (ep === "v3/snToken" ? { returnCode: "portal100024", errorMessage: "geo" } : null) });
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.ok(relayMode(), "quedó en modo relay");
+    assert.equal(b.ids.length, 1, "identity una vez");
+    assert.deepEqual(b.calls.slice(0, 2).map((c) => c.path), ["/session/challenge", "/session"]);
+    assert.equal(store.get("tltv:relay:bearer"), "B1");
+    assert.ok(!ans.state.constsError, "relay con Bearer: sin bloqueo");
+  } finally { await b.restore(); }
+  // con el modo relay ya guardado, el open siguiente también lo saca (aunque los aportes sigan apagados)
+  const b2 = withBackend({ config: seedsOff });
+  try {
+    await screenEvent({ name: "open", state: {} });
+    assert.equal(b2.ids.length, 1);
+  } finally { await b2.restore(); }
 });

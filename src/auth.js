@@ -163,12 +163,12 @@ export const inRelay = () => !!relayMode() && !hasSession();
 
 /**
  * Sesión directa o relay. → { sess } | { relay: true }. Directo primero; en modo relay solo reintenta directo pasado
- * retryAt (si funciona se borra el modo). Los errores de red se relanzan (no activan el relay).
+ * retryAt (si funciona se borra el modo), o ya con `direct` (Reintentar de la persona). Los errores de red se relanzan (no activan el relay).
  */
-export async function connect({ fetchImpl } = {}) {
+export async function connect({ fetchImpl, direct = false } = {}) {
   let sess = await getSession({ fetchImpl });
   if (sess && !membershipExpired(sess.meta)) { clearRelayMode(); return { sess }; }
-  if (relayMode() && !directRetryDue()) return { relay: true };
+  if (!direct && relayMode() && !directRetryDue()) return { relay: true };
   resetSession();
   try {
     sess = await activate({ fetchImpl });

@@ -10,6 +10,7 @@ import { relayMode, setRelayMode, MODE_KEY, RETRY_MS } from "../src/relay/mode.j
 import { connect, resetSession, shouldRelay, inRelay } from "../src/auth.js";
 import { PortalError } from "../src/portal.js";
 import { relayHome, relaySearch } from "../src/relay/catalog.js";
+import { browse } from "../src/catalog.js";
 import { PLUGIN_VERSION } from "../src/relay/config.js";
 import { readFileSync } from "node:fs";
 import { beginCall } from "../src/relay/flight.js";
@@ -215,4 +216,44 @@ test("relay activo sin Bearer: home/search devuelven vacío (no revienta)", asyn
   setRelayMode();
   assert.deepEqual(await relayHome(), []);
   assert.deepEqual(await relaySearch("x"), []);
+});
+
+test("mintOnOpen: la marca provisional existe mientras ensureBearer espera", async () => {
+  let release = null;
+  install((r) => (r.path === "/session/challenge" ? new Promise((res) => { release = () => res(json(500, {})); }) : null));
+  await api.clearBearer();
+  const p = mintOnOpen({ now: 5000 });
+  try {
+    for (let i = 0; !release && i < 50; i++) await new Promise((r) => setImmediate(r));
+    assert.ok(release, "el challenge salió");
+    assert.deepEqual(JSON.parse(map.get("tltv:relay:mintFail") || "null"), { at: 5000, n: 1, block: "unavailable" }, "si Kino corta aquí, el próximo open espera");
+  } finally { if (release) release(); }
+  assert.equal((await p).status, "failed");
+  assert.deepEqual(JSON.parse(map.get("tltv:relay:mintFail")), { at: 5000, n: 1, block: "unavailable" });
+});
+
+test("mint: challenge en <= 5 s y /session en <= 6 s (mint + carga bajo los 15 s del open)", async () => {
+  const seen = [];
+  const f = install(sessionOk);
+  globalThis.kino.fetch = async (url, o) => { seen.push(o.timeoutMs); return f(url, o); };
+  await api.clearBearer();
+  await mintOnOpen({ now: 1 });
+  assert.deepEqual(seen, [5000, 6000]);
+  assert.equal(map.get("tltv:relay:mintFail"), undefined, "éxito: sin marca");
+  await api.clearBearer();
+});
+
+test("relay: browse de una fila filter:<cid>:<año>:<género> pagina el shelf <cid> sin el filtro", async () => {
+  await withBearer((r) => {
+    if (r.path.startsWith("/column/egress")) return json(405, {});
+    if (r.path.startsWith("/column/3724?")) return json(200, { items: [{ contentId: "c1", name: "Peli", seriesFlag: 0 }], total: 1 });
+    return json(404, {});
+  });
+  setRelayMode();
+  resetSession();
+  const r = await browse("filter:3724:2024:Action");
+  assert.ok(backend.some((b) => b.path.startsWith("/column/egress?column_id=3724&page=1")), backend.map((b) => b.path).join());
+  assert.ok(!backend.some((b) => /2024|Action/.test(b.path)), "sin año ni género");
+  assert.equal(r.items.length, 1);
+  await api.clearBearer();
 });

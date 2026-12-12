@@ -171,7 +171,11 @@ async function shelveData(columnId, page, fetchImpl) {
 }
 
 export async function browse(ref, cursor, { fetchImpl } = {}) {
-  if (inRelay()) { const r = await relayBrowse(ref, cursor); withCachedArt((r && r.items) || []); return r; }
+  if (inRelay()) { // el relay pagina el shelf entero: una fila "filter:<cid>:<año>:<género>" va a su shelf sin el filtro
+    const r = await relayBrowse(typeof ref === "string" && ref.startsWith("filter:") ? shelfRef(ref.split(":")[1]) : ref, cursor);
+    withCachedArt((r && r.items) || []);
+    return r;
+  }
   if (!hasSession()) return { items: [] };
   const page = Math.max(1, parseInt(cursor || "1", 10) || 1);
   if (typeof ref === "string" && ref.startsWith("filter:")) { // fila por año del home (gen_home_v2): el filtro del portal, paginado

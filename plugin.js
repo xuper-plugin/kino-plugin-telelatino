@@ -3650,13 +3650,13 @@ function shouldRelay(e) {
   return e instanceof PortalError && !isTransport2(e);
 }
 var inRelay = () => !!relayMode() && !hasSession();
-async function connect({ fetchImpl } = {}) {
+async function connect({ fetchImpl, direct = false } = {}) {
   let sess = await getSession({ fetchImpl });
   if (sess && !membershipExpired(sess.meta)) {
     clearRelayMode();
     return { sess };
   }
-  if (relayMode() && !directRetryDue()) return { relay: true };
+  if (!direct && relayMode() && !directRetryDue()) return { relay: true };
   resetSession();
   try {
     sess = await activate({ fetchImpl });
@@ -3958,9 +3958,11 @@ async function mintSession() {
     throw e;
   }
 }
+var MINT_CHALLENGE_TIMEOUT_MS = 5e3;
+var MINT_SESSION_TIMEOUT_MS = 6e3;
 async function mintSteps(a) {
   log3("mint: start att=" + a.att);
-  const ch = await rawBackend("POST", "/session/challenge", void 0, null, 2e4, a.att);
+  const ch = await rawBackend("POST", "/session/challenge", void 0, null, MINT_CHALLENGE_TIMEOUT_MS, a.att);
   log3("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
   if (!ch.ok) {
     const reason = reasonOf(ch);
@@ -3988,7 +3990,7 @@ async function mintSteps(a) {
     author: idn.author,
     codeHash: idn.codeHash,
     pluginId: PLUGIN_ID
-  }, null, 2e4, a.att);
+  }, null, MINT_SESSION_TIMEOUT_MS, a.att);
   log3("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
   if (!res.ok) {
     const reason = reasonOf(res);
@@ -5632,7 +5634,7 @@ function liveNow({ fetchImpl } = {}) {
 var KEY3 = "tltv:art3";
 var HIT_MS = 30 * 864e5;
 var MISS_MS = 3 * 864e5;
-var MAX = 600;
+var MAX = 300;
 var IMG2 = "https://image.tmdb.org/t/p";
 var mem = null;
 var store3 = () => {
@@ -5673,7 +5675,7 @@ function saveArt() {
   }
 }
 var LKEY = "tltv:logo1";
-var LMAX = 800;
+var LMAX = 300;
 var logos = null;
 var loadLogos = () => {
   if (logos) return logos;
@@ -5879,7 +5881,7 @@ async function shelveData(columnId, page2, fetchImpl) {
 }
 async function browse(ref, cursor, { fetchImpl } = {}) {
   if (inRelay()) {
-    const r = await relayBrowse(ref, cursor);
+    const r = await relayBrowse(typeof ref === "string" && ref.startsWith("filter:") ? shelfRef(ref.split(":")[1]) : ref, cursor);
     withCachedArt(r && r.items || []);
     return r;
   }
@@ -6235,13 +6237,15 @@ async function mintOnOpen({ force = false, now = Date.now() } = {}) {
   if (!force && f && f.at > 0 && now - f.at >= 0 && now - f.at < Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, (f.n || 1) - 1))) {
     return { status: "skip", block: f.block };
   }
+  const n = (f && f.n || 0) + 1;
+  setJson(FAIL_KEY, { at: now, n, block: "unavailable" });
   try {
     await ensureBearer();
     remove(FAIL_KEY);
     return { status: "ok" };
   } catch (e) {
     const block = blockOf(e);
-    setJson(FAIL_KEY, { at: now, n: (f && f.n || 0) + 1, block });
+    setJson(FAIL_KEY, { at: now, n, block });
     return { status: "failed", block };
   }
 }
@@ -7345,6 +7349,7 @@ function constsPage(code) {
   ]);
 }
 function errorText(e) {
+  if (e && e.relayOnly) return lang() === "en" ? "This section isn't available in alternate mode." : "Esta secci\xF3n no est\xE1 disponible en el modo alterno.";
   if (e && typeof e.userMessage === "string" && e.userMessage) return e.userMessage;
   if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
@@ -7354,7 +7359,11 @@ async function relayBlock(hint, homeStatus = 0) {
   if (kinoTooOld()) return "update_kino";
   if (homeStatus === 451) return "region";
   if (homeStatus === 401) return "session_expired";
-  if (!await currentBearer()) return hint || "unavailable";
+  if (!await currentBearer()) {
+    const b = hint || "unavailable";
+    if (b === "unavailable") clearRelayMode();
+    return b;
+  }
   return "";
 }
 var HOME_SNAP_KEY = "homeSnap";
@@ -7391,15 +7400,15 @@ async function prefetchHomeSnap() {
     return false;
   }
 }
-async function load2(hint, { snap: snap2 = false } = {}) {
+async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
     const sn = snap2 ? readHomeSnap() : null;
-    const [c, hc] = await Promise.all([connect(), sn ? null : fetchHomeCache()]);
+    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]);
     const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2 };
     const loadH = async () => sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc);
     if (c.relay) {
-      const h = await hint;
+      const h = await (typeof hint === "function" ? hint() : hint);
       const pre = await relayBlock(h);
       if (pre) return { state: { ready: true, account: null, constsError: pre } };
       const home4 = await loadH();
@@ -7482,25 +7491,33 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
+      let lazy = null;
+      const mint = () => lazy || (lazy = mintOnOpen({ force: retry }).then((m) => m.block));
+      const wantMint = () => {
+        try {
+          return !!relayMode() || globalThis.kino.config.get("contributeSeeds") !== false;
+        } catch (_) {
+          return true;
+        }
+      };
+      const minting = wantMint() ? mint() : null, hint = minting || mint;
       if (hasConsts()) {
         const before = rawBlob();
-        const minting2 = mintOnOpen({ force: retry }).then((m) => m.block);
         const skipVault = !retry && constsFresh();
-        const [, out2] = await Promise.all([skipVault ? null : refreshConsts(), load2(minting2, { snap: !retry }), minting2]);
+        const [, out2] = await Promise.all([skipVault ? null : refreshConsts(), load2(hint, { snap: !retry, direct: retry }), minting]);
         if (failed(out2) && skipVault) await refreshConsts();
         if (failed(out2) && rawBlob() !== before) {
           resetSession();
-          return done(await load2(minting2, { snap: !retry }));
+          return done(await load2(hint, { snap: !retry, direct: true }));
         }
         return done(out2);
       }
-      const minting = mintOnOpen({ force: retry }).then((m) => m.block);
       const r = await refreshConsts();
       if (!r.ok) {
         await minting;
         return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...welcomed ? {} : { focus: "pwEnter" } };
       }
-      const [out] = await Promise.all([load2(minting, { snap: !retry }), minting]);
+      const [out] = await Promise.all([load2(hint, { snap: !retry, direct: retry }), minting]);
       return done(out);
     }
     case "bgLoad": {

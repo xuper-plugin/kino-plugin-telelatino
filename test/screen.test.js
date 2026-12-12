@@ -480,6 +480,17 @@ test("artCache: rutas de cualquier tamaño (w500/w1280) se cachean; entrada dañ
   assert.equal(i.poster, "https://portal/p.jpg");
 });
 
+test("artCache: tope de 300 entradas en art3 y logo1 (caben en los 256 KB del storage)", async () => {
+  const ac = await import("../src/artCache.js");
+  ac.resetArtCache(); ac.resetLogoCache();
+  for (let i = 0; i < 310; i++) { ac.rememberArt("A" + i, { poster: `https://image.tmdb.org/t/p/w342/p${i}.jpg`, backdrop: "" }); ac.rememberLogo("A" + i, `/l${i}.png`); }
+  ac.saveArt(); ac.saveLogos();
+  assert.equal(Object.keys(JSON.parse(_store.get("tltv:art3"))).length, 300);
+  assert.equal(Object.keys(JSON.parse(_store.get("tltv:logo1"))).length, 300);
+  assert.equal(ac.cachedArt("A0"), undefined, "sale la más vieja");
+  assert.ok(ac.cachedArt("A309"));
+});
+
 test("logoRound: el logo de home.json se respeta; solo se buscan en TMDB los títulos sin lg", async () => {
   const { logoRound } = await import("../src/screen.js");
   const asked = [];

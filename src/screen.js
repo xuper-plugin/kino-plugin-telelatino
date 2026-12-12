@@ -3,6 +3,8 @@
 import { getSession, resetSession, connect } from "./auth.js";
 import { mintOnOpen } from "./relay/mint.js";
 import { currentBearer, notMemberActive } from "./relay/api.js";
+import { relayMode, clearRelayMode } from "./relay/mode.js";
+import { lang } from "./relay/config.js";
 import { kinoTooOld, updateKinoView } from "./relay/kinoGate.js";
 import { home, featured, browse } from "./catalog.js";
 import { makeTmdb, esTitle } from "./tmdb.js";
@@ -556,6 +558,7 @@ function constsPage(code) {
 }
 
 function errorText(e) {
+  if (e && e.relayOnly) return lang() === "en" ? "This section isn't available in alternate mode." : "Esta sección no está disponible en el modo alterno.";
   if (e && typeof e.userMessage === "string" && e.userMessage) return e.userMessage; // errores del relay (ya en español)
   if (e instanceof PortalError) return "El portal respondió: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e inténtalo otra vez.";
@@ -567,7 +570,11 @@ async function relayBlock(hint, homeStatus = 0) {
   if (kinoTooOld()) return "update_kino";
   if (homeStatus === 451) return "region";
   if (homeStatus === 401) return "session_expired";
-  if (!(await currentBearer())) return hint || "unavailable";
+  if (!(await currentBearer())) {
+    const b = hint || "unavailable";
+    if (b === "unavailable") clearRelayMode(); // el relay no anda sin Bearer: la próxima apertura vuelve a probar el directo
+    return b;
+  }
   return "";
 }
 
@@ -606,17 +613,18 @@ export async function prefetchHomeSnap() {
 }
 
 // snap: el open puede usar el snapshot del home; "retry" lo ignora.
-// hint: el bloqueo del mint de esta apertura (código o promesa del código); solo el modo relay lo espera, el directo nunca.
-async function load(hint, { snap = false } = {}) {
+// hint: el bloqueo del mint de esta apertura (código, promesa del código o función que lo saca: mint no lanzado); solo el
+// modo relay lo espera, el directo nunca. direct: prueba el directo aunque el modo relay siga vigente (Reintentar).
+async function load(hint, { snap = false, direct = false } = {}) {
   const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino
   try {
     const sn = snap ? readHomeSnap() : null;
-    const [c, hc] = await Promise.all([connect(), sn ? null : fetchHomeCache()]); // el JSON baja en paralelo a la activación; el home no espera al portal
+    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]); // el JSON baja en paralelo a la activación; el home no espera al portal
     const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale };
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
     const loadH = async () => (sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc));
     if (c.relay) { // modo alterno: catálogo por el backend (src/relay)
-      const h = await hint; // el Bearer recién sacado (mint) antes de leerlo
+      const h = await (typeof hint === "function" ? hint() : hint); // el Bearer recién sacado (mint) antes de leerlo
       const pre = await relayBlock(h);
       if (pre) return { state: { ready: true, account: null, constsError: pre } };
       const home = await loadH();
@@ -694,22 +702,25 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       const welcomed = isWelcomed();
       const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
+      // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
+      let lazy = null;
+      const mint = () => lazy || (lazy = mintOnOpen({ force: retry }).then((m) => m.block));
+      const wantMint = () => { try { return !!relayMode() || globalThis.kino.config.get("contributeSeeds") !== false; } catch (_) { return true; } };
+      const minting = wantMint() ? mint() : null, hint = minting || mint;
       if (hasConsts()) {
         // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV). El Bearer (mint)
         // corre a la vez: solo el modo relay lo espera dentro de load(); un backend colgado no atrasa el modo directo.
         const before = rawBlob();
-        const minting = mintOnOpen({ force: retry }).then((m) => m.block);
         const skipVault = !retry && constsFresh(); // renovadas hace < 24 h: ni se pide el vault
-        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load(minting, { snap: !retry }), minting]);
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load(hint, { snap: !retry, direct: retry }), minting]);
         if (failed(out) && skipVault) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron
-        if (failed(out) && rawBlob() !== before) { resetSession(); return done(await load(minting, { snap: !retry })); } // la carga usó constantes viejas: una vez con las nuevas
+        if (failed(out) && rawBlob() !== before) { resetSession(); return done(await load(hint, { snap: !retry, direct: true })); } // la carga usó constantes viejas: una vez con las nuevas
         return done(out);
       }
       // primera vez: la clave del vault y el Bearer del backend a la vez (el mint no usa las constantes)
-      const minting = mintOnOpen({ force: retry }).then((m) => m.block);
       const r = await refreshConsts();
       if (!r.ok) { await minting; return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...(welcomed ? {} : { focus: "pwEnter" }) }; }
-      const [out] = await Promise.all([load(minting, { snap: !retry }), minting]); // el directo carga en cuanto llegan las constantes
+      const [out] = await Promise.all([load(hint, { snap: !retry, direct: retry }), minting]); // el directo carga en cuanto llegan las constantes
       return done(out);
     }
     case "bgLoad": { // tic: conexión/trial + home mientras se ve la bienvenida

@@ -23,13 +23,15 @@ export async function mintOnOpen({ force = false, now = Date.now() } = {}) {
   if (!force && f && f.at > 0 && now - f.at >= 0 && now - f.at < Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, (f.n || 1) - 1))) {
     return { status: "skip", block: f.block };
   }
+  const n = ((f && f.n) || 0) + 1;
+  setJson(FAIL_KEY, { at: now, n, block: "unavailable" }); // provisional: si Kino corta la llamada por tiempo, el próximo open igual espera
   try {
     await ensureBearer();
     remove(FAIL_KEY);
     return { status: "ok" };
   } catch (e) {
     const block = blockOf(e);
-    setJson(FAIL_KEY, { at: now, n: ((f && f.n) || 0) + 1, block });
+    setJson(FAIL_KEY, { at: now, n, block });
     return { status: "failed", block };
   }
 }

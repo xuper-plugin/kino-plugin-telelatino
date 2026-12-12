@@ -161,9 +161,13 @@ async function mintSession() {
   }
 }
 
+// The screen's 20 s (Kino kills the runtime after it): the mint's two hops are capped so mint + home load stay ~15 s.
+export const MINT_CHALLENGE_TIMEOUT_MS = 5000;
+export const MINT_SESSION_TIMEOUT_MS = 6000;
+
 async function mintSteps(a) {
   log("mint: start att=" + a.att);
-  const ch = await rawBackend("POST", "/session/challenge", undefined, null, 20000, a.att);
+  const ch = await rawBackend("POST", "/session/challenge", undefined, null, MINT_CHALLENGE_TIMEOUT_MS, a.att);
   log("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
   if (!ch.ok) {
     const reason = reasonOf(ch);   // the backend names one in `detail` (e.g. rate_limited)
@@ -187,7 +191,7 @@ async function mintSteps(a) {
   const res = await rawBackend("POST", "/session", {
     token: idn.token, challenge, deviceKey: idn.deviceKey,
     signature: idn.signature, author: idn.author, codeHash: idn.codeHash, pluginId: PLUGIN_ID,
-  }, null, 20000, a.att);
+  }, null, MINT_SESSION_TIMEOUT_MS, a.att);
   log("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
   if (!res.ok) {
     const reason = reasonOf(res);   // the backend names one in `detail` (bad_proof, bad_token, unofficial_plugin…)
