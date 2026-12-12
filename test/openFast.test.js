@@ -330,3 +330,47 @@ test("contributeSeeds off + relay: sí saca el Bearer", async () => {
     assert.equal(b2.ids.length, 1);
   } finally { await b2.restore(); }
 });
+
+// reloj falso: Date.now() + skew (la apertura "lleva" skew ms más)
+async function withSkew(fn) {
+  const real = Date.now, clock = { skew: 0 };
+  Date.now = () => real() + clock.skew;
+  try { return await fn(clock); } finally { Date.now = real; }
+}
+const geoBlock = (clock, ms) => (ep) => { if (ep === "v3/snToken") { clock.skew += ms; return { returnCode: "portal100024", errorMessage: "geo" }; } return null; };
+
+test("mint perezoso respeta el presupuesto del open", async () => {
+  await withSkew(async (clock) => {
+    // el directo tarda ~14 s y cae al relay: quedan ~3 s del presupuesto del mint (17 s), menos de 4 → ni se intenta, sin marca
+    const b = withBackend({ config: seedsOff, portal: geoBlock(clock, 14000) });
+    try {
+      const ans = await screenEvent({ name: "open", state: {} });
+      assert.equal(ans.state.constsError, "unavailable");
+      assert.deepEqual(b.calls, []);
+      assert.deepEqual(b.ids, []);
+      assert.equal(store.get("tltv:relay:mintFail"), undefined, "sin marca provisional: no se intentó");
+    } finally { await b.restore(); }
+  });
+  store.delete("tltv:mode");
+  await withSkew(async (clock) => {
+    // ~11,5 s: quedan ~5,5 s → cada salto se recorta a lo que queda menos 1 s (~4,5 s), no a sus topes 5 s / 6 s
+    const b = withBackend({ config: seedsOff, portal: geoBlock(clock, 11500) });
+    try {
+      await screenEvent({ name: "open", state: {} });
+      assert.deepEqual(b.calls.map((c) => c.path), ["/session/challenge", "/session"]);
+      for (const c of b.calls) assert.ok(c.timeoutMs > 0 && c.timeoutMs <= 4600, c.path + " " + c.timeoutMs);
+    } finally { await b.restore(); }
+  });
+});
+
+test("recarga por constantes nuevas se salta si el open ya va tarde", async () => {
+  const fresh = encryptConsts(C, Buffer.alloc(16, 9));
+  let opened = false;
+  vaultOpen = () => opened;
+  await withSkew(async (clock) => {
+    vault = async () => { await sleep(40); opened = true; clock.skew += 9000; return fresh; }; // el vault llega a los ~9 s
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.ok(ans.state.loadError || ans.state.homeError, "devuelve el primer resultado, sin segunda carga");
+    assert.equal(JSON.parse(store.get("tltv:consts")).iv, fresh.iv, "las constantes nuevas quedan para la próxima");
+  });
+});

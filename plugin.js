@@ -3948,10 +3948,10 @@ function attemptFacts(e) {
   if (num(e.actTot)) out += " tot=" + Math.round(e.actTot);
   return out;
 }
-async function mintSession() {
+async function mintSession(deadline) {
   const a = newAttempt();
   try {
-    return await mintSteps(a);
+    return await mintSteps(a, deadline);
   } catch (e) {
     withAttempt(e, a);
     log3("mint: FAILED" + attemptFacts(e) + " code=" + (e && e.code) + " cause=" + (e && e.actCause || "-"));
@@ -3960,9 +3960,16 @@ async function mintSession() {
 }
 var MINT_CHALLENGE_TIMEOUT_MS = 5e3;
 var MINT_SESSION_TIMEOUT_MS = 6e3;
-async function mintSteps(a) {
+var MINT_MARGIN_MS = 1e3;
+function mintHop(cap, deadline) {
+  if (!deadline) return cap;
+  const left = deadline - Date.now() - MINT_MARGIN_MS;
+  if (left <= 0) throw withCause(kino.error("unavailable", "TeleLatino TV: sign-in out of time"), "mint_late");
+  return Math.min(cap, left);
+}
+async function mintSteps(a, deadline) {
   log3("mint: start att=" + a.att);
-  const ch = await rawBackend("POST", "/session/challenge", void 0, null, MINT_CHALLENGE_TIMEOUT_MS, a.att);
+  const ch = await rawBackend("POST", "/session/challenge", void 0, null, mintHop(MINT_CHALLENGE_TIMEOUT_MS, deadline), a.att);
   log3("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
   if (!ch.ok) {
     const reason = reasonOf(ch);
@@ -3990,7 +3997,7 @@ async function mintSteps(a) {
     author: idn.author,
     codeHash: idn.codeHash,
     pluginId: PLUGIN_ID
-  }, null, MINT_SESSION_TIMEOUT_MS, a.att);
+  }, null, mintHop(MINT_SESSION_TIMEOUT_MS, deadline), a.att);
   log3("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
   if (!res.ok) {
     const reason = reasonOf(res);
@@ -4049,13 +4056,16 @@ function notMember() {
   return e;
 }
 var _minting = null;
-async function ensureBearer() {
+function mintInFlight() {
+  return !!_minting;
+}
+async function ensureBearer({ deadline } = {}) {
   const b = await storedBearer();
   if (b) return b;
   if (_minting) return _minting;
   _minting = (async () => {
     try {
-      const bearer = await mintSession();
+      const bearer = await mintSession(deadline);
       _bearer = bearer;
       setText(BEARER_KEY, String(bearer));
       remove(RELOGIN_KEY);
@@ -6225,22 +6235,25 @@ function sign({ context }) {
 var FAIL_KEY = "tltv:relay:mintFail";
 var BACKOFF_MIN_MS = 3e4;
 var BACKOFF_MAX_MS = 10 * 6e4;
+var MIN_LEFT_MS3 = 4e3;
 function blockOf(e) {
   if (isNotMember(e)) return "not_member";
   if (isUpdateKino(e)) return "update_kino";
   if (e && e.code === "not_available") return "not_available";
   return "unavailable";
 }
-async function mintOnOpen({ force = false, now = Date.now() } = {}) {
+async function mintOnOpen({ force = false, now = Date.now(), deadline } = {}) {
+  if (mintInFlight()) await ensureBearer().catch(() => null);
   if (await currentBearer()) return { status: "ok" };
   const f = getJson(FAIL_KEY);
   if (!force && f && f.at > 0 && now - f.at >= 0 && now - f.at < Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, (f.n || 1) - 1))) {
     return { status: "skip", block: f.block };
   }
+  if (deadline && deadline - Date.now() < MIN_LEFT_MS3) return { status: "skip", block: f && f.block || "unavailable" };
   const n = (f && f.n || 0) + 1;
   setJson(FAIL_KEY, { at: now, n, block: "unavailable" });
   try {
-    await ensureBearer();
+    await ensureBearer({ deadline });
     remove(FAIL_KEY);
     return { status: "ok" };
   } catch (e) {
@@ -7468,6 +7481,8 @@ async function liveTick(state) {
     return { state: done };
   }
 }
+var OPEN_MINT_MS = 17e3;
+var RELOAD_LATE_MS = 8e3;
 async function screenEvent({ name, value, arg, state = {}, route }) {
   if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route });
   const nav = navSection(name);
@@ -7477,7 +7492,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       return secMore(state);
     case "open":
     case "retry": {
-      const retry = name === "retry";
+      const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => {
         try {
           return JSON.stringify(globalThis.kino.storage.get("tltv:consts"));
@@ -7492,7 +7507,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       let lazy = null;
-      const mint = () => lazy || (lazy = mintOnOpen({ force: retry }).then((m) => m.block));
+      const mint = () => lazy || (lazy = mintOnOpen({ force: retry, deadline: t0 + OPEN_MINT_MS }).then((m) => m.block));
       const wantMint = () => {
         try {
           return !!relayMode() || globalThis.kino.config.get("contributeSeeds") !== false;
@@ -7506,7 +7521,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const skipVault = !retry && constsFresh();
         const [, out2] = await Promise.all([skipVault ? null : refreshConsts(), load2(hint, { snap: !retry, direct: retry }), minting]);
         if (failed(out2) && skipVault) await refreshConsts();
-        if (failed(out2) && rawBlob() !== before) {
+        if (failed(out2) && rawBlob() !== before && Date.now() - t0 <= RELOAD_LATE_MS) {
           resetSession();
           return done(await load2(hint, { snap: !retry, direct: true }));
         }

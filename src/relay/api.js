@@ -150,10 +150,10 @@ export function attemptFacts(e) {
   return out;
 }
 
-async function mintSession() {
+async function mintSession(deadline) {
   const a = newAttempt();
   try {
-    return await mintSteps(a);
+    return await mintSteps(a, deadline);
   } catch (e) {
     withAttempt(e, a);
     log("mint: FAILED" + attemptFacts(e) + " code=" + (e && e.code) + " cause=" + ((e && e.actCause) || "-"));
@@ -164,10 +164,19 @@ async function mintSession() {
 // The screen's 20 s (Kino kills the runtime after it): the mint's two hops are capped so mint + home load stay ~15 s.
 export const MINT_CHALLENGE_TIMEOUT_MS = 5000;
 export const MINT_SESSION_TIMEOUT_MS = 6000;
+const MINT_MARGIN_MS = 1000;   // under `deadline` (epoch ms, the open's): each hop ends this much before it
 
-async function mintSteps(a) {
+/** A mint hop's timeout: `cap`, cut to what is left of `deadline` minus the margin; throws when nothing is left. */
+function mintHop(cap, deadline) {
+  if (!deadline) return cap;
+  const left = deadline - Date.now() - MINT_MARGIN_MS;
+  if (left <= 0) throw withCause(kino.error("unavailable", "TeleLatino TV: sign-in out of time"), "mint_late");
+  return Math.min(cap, left);
+}
+
+async function mintSteps(a, deadline) {
   log("mint: start att=" + a.att);
-  const ch = await rawBackend("POST", "/session/challenge", undefined, null, MINT_CHALLENGE_TIMEOUT_MS, a.att);
+  const ch = await rawBackend("POST", "/session/challenge", undefined, null, mintHop(MINT_CHALLENGE_TIMEOUT_MS, deadline), a.att);
   log("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
   if (!ch.ok) {
     const reason = reasonOf(ch);   // the backend names one in `detail` (e.g. rate_limited)
@@ -191,7 +200,7 @@ async function mintSteps(a) {
   const res = await rawBackend("POST", "/session", {
     token: idn.token, challenge, deviceKey: idn.deviceKey,
     signature: idn.signature, author: idn.author, codeHash: idn.codeHash, pluginId: PLUGIN_ID,
-  }, null, MINT_SESSION_TIMEOUT_MS, a.att);
+  }, null, mintHop(MINT_SESSION_TIMEOUT_MS, deadline), a.att);
   log("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
   if (!res.ok) {
     const reason = reasonOf(res);   // the backend names one in `detail` (bad_proof, bad_token, unofficial_plugin…)
@@ -364,15 +373,18 @@ export async function markRelogin() {
 
 let _minting = null;
 
+/** Whether a sign-in is in flight (a second open must wait for it, not read its provisional backoff stamp). */
+export function mintInFlight() { return !!_minting; }
+
 /** Signs in through kino.identity (a screen call) and stores the Bearer. Coalesced: quick taps never start several
- *  sign-ins (each would close the consent sheet of the one before). */
-export async function ensureBearer() {
+ *  sign-ins (each would close the consent sheet of the one before). `deadline` (epoch ms, optional): every hop ends by it. */
+export async function ensureBearer({ deadline } = {}) {
   const b = await storedBearer();
   if (b) return b;
   if (_minting) return _minting;
   _minting = (async () => {
     try {
-      const bearer = await mintSession();
+      const bearer = await mintSession(deadline);
       _bearer = bearer;
       setText(BEARER_KEY, String(bearer));
       remove(RELOGIN_KEY);

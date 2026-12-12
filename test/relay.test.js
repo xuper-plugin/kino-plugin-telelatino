@@ -257,3 +257,19 @@ test("relay: browse de una fila filter:<cid>:<año>:<género> pagina el shelf <c
   assert.equal(r.items.length, 1);
   await api.clearBearer();
 });
+
+test("open solapado espera al mint en curso", async () => {
+  let release = null;
+  install((r) => (r.path === "/session/challenge" ? new Promise((res) => { release = () => res(json(200, { challenge: "CH1" })); })
+    : r.path === "/session" ? json(200, { session: "BEARER1" }) : null));
+  await api.clearBearer();
+  const p1 = mintOnOpen({ now: 7000 });
+  try { for (let i = 0; !release && i < 50; i++) await new Promise((r) => setImmediate(r)); } finally {
+    const p2 = mintOnOpen({ now: 7001 }); // el segundo open llega con la marca provisional del primero ya escrita
+    if (release) release();
+    assert.deepEqual(await p2, { status: "ok" }, "no un falso unavailable");
+  }
+  assert.deepEqual(await p1, { status: "ok" });
+  assert.equal(backend.filter((b) => b.path === "/session/challenge").length, 1, "un solo sign-in");
+  await api.clearBearer();
+});

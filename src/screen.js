@@ -687,6 +687,10 @@ async function liveTick(state) {
   } catch (_) { return { state: done }; }
 }
 
+// Presupuesto del open (Kino corta a los 20 s): el mint termina a los 17 s del inicio; la recarga con constantes nuevas
+// solo si el open lleva <= 8 s (una segunda carga más tarde se pasaría).
+const OPEN_MINT_MS = 17000, RELOAD_LATE_MS = 8000;
+
 export async function screenEvent({ name, value, arg, state = {}, route }) {
   if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route }); // the TV's tabs
   const nav = navSection(name); // TV: "nav.<section>"
@@ -697,14 +701,14 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
     case "open":
     case "retry": {
       // kino.vault e identity solo responden en "open"/"retry" (llamada de la persona), nunca en un tic: van aquí.
-      const retry = name === "retry";
+      const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
       const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
-      const mint = () => lazy || (lazy = mintOnOpen({ force: retry }).then((m) => m.block));
+      const mint = () => lazy || (lazy = mintOnOpen({ force: retry, deadline: t0 + OPEN_MINT_MS }).then((m) => m.block));
       const wantMint = () => { try { return !!relayMode() || globalThis.kino.config.get("contributeSeeds") !== false; } catch (_) { return true; } };
       const minting = wantMint() ? mint() : null, hint = minting || mint;
       if (hasConsts()) {
@@ -714,7 +718,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
         const skipVault = !retry && constsFresh(); // renovadas hace < 24 h: ni se pide el vault
         const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load(hint, { snap: !retry, direct: retry }), minting]);
         if (failed(out) && skipVault) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron
-        if (failed(out) && rawBlob() !== before) { resetSession(); return done(await load(hint, { snap: !retry, direct: true })); } // la carga usó constantes viejas: una vez con las nuevas
+        if (failed(out) && rawBlob() !== before && Date.now() - t0 <= RELOAD_LATE_MS) { resetSession(); return done(await load(hint, { snap: !retry, direct: true })); } // la carga usó constantes viejas: una vez con las nuevas
         return done(out);
       }
       // primera vez: la clave del vault y el Bearer del backend a la vez (el mint no usa las constantes)
