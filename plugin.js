@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.2";
+var PLUGIN_VERSION = "0.13.3";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -5446,6 +5446,7 @@ function slimItems(list) {
   }).filter((i2) => i2.id);
 }
 async function filterSections({ fetchImpl } = {}) {
+  if (inRelay()) return SECTIONS.map(([id, name]) => ({ id, name }));
   const ans = await withAuth(
     (sess) => call(sess, "v3/getColumnContents", { columnId: 0, isAv1: "0", pageNum: 1, pageSize: 1e3, specialFlag: "0" }, { fetchImpl }),
     { fetchImpl }
@@ -5457,6 +5458,7 @@ async function filterFacets({ language = "es", fetchImpl } = {}) {
   return parseFacets(ans?.data);
 }
 async function filterResults({ columnId = DEFAULT_SECTION, tags = "", year = "", audio = "", originalCountry = "", page: page2 = 1, language = "es" } = {}, { fetchImpl } = {}) {
+  if (inRelay()) return { items: (await relayBrowse(shelfRef(columnId), String(page2))).items, total: 0 };
   const ans = await withAuth(
     (sess) => call(
       sess,
@@ -7192,7 +7194,7 @@ function filterPage(state) {
     labelTextEn: s.name,
     onPressed: { event: "setSection", arg: String(s.id) }
   })) });
-  if (facets) {
+  if (facets && !(state.account && state.account.relay)) {
     body.push({ type: "GridView", key: "ffacets", columns: 2, gap: 8, children: FACETS.map((f) => ({
       type: "Card",
       key: "facet-" + f.id,

@@ -1,7 +1,9 @@
 // Pantalla "Filtrar": secciones filtrables, facetas (v3/filterGenre) y resultados (v3/filterByContent) del portal.
 import { call } from "./portal.js";
-import { withAuth } from "./auth.js";
+import { withAuth, inRelay } from "./auth.js";
 import { mapResource, https } from "./catalog.js";
+import { relayBrowse } from "./relay/catalog.js";
+import { shelfRef } from "./refs.js";
 
 export const PAGE_SIZE = 48;
 // Secciones que de verdad filtran (Live=3721 y Match=77019 no), en el orden en que se muestran.
@@ -36,6 +38,7 @@ export function slimItems(list) {
 }
 
 export async function filterSections({ fetchImpl } = {}) {
+  if (inRelay()) return SECTIONS.map(([id, name]) => ({ id, name })); // el relay no tiene getColumnContents: las secciones fijas
   const ans = await withAuth(
     (sess) => call(sess, "v3/getColumnContents", { columnId: 0, isAv1: "0", pageNum: 1, pageSize: 1000, specialFlag: "0" }, { fetchImpl }),
     { fetchImpl },
@@ -49,6 +52,8 @@ export async function filterFacets({ language = "es", fetchImpl } = {}) {
 }
 
 export async function filterResults({ columnId = DEFAULT_SECTION, tags = "", year = "", audio = "", originalCountry = "", page = 1, language = "es" } = {}, { fetchImpl } = {}) {
+  // shortcut: el relay no filtra; lista la sección entera (primera página, 30) sin facetas. Pasar a /filter cuando el backend lo tenga.
+  if (inRelay()) return { items: (await relayBrowse(shelfRef(columnId), String(page))).items, total: 0 };
   const ans = await withAuth(
     (sess) => call(sess, "v3/filterByContent",
       { columnId, language, pageNum: page, pageSize: PAGE_SIZE, tags, year, audio, originalCountry, score: "" }, { fetchImpl }),

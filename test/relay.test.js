@@ -11,6 +11,7 @@ import { connect, resetSession, shouldRelay, inRelay } from "../src/auth.js";
 import { PortalError } from "../src/portal.js";
 import { relayHome, relaySearch } from "../src/relay/catalog.js";
 import { browse } from "../src/catalog.js";
+import { filterResults, filterSections } from "../src/filters.js";
 import { PLUGIN_VERSION } from "../src/relay/config.js";
 import { readFileSync } from "node:fs";
 import { beginCall } from "../src/relay/flight.js";
@@ -255,6 +256,21 @@ test("relay: browse de una fila filter:<cid>:<año>:<género> pagina el shelf <c
   assert.ok(backend.some((b) => b.path.startsWith("/column/egress?column_id=3724&page=1")), backend.map((b) => b.path).join());
   assert.ok(!backend.some((b) => /2024|Action/.test(b.path)), "sin año ni género");
   assert.equal(r.items.length, 1);
+  await api.clearBearer();
+});
+
+test("relay: Filtrar lista la sección por el shelf del relay (sin facetas) en vez de lanzar relayOnly", async () => {
+  await withBearer((r) => {
+    if (r.path.startsWith("/column/egress")) return json(405, {});
+    if (r.path.startsWith("/column/3724?")) return json(200, { items: [{ contentId: "c1", name: "Serie", seriesFlag: 1 }], total: 1 });
+    return json(404, {});
+  });
+  setRelayMode();
+  resetSession();
+  assert.deepEqual((await filterSections()).map((s) => s.id), [3723, 3724, 3725, 71841]);
+  const r = await filterResults({ columnId: 3724, tags: "Action" });
+  assert.equal(r.items.length, 1);
+  assert.ok(!backend.some((b) => /Action/.test(b.path)), "sin facetas");
   await api.clearBearer();
 });
 

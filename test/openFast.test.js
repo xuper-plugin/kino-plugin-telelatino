@@ -301,15 +301,11 @@ test("sin Bearer, relayBlock unavailable limpia el modo relay", async () => {
   } finally { await b.restore(); }
 });
 
-test("modo relay: un error relayOnly tiene su propio texto (no 'Revisa tu internet')", async () => {
+test("modo relay: Filtrar no falla con relayOnly; secciones fijas y sin facetas", async () => {
   setRelayMode();
-  const ans = await screenEvent({ name: "toFilter", state: {} });
-  assert.equal(ans.state.filterError, "Esta sección no está disponible en el modo alterno.");
-  globalThis.kino.lang = "en";
-  try {
-    const en = await screenEvent({ name: "toFilter", state: {} });
-    assert.equal(en.state.filterError, "This section isn't available in alternate mode.");
-  } finally { delete globalThis.kino.lang; }
+  const ans = await screenEvent({ name: "toFilter", state: { account: { relay: true } } });
+  assert.equal(ans.state.filterError, null);
+  assert.deepEqual(ans.state.filterSections.map((s) => s.id), [3723, 3724, 3725, 71841]);
 });
 
 const seedsOff = (k) => (k === "contributeSeeds" ? false : undefined);
