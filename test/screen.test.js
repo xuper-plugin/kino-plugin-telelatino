@@ -39,6 +39,9 @@ const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
 beforeEach(() => { _store.set("welcomed", "{}"); _store.delete("homeSnap"); resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
+// la cache persistente de arte/logos TMDB (artCache) no pasa de un test a otro
+const { resetArtCache, resetLogoCache } = await import("../src/artCache.js");
+beforeEach(() => { _store.delete("tltv:art3"); _store.delete("tltv:logo1"); resetArtCache(); resetLogoCache(); });
 
 test("accountMeta: exp del JWT y fin de la membresía activa", () => {
   const data = { jwtToken: JWT, remainingDays: 5, authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] };
@@ -440,4 +443,94 @@ test("bienvenida: Ingresar pulsado mientras open carga: open no vuelve a mostrar
   const open = await pending;
   assert.equal(open.state.welcomed, true);
   assert.equal(open.focus, undefined);
+});
+
+// ── TMDB por defecto con cache (artCache) ──
+test("enrichArt: cache persistente; sin match recordado; un fallo de TMDB no se recuerda", async () => {
+  const { enrichArt } = await import("../src/screen.js");
+  const { cachedArt, resetArtCache } = await import("../src/artCache.js");
+  let n = 0;
+  const mk = () => [{ id: "R", items: [{ id: "A", title: "A", kind: "movie", poster: "x" }, { id: "B", title: "B", kind: "movie", poster: "x" }, { id: "F", title: "F", kind: "movie", poster: "x" }] }];
+  const tmdb = { artRaw: async ({ title }) => { n++; if (title === "A") return { poster: "https://image.tmdb.org/t/p/w342/a.jpg", backdrop: "https://image.tmdb.org/t/p/w780/a.jpg", backdropLarge: "https://image.tmdb.org/t/p/w1280/a.jpg" }; if (title === "B") return null; return undefined; } };
+  const r1 = mk();
+  await enrichArt(r1, [], tmdb, Date.now() + 9000);
+  assert.equal(r1[0].items[0].poster, "https://image.tmdb.org/t/p/w342/a.jpg");
+  assert.equal(r1[0].items[1].poster, "x");
+  assert.equal(cachedArt("B"), null);
+  assert.equal(cachedArt("F"), undefined);
+  resetArtCache(); // relee de kino.storage
+  n = 0;
+  const r2 = mk();
+  await enrichArt(r2, [], tmdb, Date.now() + 9000);
+  assert.equal(r2[0].items[0].poster, "https://image.tmdb.org/t/p/w342/a.jpg"); // de la cache
+  assert.equal(n, 1); // solo F se reintenta
+});
+
+test("artCache: rutas de cualquier tamaño (w500/w1280) se cachean; entrada dañada = desconocida; art vacío no pisa el portal", async () => {
+  const { rememberArt, cachedArt: ca, resetArtCache: reset } = await import("../src/artCache.js");
+  reset();
+  rememberArt("W1", { poster: "https://image.tmdb.org/t/p/w500/p.jpg", backdrop: "https://image.tmdb.org/t/p/w1280/b.jpg" });
+  assert.equal(ca("W1").poster, "https://image.tmdb.org/t/p/w342/p.jpg");
+  assert.equal(ca("W1").backdropLarge, "https://image.tmdb.org/t/p/w1280/b.jpg");
+  rememberArt("W2", { poster: "", backdrop: "" });
+  assert.equal(ca("W2"), undefined);
+  const { withCachedArt } = await import("../src/catalog.js");
+  rememberArt("W3", { poster: "", backdrop: "https://image.tmdb.org/t/p/w780/b.jpg" });
+  const [i] = withCachedArt([{ id: "W3", kind: "movie", poster: "https://portal/p.jpg" }]);
+  assert.equal(i.poster, "https://portal/p.jpg");
+});
+
+test("logoRound: el logo de home.json se respeta; solo se buscan en TMDB los títulos sin lg", async () => {
+  const { logoRound } = await import("../src/screen.js");
+  const asked = [];
+  const tmdb = { artRaw: async ({ title }) => { asked.push(title); return { tmdbId: 5, poster: "https://image.tmdb.org/t/p/w342/q.jpg" }; }, logo: async () => "/l.png" };
+  const home = [{ id: "R", items: [{ id: "LG1", title: "Con logo", kind: "movie", lg: "/hj.png" }, { id: "LG2", title: "Sin logo", kind: "movie" }, { id: "LV", title: "A vs B", kind: "live" }] }];
+  const out = (await logoRound({ home }, tmdb)).state;
+  assert.deepEqual(asked, ["Sin logo"]);
+  assert.equal(out.home[0].items[0].lg, "/hj.png");
+  assert.equal(out.home[0].items[1].lg, "/l.png");
+  assert.equal(out.home[0].items[2].lg, undefined);
+  assert.equal(out.logoEnrichPending, false);
+  const tree = await screen({ state: { ready: true, welcomed: true, account: { remainingDays: 3 }, home: [{ id: "R", items: [{ id: "LG2", title: "Sin logo", kind: "movie", poster: "p" }] }] }, route: { name: "main" }, device: "tv", caps: ["focusLogo", "focusDetails"], insets: {} });
+  assert.deepEqual(tree.every, { ms: 1200, event: "logoEnrich" });
+});
+
+// ── modo relay (backend) en la pantalla ──
+const RELAY_KEYS = ["tltv:mode", "tltv:relay:notmember", "tltv:relay:mintFail", "tltv:relay:minKino"];
+const inRelayMode = async (f) => {
+  const { setRelayMode } = await import("../src/relay/mode.js");
+  setRelayMode();
+  try { return await f(); } finally { RELAY_KEYS.forEach((k) => _store.delete(k)); }
+};
+
+test("relayBlock: not_member muestra el aviso del grupo", async () => {
+  await inRelayMode(async () => {
+    _store.set("tltv:relay:notmember", "1");
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.equal(ans.state.account, null);
+    assert.equal(ans.state.constsError, "not_member");
+    const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" }, caps: [], insets: {} }));
+    assert.match(tree, /miembros del grupo de Kino/);
+    assert.match(tree, /"onPressed":"retry"/);
+  });
+});
+
+test("kinoTooOld → updateKinoView", async () => {
+  const had = globalThis.kino.appVersion;
+  globalThis.kino.appVersion = "0.9.0";
+  try {
+    await inRelayMode(async () => {
+      const ans = await screenEvent({ name: "open", state: {} });
+      assert.equal(ans.state.constsError, "update_kino");
+      const { updateKinoView } = await import("../src/relay/kinoGate.js");
+      assert.deepEqual(await screen({ state: ans.state, route: { name: "main" }, caps: [], insets: {} }), updateKinoView());
+    });
+  } finally { if (had === undefined) delete globalThis.kino.appVersion; else globalThis.kino.appVersion = had; }
+});
+
+test('settings en modo relay muestra "Modo alterno activo"', async () => {
+  const tree = JSON.stringify(await screen({ state: { ready: true, welcomed: true, account: { relay: true } }, route: { name: "settings" } }));
+  assert.match(tree, /Modo alterno activo/);
+  assert.match(tree, /TeleLatino TV está usando el servidor alterno/);
+  assert.doesNotMatch(tree, /días restantes/);
 });

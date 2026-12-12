@@ -137,6 +137,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
     if (nameB) teams.teamB = nameB;
     if (crestA) teams.crestA = crestA;
     if (crestB) teams.crestB = crestB;
+    if (g.matchName) teams.league = String(g.matchName);
     items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
   }
   return items;

@@ -3284,8 +3284,8 @@ function isTransport(e) {
   return !(e instanceof PortalError) || /^(http|decode)/.test(String(e.returnCode));
 }
 var PortalError = class extends Error {
-  constructor(returnCode, message2, path) {
-    super(`${path}: returnCode=${returnCode} ${JSON.stringify(message2)}`);
+  constructor(returnCode, message2, path2) {
+    super(`${path2}: returnCode=${returnCode} ${JSON.stringify(message2)}`);
     this.name = "PortalError";
     this.returnCode = returnCode;
     this.detail = message2;
@@ -3482,6 +3482,17 @@ function relayMode() {
   const o = getJson(MODE_KEY);
   return o && o.relay === true ? o : null;
 }
+function setRelayMode(now = Date.now()) {
+  const prev = relayMode();
+  setJson(MODE_KEY, { relay: true, since: prev && prev.since || now, retryAt: now + RETRY_MS });
+}
+function clearRelayMode() {
+  remove(MODE_KEY);
+}
+function directRetryDue(now = Date.now()) {
+  const m = relayMode();
+  return !m || now >= Number(m.retryAt || 0);
+}
 
 // src/auth.js
 var _cached = null;
@@ -3633,7 +3644,31 @@ async function anonSession({ fetchImpl } = {}) {
 function isTransport2(e) {
   return /^(http|decode|transport)/.test(String(e && e.returnCode));
 }
+function shouldRelay(e) {
+  if (!e) return false;
+  if (e.code === "no_token" || e.code === "getfree_denied") return true;
+  return e instanceof PortalError && !isTransport2(e);
+}
 var inRelay = () => !!relayMode() && !hasSession();
+async function connect({ fetchImpl } = {}) {
+  let sess = await getSession({ fetchImpl });
+  if (sess && !membershipExpired(sess.meta)) {
+    clearRelayMode();
+    return { sess };
+  }
+  if (relayMode() && !directRetryDue()) return { relay: true };
+  resetSession();
+  try {
+    sess = await activate({ fetchImpl });
+    clearRelayMode();
+    return { sess };
+  } catch (e) {
+    if (!shouldRelay(e)) throw e;
+    setRelayMode();
+    log2("relay: activaci\xF3n directa fall\xF3", e && (e.code || e.returnCode));
+    return { relay: true };
+  }
+}
 async function getSession({ fetchImpl } = {}) {
   if (_cached && !stale(_cached)) return _cached;
   const stored = loadStored();
@@ -3710,6 +3745,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 var DEFAULT_SERVER = "https://x.xkplugins.site";
 var PLUGIN_VERSION = "0.13.0";
 var MIN_KINO_FLOOR = "0.9.91";
+var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
   return DEFAULT_SERVER;
 }
@@ -3748,6 +3784,10 @@ function learnMinKino(v) {
   const p = parseVersion(v || "");
   if (p) setText(MIN_KEY, p.join("."));
 }
+function kinoTooOld() {
+  const have = parseVersion(kinoVersion());
+  return !!have && cmp(have, parseVersion(minKino())) < 0;
+}
 function updateKinoText() {
   let en = false;
   try {
@@ -3763,6 +3803,26 @@ function updateKinoError() {
   } catch (_) {
   }
   return e;
+}
+function isUpdateKino(e) {
+  return !!e && (e.updateKino === true || /is older than \d/.test(String(e.message || "")));
+}
+function updateKinoView() {
+  return {
+    type: "Scaffold",
+    body: {
+      type: "Column",
+      mainAxisAlignment: "center",
+      crossAxisAlignment: "center",
+      padding: 24,
+      gap: 16,
+      children: [
+        { type: "Icon", name: "download" },
+        { type: "Text", style: "h3", text: "Actualiza Kino", textEn: "Update Kino" },
+        { type: "Text", style: "p", text: updateKinoTextIn("es"), textEn: updateKinoTextIn("en") }
+      ]
+    }
+  };
 }
 function updateKinoTextIn(lng) {
   const need = minKino();
@@ -3799,6 +3859,7 @@ var CLOCK_SKEW_MS = 60 * 1e3;
 var _bearer = null;
 var BEARER_KEY = "tltv:relay:bearer";
 var RELOGIN_KEY = "tltv:relay:relogin";
+var REAUTH_KEY = "tltv:relay:reauth";
 var NOT_MEMBER_KEY = "tltv:relay:notmember";
 function log3(m) {
   try {
@@ -3810,13 +3871,13 @@ var t = (es, en) => lang() === "en" ? en : es;
 function jsonBody(body) {
   return body === void 0 ? void 0 : { json: body };
 }
-async function rawBackend(method, path, body, bearer, timeoutMs = 2e4, attempt) {
+async function rawBackend(method, path2, body, bearer, timeoutMs = 2e4, attempt) {
   const headers = { "Content-Type": "application/json", "X-Plugin-Version": PLUGIN_VERSION };
   if (bearer) headers["Authorization"] = "Bearer " + bearer;
   if (attempt) headers["X-Kino-Attempt"] = attempt;
   const kv = kinoVersion();
   if (kv) headers["X-Kino-Version"] = kv;
-  const res = await kino.fetch(serverUrl() + path, {
+  const res = await kino.fetch(serverUrl() + path2, {
     method,
     headers,
     body: jsonBody(body),
@@ -3825,7 +3886,7 @@ async function rawBackend(method, path, body, bearer, timeoutMs = 2e4, attempt) 
   });
   if (res && res.status === 426) {
     learnMinKino(res.headers && res.headers["x-min-kino"]);
-    log3("backend: 426 update_kino on " + path + " (Kino " + (kv || "?") + ", minimum " + (res.headers && res.headers["x-min-kino"] || "?") + ")");
+    log3("backend: 426 update_kino on " + path2 + " (Kino " + (kv || "?") + ", minimum " + (res.headers && res.headers["x-min-kino"] || "?") + ")");
     throw updateKinoError();
   }
   return res;
@@ -3847,6 +3908,118 @@ function notActivatedText(lng) {
 function notActivated() {
   return kino.error("auth_required", "TeleLatino TV: not activated", { userMessage: notActivatedText() });
 }
+function tokenMissing() {
+  const e = kino.error("auth_required", "TeleLatino TV: identity answered without the token");
+  try {
+    e.noToken = true;
+  } catch (_) {
+  }
+  return e;
+}
+function newAttempt() {
+  const att = Math.floor(Math.random() * 16777216).toString(16).padStart(6, "0");
+  return { att, t0: Date.now(), at: "ch", ms: {} };
+}
+function stage(a, next) {
+  const now = Date.now();
+  a.ms[a.at] = now - (a.mark || a.t0);
+  a.mark = now;
+  a.at = next;
+}
+function withAttempt(e, a) {
+  try {
+    if (e && typeof e === "object" && !e.actAtt) {
+      a.ms[a.at] = Date.now() - (a.mark || a.t0);
+      e.actAtt = a.att;
+      e.actAt = a.at;
+      e.actMs = { ...a.ms };
+      e.actTot = Date.now() - a.t0;
+    }
+  } catch (_) {
+  }
+  return e;
+}
+function attemptFacts(e) {
+  if (!e || typeof e.actAtt !== "string" || !/^[0-9a-f]{6}$/.test(e.actAtt)) return "";
+  const ms = e.actMs || {};
+  const num = (v) => Number.isFinite(v) && v >= 0;
+  let out = " at=" + (["ch", "id", "se"].includes(e.actAt) ? e.actAt : "na") + " att=" + e.actAtt;
+  for (const k of ["ch", "id", "se"]) if (num(ms[k])) out += " " + k + "=" + Math.round(ms[k]);
+  if (num(e.actTot)) out += " tot=" + Math.round(e.actTot);
+  return out;
+}
+async function mintSession() {
+  const a = newAttempt();
+  try {
+    return await mintSteps(a);
+  } catch (e) {
+    withAttempt(e, a);
+    log3("mint: FAILED" + attemptFacts(e) + " code=" + (e && e.code) + " cause=" + (e && e.actCause || "-"));
+    throw e;
+  }
+}
+async function mintSteps(a) {
+  log3("mint: start att=" + a.att);
+  const ch = await rawBackend("POST", "/session/challenge", void 0, null, 2e4, a.att);
+  log3("mint: challenge -> " + ch.status + " in " + (Date.now() - a.t0) + " ms");
+  if (!ch.ok) {
+    const reason = reasonOf(ch);
+    log3("mint: challenge FAIL status=" + ch.status + reason);
+    throw withCause(kino.error("unavailable", t("TeleLatino TV: el servidor no respondi\xF3 (" + ch.status + ")", "TeleLatino TV: the server did not answer (" + ch.status + ")")), "challenge_" + ch.status + reason);
+  }
+  const challenge = ch.json().challenge;
+  stage(a, "id");
+  let idn;
+  try {
+    idn = await kino.identity.telegram({ challenge });
+  } catch (e) {
+    log3("mint: identity FAIL code=" + (e && e.code) + " msg=" + (e && (e.message || e)));
+    throw e;
+  }
+  log3("mint: identity OK author=" + (idn && idn.author) + " token=" + !!(idn && idn.token) + " sig=" + !!(idn && idn.signature) + " dk=" + !!(idn && idn.deviceKey) + " ch=" + !!(idn && idn.codeHash));
+  if (!idn || typeof idn.token !== "string" || !idn.token) throw tokenMissing();
+  stage(a, "se");
+  log3("mint: identity took " + a.ms.id + " ms");
+  const res = await rawBackend("POST", "/session", {
+    token: idn.token,
+    challenge,
+    deviceKey: idn.deviceKey,
+    signature: idn.signature,
+    author: idn.author,
+    codeHash: idn.codeHash,
+    pluginId: PLUGIN_ID
+  }, null, 2e4, a.att);
+  log3("mint: /session -> " + res.status + " in " + (Date.now() - a.mark) + " ms");
+  if (!res.ok) {
+    const reason = reasonOf(res);
+    log3("mint: /session FAIL status=" + res.status + reason);
+    if (res.status === 403 && reason === ":not_member") {
+      markNotMember();
+      throw withCause(notMember(), "session_403:not_member");
+    }
+    const msg = res.status === 403 ? t("TeleLatino TV: esta instalaci\xF3n no est\xE1 autorizada", "TeleLatino TV: this install is not authorized") : t("TeleLatino TV: no se pudo iniciar sesi\xF3n (" + res.status + ")", "TeleLatino TV: could not sign in (" + res.status + ")");
+    throw withCause(kino.error("unavailable", msg), "session_" + res.status + reason);
+  }
+  const session = res.json().session;
+  if (!session) throw withCause(kino.error("unavailable", t("TeleLatino TV: el servidor no devolvi\xF3 la sesi\xF3n", "TeleLatino TV: the server returned no session")), "no_session");
+  return session;
+}
+function withCause(e, cause) {
+  try {
+    e.actCause = cause;
+  } catch (_) {
+  }
+  return e;
+}
+function reasonOf(res) {
+  try {
+    const j = res.json();
+    const d = j && typeof j.detail === "string" ? j.detail.slice(0, 40) : "";
+    return d ? ":" + d.replace(/[^A-Za-z0-9]+/g, "_") : "";
+  } catch (_) {
+    return "";
+  }
+}
 async function currentBearer() {
   return storedBearer();
 }
@@ -3855,6 +4028,9 @@ function markNotMember() {
 }
 function notMemberActive() {
   return getText(NOT_MEMBER_KEY) === "1";
+}
+function isNotMember(e) {
+  return !!e && Number(e && e.status) === 403 && (e && e.detail) === "not_member";
 }
 function notMemberText(lng) {
   const es = "Debes estar en el grupo de Kino en Telegram. \xDAnete al grupo y vuelve a validar tu Telegram.";
@@ -3869,6 +4045,27 @@ function notMember() {
   } catch (_) {
   }
   return e;
+}
+var _minting = null;
+async function ensureBearer() {
+  const b = await storedBearer();
+  if (b) return b;
+  if (_minting) return _minting;
+  _minting = (async () => {
+    try {
+      const bearer = await mintSession();
+      _bearer = bearer;
+      setText(BEARER_KEY, String(bearer));
+      remove(RELOGIN_KEY);
+      remove(TRIAL_KEY);
+      remove(REAUTH_KEY);
+      remove(NOT_MEMBER_KEY);
+      return bearer;
+    } finally {
+      _minting = null;
+    }
+  })();
+  return _minting;
 }
 function sessionExpiredText(lng) {
   const es = "La sesi\xF3n venci\xF3. Abre la pantalla de TeleLatino TV para reconectarte.";
@@ -3886,8 +4083,8 @@ var RL_KEY = "tltv:relay:rl";
 var RL_MIN_MS = 6e4;
 var RL_MAX_MS = 10 * 6e4;
 var _rl = null;
-function familyOf(path) {
-  const m = /^\/*([^/?#]+)/.exec(String(path == null ? "" : path));
+function familyOf(path2) {
+  const m = /^\/*([^/?#]+)/.exec(String(path2 == null ? "" : path2));
   return m ? m[1].toLowerCase() : "";
 }
 function rlMap() {
@@ -3948,33 +4145,33 @@ function regionBlocked(fam) {
 function isRateLimited(e) {
   return !!e && (e.rateLimited === true || /rate limited \(429\)/.test(String(e.message || "")));
 }
-async function authed(method, path, body, timeoutMs, fam, deadline) {
-  const family = fam || familyOf(path);
+async function authed(method, path2, body, timeoutMs, fam, deadline) {
+  const family = fam || familyOf(path2);
   try {
-    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+    return await authedOnce(method, path2, body, timeoutBefore(deadline, timeoutMs, family), fam);
   } catch (e) {
     if (!trialNeeded(e)) throw e;
   }
   await trialForRetry(family, deadline);
   try {
-    return await authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, family), fam);
+    return await authedOnce(method, path2, body, timeoutBefore(deadline, timeoutMs, family), fam);
   } catch (e) {
     throw trialNeeded(e) ? trialError(family) : e;
   }
 }
-function authedStep(method, path, body, timeoutMs, fam, deadline) {
-  return authedOnce(method, path, body, timeoutBefore(deadline, timeoutMs, fam || familyOf(path)), fam);
+function authedStep(method, path2, body, timeoutMs, fam, deadline) {
+  return authedOnce(method, path2, body, timeoutBefore(deadline, timeoutMs, fam || familyOf(path2)), fam);
 }
-async function authedOnce(method, path, body, timeoutMs, fam) {
+async function authedOnce(method, path2, body, timeoutMs, fam) {
   const b = await storedBearer();
   if (!b) throw notActivated();
   if (notMemberActive()) throw notMember();
-  const family = fam || familyOf(path);
+  const family = fam || familyOf(path2);
   if (limitedUntil(family)) throw rateLimited(family);
-  const res = await rawBackend(method, path, body, b, timeoutMs);
+  const res = await rawBackend(method, path2, body, b, timeoutMs);
   if (res.status === 401) {
     bearerRefused(b);
-    const e = kino.error("unavailable", "TeleLatino TV: session refused (401) on " + path, { userMessage: sessionExpiredText() });
+    const e = kino.error("unavailable", "TeleLatino TV: session refused (401) on " + path2, { userMessage: sessionExpiredText() });
     try {
       e.status = 401;
     } catch (_) {
@@ -4041,12 +4238,12 @@ function timeoutIn(o, max2) {
   return timeoutBefore(o.deadline, max2, o.family);
 }
 async function postStep(body, o) {
-  const path = o.stepPath === EGRESS_STEP && _noRoute.egressStep ? SEARCH_STEP : o.stepPath;
+  const path2 = o.stepPath === EGRESS_STEP && _noRoute.egressStep ? SEARCH_STEP : o.stepPath;
   const post = o.post === authed ? authedStep : o.post;
   try {
-    return await post("POST", path, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
+    return await post("POST", path2, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
   } catch (e) {
-    if (path !== EGRESS_STEP || !routeMissing(e)) throw e;
+    if (path2 !== EGRESS_STEP || !routeMissing(e)) throw e;
     _noRoute.egressStep = true;
     log3("egress: the backend has no /egress/step: steps go to /search/step");
     return post("POST", SEARCH_STEP, body, timeoutIn(o, o.backendTimeoutMs), o.family, o.deadline);
@@ -4656,7 +4853,7 @@ function optInt(v) {
   if (typeof v === "string" && INT2.test(v.trim())) return Number(v.trim());
   return 0;
 }
-var imageUrl = (path, size) => typeof path !== "string" || blank(path) || path === "null" ? "" : `${IMG}/${size}${path}`;
+var imageUrl = (path2, size) => typeof path2 !== "string" || blank(path2) || path2 === "null" ? "" : `${IMG}/${size}${path2}`;
 var plainWords = (t3) => String(t3).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function parseSeriesByImdb(body) {
   const o = isObj2(body) ? body : null;
@@ -4723,11 +4920,11 @@ function parseSeasonEpisodes(body) {
   });
 }
 function makeTmdb({ now = () => Date.now() } = {}) {
-  async function read(path, params, deadline) {
+  async function read(path2, params, deadline) {
     try {
       if (typeof deadline === "number" && deadline - now() < MIN_LEFT_MS2) return null;
       if (typeof kino.tmdb !== "function") return null;
-      const body = await kino.tmdb(path, { ...params });
+      const body = await kino.tmdb(path2, { ...params });
       return isObj2(body) ? body : null;
     } catch (_) {
       return null;
@@ -5419,6 +5616,7 @@ async function epgItems(sess, { fetchImpl } = {}) {
     if (nameB) teams.teamB = nameB;
     if (crestA) teams.crestA = crestA;
     if (crestB) teams.crestB = crestB;
+    if (g.matchName) teams.league = String(g.matchName);
     items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
   }
   return items;
@@ -5434,6 +5632,7 @@ function liveNow({ fetchImpl } = {}) {
 var KEY3 = "tltv:art3";
 var HIT_MS = 30 * 864e5;
 var MISS_MS = 3 * 864e5;
+var MAX = 600;
 var IMG2 = "https://image.tmdb.org/t/p";
 var mem = null;
 var store3 = () => {
@@ -5450,12 +5649,57 @@ var load = () => {
   }
   return mem;
 };
+var path = (u) => {
+  const m = typeof u === "string" && u.startsWith(IMG2 + "/") ? /^\/(?:w\d+|original)(\/[^/?#]+)$/.exec(u.slice(IMG2.length)) : null;
+  return m ? m[1] : "";
+};
 function cachedArt(id, now = Date.now()) {
   const e = load().get(String(id));
   if (!e || !(now - e[0] < (e.length > 1 ? HIT_MS : MISS_MS))) return void 0;
   if (e.length < 2) return null;
   if (!e[1] && !e[2]) return void 0;
   return { title: e[3] || "", tmdbId: e[4] || 0, poster: e[1] ? `${IMG2}/w342${e[1]}` : "", backdrop: e[2] ? `${IMG2}/w780${e[2]}` : "", backdropLarge: e[2] ? `${IMG2}/w1280${e[2]}` : "" };
+}
+function rememberArt(id, a, now = Date.now()) {
+  const m = load(), k = String(id);
+  m.delete(k);
+  m.set(k, a ? [now, path(a.poster), path(a.backdrop || a.backdropLarge), String(a.title || ""), Number(a.tmdbId) || 0] : [now]);
+  while (m.size > MAX) m.delete(m.keys().next().value);
+}
+function saveArt() {
+  try {
+    store3()?.set(KEY3, JSON.stringify(Object.fromEntries(load())));
+  } catch (_) {
+  }
+}
+var LKEY = "tltv:logo1";
+var LMAX = 800;
+var logos = null;
+var loadLogos = () => {
+  if (logos) return logos;
+  logos = /* @__PURE__ */ new Map();
+  try {
+    const o = JSON.parse(store3()?.get(LKEY) || "{}");
+    for (const [k, v] of Object.entries(o)) if (typeof v === "string") logos.set(k, v);
+  } catch (_) {
+  }
+  return logos;
+};
+function cachedLogo(id) {
+  const v = loadLogos().get(String(id));
+  return v === void 0 ? void 0 : v || null;
+}
+function rememberLogo(id, p) {
+  const m = loadLogos(), k = String(id);
+  m.delete(k);
+  m.set(k, typeof p === "string" ? p : "");
+  while (m.size > LMAX) m.delete(m.keys().next().value);
+}
+function saveLogos() {
+  try {
+    store3()?.set(LKEY, JSON.stringify(Object.fromEntries(loadLogos())));
+  } catch (_) {
+  }
 }
 
 // src/homeCache.js
@@ -5525,8 +5769,8 @@ function detailInfo(a) {
   if (x2.name) out.title = String(x2.name);
   const poster = posterFrom(x2.posterList);
   if (poster) out.poster = poster;
-  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  if (stage) out.backdrop = https(stage.fileUrl);
+  const stage2 = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  if (stage2) out.backdrop = https(stage2.fileUrl);
   if (x2.description) out.overview = String(x2.description);
   const year = String(x2.releaseTime || "").slice(0, 4);
   if (/^\d{4}$/.test(year)) out.year = year;
@@ -5570,7 +5814,7 @@ function mapResource(r) {
   const sf = x2.seriesFlag;
   const isSeries = sf !== void 0 && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "" || String(x2.type) === "0" || x2.programType === "series";
   const kind = isSeries ? "series" : "movie";
-  const stage = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
+  const stage2 = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
   const score = Number(x2.score);
   return {
     id: id == null ? id : String(id),
@@ -5580,7 +5824,7 @@ function mapResource(r) {
     poster: https(x2.imgUrl || x2.posterUrl || x2.cover || x2.verticalImg || posterFrom(x2.posterList)),
     year: x2.year || x2.releaseYear || String(x2.releaseTime || "").slice(0, 4),
     overview: x2.description || x2.intro || "",
-    backdrop: stage ? https(stage.fileUrl) : "",
+    backdrop: stage2 ? https(stage2.fileUrl) : "",
     ...IMDB_ID2.test(String(x2.keyWords || "").trim()) ? { ids: { imdb: String(x2.keyWords).trim() } } : {},
     ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
   };
@@ -5973,6 +6217,33 @@ function sign({ context }) {
       "Content-Auth": authBase + "&sign2_method=sign_o3&instance=0&start_moment=" + ms + "&sign2=" + sign_o3(token, ms, o3)
     }
   };
+}
+
+// src/relay/mint.js
+var FAIL_KEY = "tltv:relay:mintFail";
+var BACKOFF_MIN_MS = 3e4;
+var BACKOFF_MAX_MS = 10 * 6e4;
+function blockOf(e) {
+  if (isNotMember(e)) return "not_member";
+  if (isUpdateKino(e)) return "update_kino";
+  if (e && e.code === "not_available") return "not_available";
+  return "unavailable";
+}
+async function mintOnOpen({ force = false, now = Date.now() } = {}) {
+  if (await currentBearer()) return { status: "ok" };
+  const f = getJson(FAIL_KEY);
+  if (!force && f && f.at > 0 && now - f.at >= 0 && now - f.at < Math.min(BACKOFF_MAX_MS, BACKOFF_MIN_MS * 2 ** Math.max(0, (f.n || 1) - 1))) {
+    return { status: "skip", block: f.block };
+  }
+  try {
+    await ensureBearer();
+    remove(FAIL_KEY);
+    return { status: "ok" };
+  } catch (e) {
+    const block = blockOf(e);
+    setJson(FAIL_KEY, { at: now, n: (f && f.n || 0) + 1, block });
+    return { status: "failed", block };
+  }
 }
 
 // src/logo.js
@@ -6517,11 +6788,14 @@ function footballSection(row) {
     radius: "large",
     background: "surfaceVariant",
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
-    children: [{ type: "Row", align: "center", padding: 12, gap: 4, children: [
-      teamCol(m.crestA, m.teamA),
-      t2("vs", "vs", { color: "muted", bold: true }),
-      teamCol(m.crestB, m.teamB)
-    ] }]
+    children: [
+      ...m.league ? [t2(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: { top: 12, start: 12, end: 12 } })] : [],
+      { type: "Row", align: "center", padding: 12, gap: 4, children: [
+        teamCol(m.crestA, m.teamA),
+        t2("vs", "vs", { color: "muted", bold: true }),
+        teamCol(m.crestB, m.teamB)
+      ] }
+    ]
   });
   return [
     heading2(row.title, row.titleEn || row.title),
@@ -6628,7 +6902,10 @@ function homePage(state, caps2 = [], insets = {}) {
 var TMDB_BD = "https://image.tmdb.org/t/p/w780";
 var TMDB_LG2 = "https://image.tmdb.org/t/p/w500";
 var lgOf = (u) => typeof u === "string" && u.startsWith(TMDB_LG2 + "/") ? u.slice(TMDB_LG2.length) : void 0;
-var lgField = (i2) => lgOf(i2.logo) ? { lg: lgOf(i2.logo) } : {};
+var lgField = (i2) => {
+  const p = lgOf(i2.logo) || i2.lg || i2.kind !== "live" && cachedLogo(i2.id);
+  return typeof p === "string" && p ? { lg: p } : {};
+};
 var bdOf = (u) => typeof u !== "string" ? void 0 : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : void 0;
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -6683,19 +6960,23 @@ function slimHome(rows) {
         ...lgField(i2),
         ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
         // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
-        ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB } : {}
+        ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB, ...i2.league ? { league: i2.league } : {} } : {}
       }))
     }))
   };
 }
 var MAX_ART = 40;
 var BATCH = 6;
-var TMDB_IMG = "https://image.tmdb.org/";
-var noArt = /* @__PURE__ */ new Set();
+var paint = (i2, a, hero) => {
+  if (a.title) i2.title = esTitle(i2.title, a.title);
+  if (a.poster) i2.poster = a.poster;
+  if (a.backdrop) i2.backdrop = hero ? a.backdropLarge : a.backdrop;
+  if (a.backdropLarge) i2.backdropLarge = a.backdropLarge;
+};
 async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 9e3, maxFresh = MAX_ART) {
   const seen = /* @__PURE__ */ new Set(), todo = [];
   const add = (i2, hero) => {
-    if (i2 && !seen.has(i2.id) && !noArt.has(i2.id) && (hero || !String(i2.poster || "").startsWith(TMDB_IMG))) {
+    if (i2 && i2.id && i2.kind !== "live" && !seen.has(i2.id)) {
       seen.add(i2.id);
       todo.push({ i: i2, hero });
     }
@@ -6703,23 +6984,26 @@ async function enrichArt(rows, feat, tmdb = makeTmdb(), deadline = Date.now() + 
   feat.forEach((i2) => add(i2, true));
   rows.forEach((r) => add(r.items.find((i2) => i2.backdrop) || r.items.find((i2) => i2.poster), false));
   rows.forEach((r) => r.items.forEach((i2) => add(i2, false)));
-  const cap = todo.slice(0, maxFresh);
-  let answered = 0;
+  const fresh = [];
+  for (const e of todo) {
+    const c = cachedArt(e.i.id);
+    if (c === void 0) fresh.push(e);
+    else if (c) paint(e.i, c, e.hero);
+  }
+  let dirty = false, answered = 0;
+  const cap = fresh.slice(0, maxFresh);
   for (let n = 0; n < cap.length && deadline - Date.now() > 2e3; n += BATCH) {
     await Promise.all(cap.slice(n, n + BATCH).map(async ({ i: i2, hero }) => {
-      const a = await tmdb.art({ title: i2.title, year: i2.year, kind: i2.kind }, deadline).catch(() => void 0);
+      const a = await (tmdb.artRaw || tmdb.art).call(tmdb, { title: i2.title, year: i2.year, kind: i2.kind, imdb: i2.ids && i2.ids.imdb }, deadline).catch(() => void 0);
       if (a === void 0) return;
       answered++;
-      if (!a) {
-        noArt.add(i2.id);
-        return;
-      }
-      if (a.poster) i2.poster = a.poster;
-      if (a.backdrop) i2.backdrop = hero ? a.backdropLarge : a.backdrop;
-      if (a.backdropLarge) i2.backdropLarge = a.backdropLarge;
+      rememberArt(i2.id, a);
+      dirty = true;
+      if (a) paint(i2, a, hero);
     }));
   }
-  return todo.length - answered;
+  if (dirty) saveArt();
+  return fresh.length - answered;
 }
 var TMDB_PER_ROUND = 8;
 var TMDB_WINDOW_MS = 1e4;
@@ -6733,26 +7017,87 @@ async function enrichRound(state, key, p) {
   const round = (state[p + "Round"] || 0) + 1, more = left > 0 && round < ENRICH_ROUNDS;
   return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
 }
+async function logoRound(state, tmdb = makeTmdb()) {
+  const p = "logoEnrich", home3 = state.home;
+  if (!Array.isArray(home3) || !home3.length) return { state: { [p + "Pending"]: false } };
+  if (state[p + "At"] && Date.now() - state[p + "At"] < TMDB_WINDOW_MS) return null;
+  const seen = /* @__PURE__ */ new Set(), todo = [];
+  const add = (i2) => {
+    if (i2 && i2.id && !i2.lg && i2.kind !== "live" && !seen.has(i2.id)) {
+      seen.add(i2.id);
+      if (cachedLogo(i2.id) === void 0) todo.push(i2);
+    }
+  };
+  (Array.isArray(state.featured) ? state.featured : []).forEach(add);
+  home3.forEach((r) => add(r.items && r.items[0]));
+  home3.forEach((r) => (r.items || []).forEach(add));
+  const deadline = Date.now() + 9e3, cap = todo.slice(0, TMDB_PER_ROUND);
+  let answered = 0;
+  await Promise.all(cap.map(async (i2) => {
+    try {
+      let id = (cachedArt(i2.id) || {}).tmdbId;
+      if (!id) {
+        const a = await tmdb.artRaw({ title: i2.title, year: i2.year, kind: i2.kind, imdb: i2.ids && i2.ids.imdb }, deadline);
+        if (a === void 0) return;
+        rememberArt(i2.id, a);
+        id = a && a.tmdbId;
+      }
+      const l = id ? await tmdb.logo({ tmdbId: id, kind: i2.kind }, deadline) : null;
+      if (l === void 0) return;
+      answered++;
+      rememberLogo(i2.id, l);
+    } catch (_) {
+    }
+  }));
+  if (answered) {
+    saveLogos();
+    saveArt();
+  }
+  const paintLg = (i2) => ({ ...i2, ...lgField(i2) });
+  const round = (state[p + "Round"] || 0) + 1, left = cap.length - answered + (todo.length - cap.length), more = left > 0 && round < ENRICH_ROUNDS;
+  return { state: {
+    home: home3.map((r) => ({ ...r, items: (r.items || []).map(paintLg) })),
+    ...Array.isArray(state.featured) ? { featured: state.featured.map(paintLg) } : {},
+    [p + "Pending"]: more,
+    [p + "Round"]: more ? round : 0,
+    [p + "At"]: more ? Date.now() : 0
+  } };
+}
 var ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
-async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, hc0) {
+async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, prev = null, hc = null) {
   try {
-    const hc = hc0 === void 0 ? await fetchHomeCache() : hc0;
     if (hc) {
       const rows2 = hc.rows.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
-      return { ...slimHome(rows2), ...hc.featured.length ? { featured: hc.featured } : {}, homeError: null, fromCache: true };
+      return { ...slimHome(rows2), ...hc.featured.length ? { featured: hc.featured.map((f) => ({ ...f, ...lgField(f) })) } : {}, homeError: null, fromCache: true };
     }
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
     const feat = feat0.map((i2) => ({ ...i2 }));
+    const scores = new Map(rows.flatMap((r) => r.items).filter((i2) => i2.score).map((i2) => [i2.id, i2.score]));
+    for (const f of feat) if (!f.score && scores.has(f.id)) f.score = scores.get(f.id);
     if (enrich2) await enrichArt(rows, feat, void 0, deadline).catch(() => {
     });
     const s = slimHome(rows);
-    return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null };
+    feat.forEach((f) => Object.assign(f, lgField(f)));
+    return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null, fromCache: false };
   } catch (e) {
-    return { home: null, featured: null, top10: null, picks: null, homeError: errorText(e) };
+    return { home: null, featured: null, top10: null, picks: null, fromCache: false, homeError: errorText(e), homeErrStatus: Number(e && e.status) || 0 };
   }
 }
 function settingsPage(a) {
+  if (a.relay) {
+    return page(bar("Configuraci\xF3n", "Settings", backBtn), [
+      {
+        type: "MaterialBanner",
+        role: "info",
+        title: "Modo alterno activo",
+        titleEn: "Alternate mode active",
+        text: "TeleLatino TV est\xE1 usando el servidor alterno. Volver\xE1 al modo normal autom\xE1ticamente.",
+        textEn: "TeleLatino TV is using the alternate server. It will return to normal mode automatically."
+      },
+      t2("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" })
+    ]);
+  }
   const until = fmtPortalDay(a.memberUntil);
   const days = a.remainingDays;
   const membershipCard = days != null && days > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
@@ -6858,7 +7203,10 @@ function filterPickPage(state, facetId) {
 async function runFilter(filter) {
   try {
     const r = await filterResults({ ...filter, language: "es" });
-    return { filter, filterResults: r.items, filterTotal: r.total, filterError: null, filterEnrichPending: r.items.length > 0, ...ENRICH_RESET("filterEnrich") };
+    const items = r.items.map((i2) => ({ ...i2 }));
+    await enrichArt([{ items }], [], { artRaw: async () => void 0 }).catch(() => {
+    });
+    return { filter, filterResults: items, filterTotal: r.total, filterError: null, filterEnrichPending: items.length > 0, ...ENRICH_RESET("filterEnrich") };
   } catch (e) {
     return { filter, filterResults: [], filterTotal: 0, filterError: errorText(e) };
   }
@@ -6892,15 +7240,15 @@ function adultPage(state) {
   }) });
   return page(bar("Adulto +18", "Adult +18", backBtn), body);
 }
-function adultCatPage(state, id) {
+function adultCatPage(state, id, device) {
   const cat = (state.adultCats || []).find((c) => c.id === id) || { name: "Adulto +18" };
   const items = state.adultItems;
   const body = [];
   if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
   if (!items) body.push({ type: "Skeleton", key: "aiload", lines: 4 });
   else if (!items.length) body.push(t2("Sin t\xEDtulos", "No titles", { color: "muted" }));
-  else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: 3 });
-  return page(bar(cat.name, cat.name, backBtn), body);
+  else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: device === "tv" ? 6 : 3, flex: 1 });
+  return (items && items.length ? gridPage : page)(bar(cat.name, cat.name, backBtn), body);
 }
 var ADULT_FLAG = "tltv:adultOk";
 var adultUnlocked = () => {
@@ -6925,7 +7273,12 @@ var parentalOn = () => {
     return true;
   }
 };
-async function screen({ state, route, caps: caps2, insets, device }) {
+async function screen(args) {
+  const tree = await screenTree(args);
+  if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
+  return tree;
+}
+async function screenTree({ state, route, caps: caps2, insets, device }) {
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
   if (route && route.name === "filterPick" && state.account) {
@@ -6933,7 +7286,7 @@ async function screen({ state, route, caps: caps2, insets, device }) {
     if (p) return p;
   }
   if (route && route.name === "adultos" && state.account) return adultPage(state);
-  if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id);
+  if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id, device);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const id = route.params && route.params.id;
     const row = state.home.find((r) => r.id === id);
@@ -6955,7 +7308,7 @@ async function screen({ state, route, caps: caps2, insets, device }) {
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]
     );
   }
-  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready });
+  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready || !!state.bgLoad });
   if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, busy: true });
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -6966,17 +7319,24 @@ async function screen({ state, route, caps: caps2, insets, device }) {
     ]);
   }
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
-  const tree = device === "tv" ? tvMain({ state, caps: Array.isArray(caps2) ? caps2 : [], insets: insets || {} }, { footballSection, filterPage }) : homePage(state, Array.isArray(caps2) ? caps2 : [], insets || {});
-  if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
-  else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
+  const capList = Array.isArray(caps2) ? caps2 : [];
+  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage }) : homePage(state, capList, insets || {});
+  if (tree.every) {
+  } else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
+  else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
+  else if (device === "tv" && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" };
   return tree;
 }
 var CONSTS_MSG = {
   not_member: ["TeleLatino TV solo funciona para miembros del grupo de Kino en Telegram.", "TeleLatino TV only works for members of Kino's Telegram group."],
-  not_available: ["Valida tu Telegram en Kino para activar TeleLatino TV.", "Validate your Telegram in Kino to activate TeleLatino TV."]
+  not_available: ["Valida tu Telegram en Kino para activar TeleLatino TV.", "Validate your Telegram in Kino to activate TeleLatino TV."],
+  region: ["TeleLatino TV no est\xE1 disponible en tu regi\xF3n.", "TeleLatino TV is not available in your region."],
+  update_kino: ["Actualiza Kino para seguir usando TeleLatino TV.", "Update Kino to keep using TeleLatino TV."],
+  session_expired: ["La sesi\xF3n venci\xF3. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."]
 };
 function constsPage(code) {
+  if (code === "update_kino") return updateKinoView();
   const m = CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
     { type: "MaterialBanner", role: "warning", title: "TeleLatino TV no est\xE1 activo", titleEn: "TeleLatino TV is not active", text: m[0], textEn: m[1] },
@@ -6984,8 +7344,17 @@ function constsPage(code) {
   ]);
 }
 function errorText(e) {
+  if (e && typeof e.userMessage === "string" && e.userMessage) return e.userMessage;
   if (e instanceof PortalError) return "El portal respondi\xF3: " + String(e.message || "error");
   return "No se pudo conectar con TeleLatino. Revisa tu internet e int\xE9ntalo otra vez.";
+}
+async function relayBlock(hint, homeStatus = 0) {
+  if (notMemberActive()) return "not_member";
+  if (kinoTooOld()) return "update_kino";
+  if (homeStatus === 451) return "region";
+  if (homeStatus === 401) return "session_expired";
+  if (!await currentBearer()) return hint || "unavailable";
+  return "";
 }
 var HOME_SNAP_KEY = "homeSnap";
 var HOME_SNAP_TTL_MS = 2 * 3600 * 1e3;
@@ -7013,7 +7382,7 @@ async function prefetchHomeSnap() {
     if (sn && Date.now() - sn.at < HOME_SNAP_TTL_MS) return false;
     const hc = await fetchHomeCache();
     if (!hc) return false;
-    const h = await loadHome(Date.now() + 8e3, false, hc);
+    const h = await loadHome(Date.now() + 8e3, false, null, hc);
     if (h.homeError || !Array.isArray(h.home) || !h.home.length) return false;
     writeHomeSnap(h);
     return true;
@@ -7021,25 +7390,32 @@ async function prefetchHomeSnap() {
     return false;
   }
 }
-async function load2({ snap: snap2 = false } = {}) {
+async function load2(hint, { snap: snap2 = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
     const sn = snap2 ? readHomeSnap() : null;
-    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS);
-    let sess = await getSession();
-    if (!sess || membershipExpired(sess.meta)) {
-      resetSession();
-      sess = await activate();
+    const [c, hc] = await Promise.all([connect(), sn ? null : fetchHomeCache()]);
+    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2 };
+    const loadH = async () => sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc);
+    if (c.relay) {
+      const pre = await relayBlock(hint);
+      if (pre) return { state: { ready: true, account: null, constsError: pre } };
+      const home4 = await loadH();
+      const post = await relayBlock(hint, home4.homeErrStatus);
+      if (post) return { state: { ready: true, account: null, constsError: post } };
+      if (!sn) writeHomeSnap(home4);
+      return { state: { ready: true, account: { relay: true }, ...home4, ...pend, enrichPending: !home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0, livePending: !!home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0 } };
     }
-    const home3 = sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : await loadHome(deadline, false);
-    if (!sn) writeHomeSnap(home3);
-    return { state: { ready: true, account: sess.meta, ...home3, homeRefreshPending: stale2, enrichPending: !home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0, livePending: !!home3.fromCache && Array.isArray(home3.home) && home3.home.length > 0 } };
+    const home3 = await loadH();
+    const ok = Array.isArray(home3.home) && home3.home.length > 0;
+    if (ok && !sn) writeHomeSnap(home3);
+    return { state: { ready: true, account: c.sess.meta, ...home3, ...pend, enrichPending: ok && !home3.fromCache, livePending: ok && !!home3.fromCache } };
   } catch (e) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
-async function enrichTick() {
-  const r = await loadHome(Date.now() + 15e3, true);
+async function enrichTick(state = {}) {
+  const r = await loadHome(Date.now() + 15e3, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r);
   return { state: { ...r, enrichPending: false } };
@@ -7047,7 +7423,7 @@ async function enrichTick() {
 async function homeRefreshTick(state = {}) {
   const off = { homeRefreshPending: false };
   try {
-    const r = await loadHome(Date.now() + 15e3, false, await fetchHomeCache());
+    const r = await loadHome(Date.now() + 15e3, false, state.home, await fetchHomeCache());
     if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: off };
     writeHomeSnap(r);
     const live = (Array.isArray(state.home) ? state.home : []).find((x2) => x2.id === "en-vivo-ahora");
@@ -7101,30 +7477,43 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
       const welcomed = isWelcomed();
       const done = (out) => {
         const w = isWelcomed();
-        return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: null }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
+      const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       if (hasConsts()) {
         const before = rawBlob();
+        let blk;
+        const loading = mintOnOpen({ force: retry }).then((m2) => {
+          blk = m2.block;
+          return load2(blk, { snap: !retry });
+        });
         const skipVault = !retry && constsFresh();
-        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load2({ snap: !retry })]);
-        if ((out.state.loadError || out.state.homeError) && skipVault) await refreshConsts();
-        if ((out.state.loadError || out.state.homeError) && rawBlob() !== before) {
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), loading]);
+        if (failed(out) && skipVault) await refreshConsts();
+        if (failed(out) && rawBlob() !== before) {
           resetSession();
-          return done(await load2({ snap: !retry }));
+          return done(await load2(blk, { snap: !retry }));
         }
         return done(out);
       }
-      const r = await refreshConsts();
-      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable" }, ...welcomed ? {} : { focus: "pwEnter" } };
-      return done(await load2({ snap: !retry }));
+      const [r, m] = await Promise.all([refreshConsts(), mintOnOpen({ force: retry })]);
+      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...welcomed ? {} : { focus: "pwEnter" } };
+      return done(await load2(m.block, { snap: !retry }));
+    }
+    case "bgLoad": {
+      if (!state.bgLoad) return null;
+      const out = await load2(state.mintBlock, { snap: true });
+      return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
-      return enrichTick();
+      return enrichTick(state);
     case "homeRefresh":
       return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
     case "pwEnter":
       markWelcomed();
       return { state: { welcomed: true } };
+    case "logoEnrich":
+      return logoRound(state);
     case "liveLoad":
       return liveTick(state);
     case "catEnrich":
@@ -7233,7 +7622,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
 var arr = (x2) => Array.isArray(x2) ? x2 : [];
 var str3 = (x2) => x2 == null ? "" : String(x2);
 var team = (t3) => ({ name: str3(t3 && t3.teamName), alias: str3(t3 && t3.teamAlias), logo: https(str3(t3 && t3.teamLogo)) });
-var get = (sess, path, fetchImpl) => callGet(sess, path, { fetchImpl }).then((r) => r && r.data || {});
+var get = (sess, path2, fetchImpl) => callGet(sess, path2, { fetchImpl }).then((r) => r && r.data || {});
 function parseMatch(list, channelCode) {
   const g = arr(list).find((x2) => x2 && arr(x2.channelInfoList).some((c) => c && c.channelCode === channelCode));
   if (!g) return null;

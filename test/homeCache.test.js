@@ -59,7 +59,7 @@ test("open con cache: pinta el cache sin llamar al portal y pide el tic liveLoad
   assert.equal(ans.state.featured[0].id, "F1");
   assert.equal(ans.state.enrichPending, false);
   assert.equal(ans.state.livePending, true);
-  assert.deepEqual(portalCalls, []);
+  assert.deepEqual(portalCalls.filter((e) => !/xkplugins/.test(e)), []); // el mint del relay no es el portal
 });
 
 test("liveLoad antepone la fila en vivo y la cachea en storage", async () => {
