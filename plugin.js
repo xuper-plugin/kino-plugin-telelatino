@@ -6789,7 +6789,7 @@ function footballSection(row) {
     background: "surfaceVariant",
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
     children: [
-      ...m.league ? [t2(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: { top: 12, start: 12, end: 12 } })] : [],
+      ...m.league ? [t2(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : [],
       { type: "Row", align: "center", padding: 12, gap: 4, children: [
         teamCol(m.crestA, m.teamA),
         t2("vs", "vs", { color: "muted", bold: true }),
@@ -7333,6 +7333,7 @@ var CONSTS_MSG = {
   not_available: ["Valida tu Telegram en Kino para activar TeleLatino TV.", "Validate your Telegram in Kino to activate TeleLatino TV."],
   region: ["TeleLatino TV no est\xE1 disponible en tu regi\xF3n.", "TeleLatino TV is not available in your region."],
   update_kino: ["Actualiza Kino para seguir usando TeleLatino TV.", "Update Kino to keep using TeleLatino TV."],
+  // respaldo: constsPage manda este código a updateKinoView() (página completa)
   session_expired: ["La sesi\xF3n venci\xF3. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."]
 };
 function constsPage(code) {
@@ -7398,10 +7399,11 @@ async function load2(hint, { snap: snap2 = false } = {}) {
     const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2 };
     const loadH = async () => sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc);
     if (c.relay) {
-      const pre = await relayBlock(hint);
+      const h = await hint;
+      const pre = await relayBlock(h);
       if (pre) return { state: { ready: true, account: null, constsError: pre } };
       const home4 = await loadH();
-      const post = await relayBlock(hint, home4.homeErrStatus);
+      const post = await relayBlock(h, home4.homeErrStatus);
       if (post) return { state: { ready: true, account: null, constsError: post } };
       if (!sn) writeHomeSnap(home4);
       return { state: { ready: true, account: { relay: true }, ...home4, ...pend, enrichPending: !home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0, livePending: !!home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0 } };
@@ -7475,30 +7477,31 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         }
       };
       const welcomed = isWelcomed();
-      const done = (out) => {
+      const done = (out2) => {
         const w = isWelcomed();
-        return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       if (hasConsts()) {
         const before = rawBlob();
-        let blk;
-        const loading = mintOnOpen({ force: retry }).then((m2) => {
-          blk = m2.block;
-          return load2(blk, { snap: !retry });
-        });
+        const minting2 = mintOnOpen({ force: retry }).then((m) => m.block);
         const skipVault = !retry && constsFresh();
-        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), loading]);
-        if (failed(out) && skipVault) await refreshConsts();
-        if (failed(out) && rawBlob() !== before) {
+        const [, out2] = await Promise.all([skipVault ? null : refreshConsts(), load2(minting2, { snap: !retry }), minting2]);
+        if (failed(out2) && skipVault) await refreshConsts();
+        if (failed(out2) && rawBlob() !== before) {
           resetSession();
-          return done(await load2(blk, { snap: !retry }));
+          return done(await load2(minting2, { snap: !retry }));
         }
-        return done(out);
+        return done(out2);
       }
-      const [r, m] = await Promise.all([refreshConsts(), mintOnOpen({ force: retry })]);
-      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...welcomed ? {} : { focus: "pwEnter" } };
-      return done(await load2(m.block, { snap: !retry }));
+      const minting = mintOnOpen({ force: retry }).then((m) => m.block);
+      const r = await refreshConsts();
+      if (!r.ok) {
+        await minting;
+        return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...welcomed ? {} : { focus: "pwEnter" } };
+      }
+      const [out] = await Promise.all([load2(minting, { snap: !retry }), minting]);
+      return done(out);
     }
     case "bgLoad": {
       if (!state.bgLoad) return null;

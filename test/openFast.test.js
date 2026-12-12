@@ -209,3 +209,21 @@ test("primera vez, sin blob: la credencial (mint) arranca sin esperar al vault",
     assert.ok(log.indexOf("mint") > -1 && log.indexOf("mint") < log.indexOf("vault:end"), log.join());
   } finally { globalThis.kino.fetch = f0; }
 });
+
+test("open directo no espera al backend colgado", async () => {
+  const f0 = globalThis.kino.fetch;
+  globalThis.kino.fetch = async (url, o) => {
+    if (/xkplugins/.test(String(url))) { await sleep(300); log.push("backend:end"); throw new Error("network"); }
+    log.push("net:" + epOf(url));
+    return f0(url, o);
+  };
+  try {
+    const ans = await screenEvent({ name: "open", state: {} });
+    assert.equal(ans.state.ready, true);
+    assert.ok(Array.isArray(ans.state.home) && ans.state.home.length > 0);
+    const end = log.indexOf("backend:end");
+    assert.ok(end > -1, log.join());
+    assert.ok(log.indexOf("net:v8/active") > -1 && log.indexOf("net:v8/active") < end, "el portal antes que el backend: " + log.join());
+    assert.ok(log.indexOf("homeJson") > -1 && log.indexOf("homeJson") < end, "home.json antes que el backend: " + log.join());
+  } finally { globalThis.kino.fetch = f0; }
+});

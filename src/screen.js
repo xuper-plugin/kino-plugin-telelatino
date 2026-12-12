@@ -88,7 +88,7 @@ function footballSection(row) {
     logo(crest, name), t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" }) ] });
   const card = (m) => ({ type: "Card", key: "live-" + m.id, radius: "large", background: "surfaceVariant",
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
-    children: [...(m.league ? [t(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: { top: 12, start: 12, end: 12 } })] : []),
+    children: [...(m.league ? [t(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : []),
       { type: "Row", align: "center", padding: 12, gap: 4, children: [
       teamCol(m.crestA, m.teamA), t("vs", "vs", { color: "muted", bold: true }), teamCol(m.crestB, m.teamB) ] }] });
   return [heading(row.title, row.titleEn || row.title),
@@ -543,7 +543,7 @@ const CONSTS_MSG = {
   not_member: ["TeleLatino TV solo funciona para miembros del grupo de Kino en Telegram.", "TeleLatino TV only works for members of Kino's Telegram group."],
   not_available: ["Valida tu Telegram en Kino para activar TeleLatino TV.", "Validate your Telegram in Kino to activate TeleLatino TV."],
   region: ["TeleLatino TV no está disponible en tu región.", "TeleLatino TV is not available in your region."],
-  update_kino: ["Actualiza Kino para seguir usando TeleLatino TV.", "Update Kino to keep using TeleLatino TV."],
+  update_kino: ["Actualiza Kino para seguir usando TeleLatino TV.", "Update Kino to keep using TeleLatino TV."], // respaldo: constsPage manda este código a updateKinoView() (página completa)
   session_expired: ["La sesión venció. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."],
 };
 function constsPage(code) {
@@ -606,7 +606,7 @@ export async function prefetchHomeSnap() {
 }
 
 // snap: el open puede usar el snapshot del home; "retry" lo ignora.
-// hint: el bloqueo del mint de esta apertura (relayBlock lo muestra si no hay Bearer).
+// hint: el bloqueo del mint de esta apertura (código o promesa del código); solo el modo relay lo espera, el directo nunca.
 async function load(hint, { snap = false } = {}) {
   const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino
   try {
@@ -616,10 +616,11 @@ async function load(hint, { snap = false } = {}) {
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
     const loadH = async () => (sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc));
     if (c.relay) { // modo alterno: catálogo por el backend (src/relay)
-      const pre = await relayBlock(hint);
+      const h = await hint; // el Bearer recién sacado (mint) antes de leerlo
+      const pre = await relayBlock(h);
       if (pre) return { state: { ready: true, account: null, constsError: pre } };
       const home = await loadH();
-      const post = await relayBlock(hint, home.homeErrStatus);
+      const post = await relayBlock(h, home.homeErrStatus);
       if (post) return { state: { ready: true, account: null, constsError: post } };
       if (!sn) writeHomeSnap(home);
       return { state: { ready: true, account: { relay: true }, ...home, ...pend, enrichPending: !home.fromCache && Array.isArray(home.home) && home.home.length > 0, livePending: !!home.fromCache && Array.isArray(home.home) && home.home.length > 0 } };
@@ -694,21 +695,22 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       if (hasConsts()) {
-        // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV). El Bearer (mint) va
-        // antes de la carga, no en paralelo con ella: load() lo lee (relayBlock); con credencial vigente no tarda.
+        // Con constantes guardadas el home carga con ellas mientras el vault trae las nuevas (~2,6 s en el TV). El Bearer (mint)
+        // corre a la vez: solo el modo relay lo espera dentro de load(); un backend colgado no atrasa el modo directo.
         const before = rawBlob();
-        let blk;
-        const loading = mintOnOpen({ force: retry }).then((m) => { blk = m.block; return load(blk, { snap: !retry }); });
+        const minting = mintOnOpen({ force: retry }).then((m) => m.block);
         const skipVault = !retry && constsFresh(); // renovadas hace < 24 h: ni se pide el vault
-        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), loading]);
+        const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load(minting, { snap: !retry }), minting]);
         if (failed(out) && skipVault) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron
-        if (failed(out) && rawBlob() !== before) { resetSession(); return done(await load(blk, { snap: !retry })); } // la carga usó constantes viejas: una vez con las nuevas
+        if (failed(out) && rawBlob() !== before) { resetSession(); return done(await load(minting, { snap: !retry })); } // la carga usó constantes viejas: una vez con las nuevas
         return done(out);
       }
       // primera vez: la clave del vault y el Bearer del backend a la vez (el mint no usa las constantes)
-      const [r, m] = await Promise.all([refreshConsts(), mintOnOpen({ force: retry })]);
-      if (!r.ok) return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...(welcomed ? {} : { focus: "pwEnter" }) };
-      return done(await load(m.block, { snap: !retry }));
+      const minting = mintOnOpen({ force: retry }).then((m) => m.block);
+      const r = await refreshConsts();
+      if (!r.ok) { await minting; return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...(welcomed ? {} : { focus: "pwEnter" }) }; }
+      const [out] = await Promise.all([load(minting, { snap: !retry }), minting]); // el directo carga en cuanto llegan las constantes
+      return done(out);
     }
     case "bgLoad": { // tic: conexión/trial + home mientras se ve la bienvenida
       if (!state.bgLoad) return null;
