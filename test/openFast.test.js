@@ -174,6 +174,18 @@ test("constantes frescas pero la carga falla: open pide el vault igual", async (
   assert.ok(log.includes("vault:start"), log.join());
 });
 
+test("constantes frescas, la carga falla y el open ya va tarde (> 8 s): no pide el vault", async () => {
+  store.set("tltv:consts:at", String(Date.now()));
+  store.delete("homeSnap");
+  netDown = true;
+  const f = globalThis.kino.fetch;
+  await withSkew(async (clock) => {
+    globalThis.kino.fetch = async (u) => { clock.skew = 9000; return f(u); }; // la carga se come 9 s del presupuesto
+    try { await screenEvent({ name: "open", state: {} }); } finally { globalThis.kino.fetch = f; }
+  });
+  assert.ok(!log.includes("vault:start"), log.join());
+});
+
 test("home() de Kino (al instalar) baja el catálogo de GitHub y lo deja como snapshot: la primera apertura no lo descarga", async () => {
   const { home } = await import("../src/plugin.js");
   store.delete("homeSnap");

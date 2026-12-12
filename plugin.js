@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.0";
+var PLUGIN_VERSION = "0.13.1";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -6923,6 +6923,26 @@ var lgField = (i2) => {
   const p = lgOf(i2.logo) || i2.lg || i2.kind !== "live" && cachedLogo(i2.id);
   return typeof p === "string" && p ? { lg: p } : {};
 };
+var TMDB_PS = "https://image.tmdb.org/t/p/w342";
+var vRef = (i2) => `v:${i2.id}:${i2.kind === "series" ? 0 : 1}`;
+var crestOf = (i2) => i2.crestB || i2.crestA || "";
+function packItem(i2) {
+  const { ref, poster, ...o } = i2;
+  if (ref !== void 0 && (i2.kind === "live" || ref !== vRef(i2))) o.ref = ref;
+  if (poster !== void 0 && !(i2.kind === "live" && poster === crestOf(i2) && poster.startsWith("https://")))
+    o.poster = typeof poster === "string" && poster.startsWith(TMDB_PS + "/") ? poster.slice(TMDB_PS.length) : poster;
+  return o;
+}
+function unpackItem(i2) {
+  const o = { ...i2 };
+  if (o.ref === void 0 && i2.kind !== "live") o.ref = vRef(i2);
+  if (typeof o.poster === "string" && o.poster.startsWith("/")) o.poster = TMDB_PS + o.poster;
+  if (o.poster === void 0 && i2.kind === "live" && crestOf(i2).startsWith("https://")) o.poster = crestOf(i2);
+  return o;
+}
+var mapItems = (rows, f) => Array.isArray(rows) ? rows.map((r) => r && Array.isArray(r.items) ? { ...r, items: r.items.map(f) } : r) : rows;
+var mapList = (l, f) => Array.isArray(l) ? l.map(f) : l;
+var slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...f.score ? { score: f.score } : {}, genre: f.genre, backdrop: f.backdrop, ...lgField(f) });
 var bdOf = (u) => typeof u !== "string" ? void 0 : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : void 0;
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -6958,9 +6978,9 @@ function slimHome(rows) {
     }
   }
   return {
-    featured: featured2,
-    top10,
-    picks,
+    featured: featured2.map(packItem),
+    top10: top10.map(packItem),
+    picks: picks.map(packItem),
     home: rows.map((r) => ({
       id: r.id,
       title: r.title,
@@ -6978,7 +6998,7 @@ function slimHome(rows) {
         ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
         // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB, ...i2.league ? { league: i2.league } : {} } : {}
-      }))
+      })).map(packItem)
     }))
   };
 }
@@ -7085,7 +7105,7 @@ async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, prev = nul
   try {
     if (hc) {
       const rows2 = hc.rows.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
-      return { ...slimHome(rows2), ...hc.featured.length ? { featured: hc.featured.map((f) => ({ ...f, ...lgField(f) })) } : {}, homeError: null, fromCache: true };
+      return { ...slimHome(rows2), ...hc.featured.length ? { featured: hc.featured.map(slimFeat) } : {}, homeError: null, fromCache: true };
     }
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i2) => ({ ...i2 })) }));
@@ -7095,8 +7115,7 @@ async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, prev = nul
     if (enrich2) await enrichArt(rows, feat, void 0, deadline).catch(() => {
     });
     const s = slimHome(rows);
-    feat.forEach((f) => Object.assign(f, lgField(f)));
-    return { ...s, ...feat.length ? { featured: feat } : {}, homeError: null, fromCache: false };
+    return { ...s, ...feat.length ? { featured: feat.map(slimFeat) } : {}, homeError: null, fromCache: false };
   } catch (e) {
     return { home: null, featured: null, top10: null, picks: null, fromCache: false, homeError: errorText(e), homeErrStatus: Number(e && e.status) || 0 };
   }
@@ -7291,7 +7310,8 @@ var parentalOn = () => {
   }
 };
 async function screen(args) {
-  const tree = await screenTree(args);
+  const st = args.state;
+  const tree = await screenTree(st ? { ...args, state: { ...st, home: mapItems(st.home, unpackItem), featured: mapList(st.featured, unpackItem), top10: mapList(st.top10, unpackItem), picks: mapList(st.picks, unpackItem) } } : args);
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
   return tree;
 }
@@ -7386,7 +7406,7 @@ function readHomeSnap() {
   try {
     const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
     const s = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? s : null;
+    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? { ...s, home: mapItems(s.home, packItem), featured: s.featured.map(slimFeat) } : null;
   } catch (_) {
     return null;
   }
@@ -7520,7 +7540,7 @@ async function screenEvent({ name, value, arg, state = {}, route }) {
         const before = rawBlob();
         const skipVault = !retry && constsFresh();
         const [, out2] = await Promise.all([skipVault ? null : refreshConsts(), load2(hint, { snap: !retry, direct: retry }), minting]);
-        if (failed(out2) && skipVault) await refreshConsts();
+        if (failed(out2) && skipVault && Date.now() - t0 <= RELOAD_LATE_MS) await refreshConsts();
         if (failed(out2) && rawBlob() !== before && Date.now() - t0 <= RELOAD_LATE_MS) {
           resetSession();
           return done(await load2(hint, { snap: !retry, direct: true }));

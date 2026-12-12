@@ -2,7 +2,7 @@
 export const DEFAULT_SERVER = "https://x.xkplugins.site";
 
 /** Debe igualar kino-plugin.json `version`. */
-export const PLUGIN_VERSION = "0.13.0";
+export const PLUGIN_VERSION = "0.13.1";
 
 /** El Kino mínimo (port de Xuper config.js). El backend puede subirlo (kinoGate.js). */
 export const MIN_KINO_FLOOR = "0.9.91";

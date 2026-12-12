@@ -254,7 +254,8 @@ test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/
     const st = (await screenEvent({ name: "enrich", state: open })).state;
     assert.equal(st.enrichPending, false);
     const items = Object.fromEntries(st.home[0].items.map((i) => [i.id, i]));
-    assert.equal(items.C1.poster, "https://image.tmdb.org/t/p/w342/p.jpg");
+    assert.equal(items.C1.poster, "/p.jpg"); // el estado guarda el póster TMDB w342 corto; screen() lo rearma
+    assert.ok(has(await screen({ state: { ...open, ...st }, route: { name: "main" }, caps: [], insets: {} }), '"poster":"https://image.tmdb.org/t/p/w342/p.jpg"'));
     assert.equal(items.N1.poster, "https://p/N1.jpg");
     assert.equal(st.home[0].img, "https://image.tmdb.org/t/p/w780/b.jpg");
     assert.equal(st.featured[0].backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");

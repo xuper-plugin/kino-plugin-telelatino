@@ -182,6 +182,29 @@ const TMDB_LG = "https://image.tmdb.org/t/p/w500";
 const lgOf = (u) => (typeof u === "string" && u.startsWith(TMDB_LG + "/") ? u.slice(TMDB_LG.length) : undefined); // el logo del título, corto como bd (home.json trae la URL completa)
 // el de home.json primero; si no trae, el ya pintado o el de la cache de logos (tic logoEnrich)
 const lgField = (i) => { const p = lgOf(i.logo) || i.lg || (i.kind !== "live" && cachedLogo(i.id)); return typeof p === "string" && p ? { lg: p } : {}; };
+// El estado tiene tope de 64 KB y ~200 títulos: cada uno se guarda compacto y screen() lo rearma igual antes de dibujar. Póster TMDB
+// w342 como "/<id>.jpg"; el ref "v:<id>:<1 película|0 serie>" se omite cuando se deduce; en vivo, el póster que repite el escudo.
+const TMDB_PS = "https://image.tmdb.org/t/p/w342";
+const vRef = (i) => `v:${i.id}:${i.kind === "series" ? 0 : 1}`;
+const crestOf = (i) => i.crestB || i.crestA || "";
+export function packItem(i) {
+  const { ref, poster, ...o } = i;
+  if (ref !== undefined && (i.kind === "live" || ref !== vRef(i))) o.ref = ref;
+  if (poster !== undefined && !(i.kind === "live" && poster === crestOf(i) && poster.startsWith("https://")))
+    o.poster = typeof poster === "string" && poster.startsWith(TMDB_PS + "/") ? poster.slice(TMDB_PS.length) : poster;
+  return o;
+}
+export function unpackItem(i) {
+  const o = { ...i };
+  if (o.ref === undefined && i.kind !== "live") o.ref = vRef(i);
+  if (typeof o.poster === "string" && o.poster.startsWith("/")) o.poster = TMDB_PS + o.poster;
+  if (o.poster === undefined && i.kind === "live" && crestOf(i).startsWith("https://")) o.poster = crestOf(i);
+  return o;
+}
+const mapItems = (rows, f) => (Array.isArray(rows) ? rows.map((r) => (r && Array.isArray(r.items) ? { ...r, items: r.items.map(f) } : r)) : rows);
+const mapList = (l, f) => (Array.isArray(l) ? l.map(f) : l);
+// destacado: solo lo que dibujan el hero y la cabecera de TV (sin overview, poster, backdropLarge ni la URL del logo, ya en lg)
+const slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...(f.score ? { score: f.score } : {}), genre: f.genre, backdrop: f.backdrop, ...lgField(f) });
 const bdOf = (u) => (typeof u !== "string" ? undefined : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : undefined); // shortcut: un fondo que no es de TMDB y es largo no se guarda
 
 export function slimHome(rows) {
@@ -208,14 +231,14 @@ export function slimHome(rows) {
     }
   }
   return {
-    featured, top10, picks,
+    featured: featured.map(packItem), top10: top10.map(packItem), picks: picks.map(packItem),
     home: rows.map((r) => ({
       id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
       img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
         ...lgField(i),
         ...(bdOf(i.backdrop) ? { bd: bdOf(i.backdrop) } : {}), // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
-        ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB, ...(i.league ? { league: i.league } : {}) } : {}) })),
+        ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB, ...(i.league ? { league: i.league } : {}) } : {}) })).map(packItem),
     })),
   };
 }
@@ -316,7 +339,7 @@ async function loadHome(deadline = Date.now() + 15000, enrich = true, prev = nul
   try {
     if (hc) { // TMDB ya viene horneado; sin live (lo trae el tic liveLoad)
       const rows = hc.rows.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
-      return { ...slimHome(rows), ...(hc.featured.length ? { featured: hc.featured.map((f) => ({ ...f, ...lgField(f) })) } : {}), homeError: null, fromCache: true };
+      return { ...slimHome(rows), ...(hc.featured.length ? { featured: hc.featured.map(slimFeat) } : {}), homeError: null, fromCache: true };
     }
     const [rows0, feat0] = await Promise.all([home(), featured().catch(() => [])]);
     const rows = rows0.map((r) => ({ ...r, items: r.items.map((i) => ({ ...i })) }));
@@ -326,8 +349,7 @@ async function loadHome(deadline = Date.now() + 15000, enrich = true, prev = nul
     for (const f of feat) if (!f.score && scores.has(f.id)) f.score = scores.get(f.id);
     if (enrich) await enrichArt(rows, feat, undefined, deadline).catch(() => {});
     const s = slimHome(rows);
-    feat.forEach((f) => Object.assign(f, lgField(f)));
-    return { ...s, ...(feat.length ? { featured: feat } : {}), homeError: null, fromCache: false };
+    return { ...s, ...(feat.length ? { featured: feat.map(slimFeat) } : {}), homeError: null, fromCache: false };
   }
   catch (e) { return { home: null, featured: null, top10: null, picks: null, fromCache: false, homeError: errorText(e), homeErrStatus: Number(e && e.status) || 0 }; }
 }
@@ -485,7 +507,8 @@ const parentalOn = () => {
 
 // Mientras la bienvenida está a la vista (o ya se entró y falta carga), el tic "bgLoad" carga el home de fondo.
 export async function screen(args) {
-  const tree = await screenTree(args);
+  const st = args.state;
+  const tree = await screenTree(st ? { ...args, state: { ...st, home: mapItems(st.home, unpackItem), featured: mapList(st.featured, unpackItem), top10: mapList(st.top10, unpackItem), picks: mapList(st.picks, unpackItem) } } : args);
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
   return tree;
 }
@@ -585,7 +608,8 @@ function readHomeSnap() {
   try {
     const raw = globalThis.kino.storage.get(HOME_SNAP_KEY);
     const s = typeof raw === "string" ? JSON.parse(raw) : raw;
-    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured) ? s : null;
+    return s.v === 1 && Number.isFinite(s.at) && Array.isArray(s.home) && s.home.length && Array.isArray(s.featured)
+      ? { ...s, home: mapItems(s.home, packItem), featured: s.featured.map(slimFeat) } : null; // compacta el de 0.13.0 (URLs y refs enteros)
   } catch (_) { return null; }
 }
 function writeHomeSnap(h) {
@@ -717,7 +741,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
         const before = rawBlob();
         const skipVault = !retry && constsFresh(); // renovadas hace < 24 h: ni se pide el vault
         const [, out] = await Promise.all([skipVault ? null : refreshConsts(), load(hint, { snap: !retry, direct: retry }), minting]);
-        if (failed(out) && skipVault) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron
+        if (failed(out) && skipVault && Date.now() - t0 <= RELOAD_LATE_MS) await refreshConsts(); // falló con las guardadas: ahora sí, por si cambiaron (tarde no: la recarga ya no correría)
         if (failed(out) && rawBlob() !== before && Date.now() - t0 <= RELOAD_LATE_MS) { resetSession(); return done(await load(hint, { snap: !retry, direct: true })); } // la carga usó constantes viejas: una vez con las nuevas
         return done(out);
       }
@@ -793,7 +817,7 @@ export async function screenEvent({ name, value, arg, state = {}, route }) {
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult":
     case "adultUnlock": {
-      // El toggle de Ajustes no propaga a config.get en el device (bug/quirk de Kino), así que el gate usa un flag propio en storage (sí persiste).
+      // kino.config.get("parental") devuelve el toggle de Ajustes como boolean; el flag en storage es además el desbloqueo explícito por dispositivo.
       if (name === "toAdult" && parentalOn()) return { dialog: {
         title: "Contenido para adultos", titleEn: "Adult content",
         body: "Está bloqueado. ¿Desbloquear el +18 en este dispositivo y entrar?",
