@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.3";
+var PLUGIN_VERSION = "0.13.4";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -7911,7 +7911,11 @@ async function home2() {
 }
 async function search2(query) {
   beginCall();
-  return guard(() => search(query && typeof query === "object" && query.q != null ? query.q : query));
+  const deadline = Date.now() + 13e3;
+  const items = await guard(() => search(query && typeof query === "object" && query.q != null ? query.q : query));
+  if (Array.isArray(items) && items.length) await enrichArt([{ items }], [], void 0, deadline, 8).catch(() => {
+  });
+  return items;
 }
 async function browse2(ref, cursor) {
   beginCall();

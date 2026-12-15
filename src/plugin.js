@@ -41,9 +41,13 @@ export async function home() {
   try { Promise.resolve(afterHome(startedAt)).catch(() => {}); } catch (_) { /* nunca falla el Home */ }
   return rows;
 }
+// Kino no pone el póster de TMDB en la búsqueda: lo no cacheado se busca aquí (8 títulos máx., dentro de los 15 s de search).
 export async function search(query) {
   beginCall();
-  return guard(() => catalog.search(query && typeof query === "object" && query.q != null ? query.q : query));
+  const deadline = Date.now() + 13000;
+  const items = await guard(() => catalog.search(query && typeof query === "object" && query.q != null ? query.q : query));
+  if (Array.isArray(items) && items.length) await scr.enrichArt([{ items }], [], undefined, deadline, 8).catch(() => {});
+  return items;
 }
 export async function browse(ref, cursor) {
   beginCall();

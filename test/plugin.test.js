@@ -78,6 +78,23 @@ test("exports_wired", async () => {
   resetSession();
 });
 
+test("search: el póster de TMDB reemplaza el del portal (Kino no lo pone en la búsqueda)", async () => {
+  resetSession();
+  routes = {
+    searchResourceOrPerson: {
+      returnCode: "0",
+      data: { resourceResult: { list: [{ contentId: "TM1", name: "Peli", seriesFlag: 0, keyWords: "tt0133093", imgUrl: "https://portal.x/p.jpg" }] } },
+    },
+  };
+  globalThis.kino.tmdb = async (path) => (path === "/find/tt0133093"
+    ? { movie_results: [{ id: 603, title: "Peli", poster_path: "/tm.jpg" }] } : {});
+  await activate();
+  const items = await plugin.search({ q: "peli-tmdb" });
+  delete globalThis.kino.tmdb;
+  assert.equal(items[0].poster, "https://image.tmdb.org/t/p/w342/tm.jpg");
+  resetSession();
+});
+
 test("error_mapping", async () => {
   resetSession();
   routes = { "v10/startPlayVOD": { returnCode: "aaa10001", errorMessage: "登录" } };
