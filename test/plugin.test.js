@@ -95,6 +95,44 @@ test("search: el póster de TMDB reemplaza el del portal (Kino no lo pone en la 
   resetSession();
 });
 
+const tmdbFind = (imdb, poster) => async (path) => (path === "/find/" + imdb ? { movie_results: [{ id: 9, title: "Peli", poster_path: poster }] } : {});
+const asset = (id, imdb) => ({ contentId: id, name: "Peli", seriesFlag: 0, keyWords: imdb, imgUrl: "https://portal.x/p.jpg" });
+
+test("browse (Ver más): póster de TMDB en vez del del portal", async () => {
+  resetSession();
+  routes = { "v3/getShelveData": { returnCode: "0", data: { assetList: [asset("BR1", "tt0000101")] } } };
+  globalThis.kino.tmdb = tmdbFind("tt0000101", "/br.jpg");
+  await activate();
+  const page = await plugin.browse("shelf:7:Fila", null);
+  delete globalThis.kino.tmdb;
+  assert.equal(page.items[0].poster, "https://image.tmdb.org/t/p/w342/br.jpg");
+  resetSession();
+});
+
+test("related (panel del reproductor): póster de TMDB", async () => {
+  resetSession();
+  routes = { "v3/searchByContent": { returnCode: "0", data: { assetList: [asset("RL1", "tt0000102")] } } };
+  globalThis.kino.tmdb = tmdbFind("tt0000102", "/rl.jpg");
+  await activate();
+  const { related } = await import("../src/catalog.js");
+  const items = await related("X1", "1");
+  delete globalThis.kino.tmdb;
+  assert.equal(items[0].poster, "https://image.tmdb.org/t/p/w342/rl.jpg");
+  resetSession();
+});
+
+test("home de Kino sin home pre-generado: póster de TMDB", async () => {
+  resetSession();
+  routes = { getNextColumns: { returnCode: "0", data: { recommendList: [{ name: "Fila", columnId: 7, assetList: [asset("HM1", "tt0000103")] }] } } };
+  globalThis.kino.tmdb = tmdbFind("tt0000103", "/hm.jpg");
+  await activate();
+  const rows = await plugin.home();
+  delete globalThis.kino.tmdb;
+  const it = rows.flatMap((r) => r.items).find((i) => i.id === "HM1");
+  assert.equal(it.poster, "https://image.tmdb.org/t/p/w342/hm.jpg");
+  resetSession();
+});
+
 test("error_mapping", async () => {
   resetSession();
   routes = { "v10/startPlayVOD": { returnCode: "aaa10001", errorMessage: "登录" } };

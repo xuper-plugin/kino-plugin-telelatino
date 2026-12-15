@@ -10,6 +10,7 @@ import { liveNow } from "./live.js";
 import { cachedArt } from "./artCache.js";
 import { makeTmdb, esTitle } from "./tmdb.js";
 import { fetchHomeCache, liveRow, readLiveCache } from "./homeCache.js";
+import { enrichArt } from "./screen.js";
 
 // Imagen TMDB ya conocida (cache, sin llamadas) encima de la del portal; lo no cacheado lo completa enrichArt en segundo plano.
 export function withCachedArt(items) {
@@ -65,8 +66,17 @@ export function detailInfo(a) {
 }
 
 /** Ficha de una PELÍCULA para su página en Kino (export `details`, apiVersion 8). Best-effort: null ante cualquier falla. */
+// IMDb exacto: un /find (cacheado por Kino) y el póster/fondo de TMDB mandan; si falla, quedan los del portal.
+async function withTmdbArt(info) {
+  if (info && info.ids && info.ids.imdb) {
+    const a = await makeTmdb().art({ imdb: info.ids.imdb, kind: "movie" }, Date.now() + 5000).catch(() => null);
+    if (a) { if (a.title) info.title = esTitle(info.title, a.title); if (a.poster) info.poster = a.poster; if (a.backdropLarge) info.backdrop = a.backdropLarge; }
+  }
+  return info;
+}
+
 export async function details(ref, { fetchImpl } = {}) {
-  if (inRelay()) return relayDetails(ref);
+  if (inRelay()) return withTmdbArt(await relayDetails(ref));
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null; // una serie lleva su ficha en episodes()
@@ -74,11 +84,7 @@ export async function details(ref, { fetchImpl } = {}) {
       (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
       { fetchImpl },
     );
-    const info = detailInfo(ans?.data?.assetData);
-    if (info.ids && info.ids.imdb) { // IMDb exacto: un /find (cacheado por Kino) y el póster/fondo de TMDB mandan; si falla, quedan los del portal
-      const a = await makeTmdb().art({ imdb: info.ids.imdb, kind: "movie" }, Date.now() + 5000).catch(() => null);
-      if (a) { if (a.title) info.title = esTitle(info.title, a.title); if (a.poster) info.poster = a.poster; if (a.backdropLarge) info.backdrop = a.backdropLarge; }
-    }
+    const info = await withTmdbArt(detailInfo(ans?.data?.assetData));
     return Object.keys(info).length ? info : null;
   } catch (_) {
     return null;
@@ -230,12 +236,15 @@ async function section(columnCode, { fetchImpl } = {}) {
 }
 
 /** Home con las filas curadas del portal (portada/películas/series); cae a géneros si vienen vacías. */
-export async function home({ fetchImpl } = {}) {
+// `enrich`: solo el home de Kino (export home); la pantalla propia rellena TMDB con sus tics.
+export async function home({ fetchImpl, enrich = false } = {}) {
   if (inRelay() || hasSession()) { // home pre-generado: cero portal; el live sale del cache de storage, sin red
     const cached = await fetchHomeCache({ fetchImpl });
     if (cached) { const lr = liveRow(readLiveCache()); return lr ? [lr, ...cached.rows] : cached.rows; }
   }
-  if (inRelay()) { const rows = await relayHome(); rows.forEach((r) => withCachedArt(r.items || [])); return rows; }
+  const deadline = Date.now() + 17000; // Kino corta home a los 20 s
+  // Sin home pre-generado: lo cacheado ya, y TMDB para 8 títulos más (el resto en las próximas cargas).
+  if (inRelay()) { const rows = await relayHome(); rows.forEach((r) => withCachedArt(r.items || [])); if (enrich) await enrichArt(rows, [], undefined, deadline, 8).catch(() => {}); return rows; }
   if (!hasSession()) return [];
   const [secs, live] = await Promise.all([
     Promise.all(VOD_SECTIONS.map((c) => section(c, { fetchImpl }).catch(() => []))),
@@ -257,6 +266,7 @@ export async function home({ fetchImpl } = {}) {
     if (rows.length >= 12) break;
   }
   const vodRows = rows.length ? rows : await homeByGenres({ fetchImpl });
+  if (enrich) await enrichArt(vodRows, [], undefined, deadline, 8).catch(() => {});
   // Fila "En vivo ahora" arriba: ítems kind:"live" que Kino reproduce por resolve(live:<code>) al tocar (sin ref: no hay "ver más").
   const lr = liveRow(live);
   return lr ? [lr, ...vodRows] : vodRows;
@@ -290,8 +300,10 @@ export async function related(contentId, type, { fetchImpl } = {}) {
       { fetchImpl },
     );
     const l = ans?.data?.assetList;
-    return (Array.isArray(l) ? l : []).map(mapResource).filter((i) => i.id)
+    const items = (Array.isArray(l) ? l : []).map(mapResource).filter((i) => i.id)
       .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)).slice(0, 12);
+    await enrichArt([{ items }], [], undefined, Date.now() + 5000, 8).catch(() => {}); // panel del reproductor: póster de TMDB
+    return items;
   } catch (_) {
     return [];
   }

@@ -37,21 +37,27 @@ export async function home() {
   beginCall();
   await scr.prefetchHomeSnap(); // al instalar ("Preparando…"): deja el catálogo listo para la primera apertura
   const startedAt = Date.now();
-  const rows = await guard(() => catalog.home());
+  const rows = await guard(() => catalog.home({ enrich: true }));
   try { Promise.resolve(afterHome(startedAt)).catch(() => {}); } catch (_) { /* nunca falla el Home */ }
   return rows;
 }
-// Kino no pone el póster de TMDB en la búsqueda: lo no cacheado se busca aquí (8 títulos máx., dentro de los 15 s de search).
+// Kino no pone el póster de TMDB en búsqueda ni "Ver más": lo no cacheado se busca aquí (8 títulos máx., dentro del límite de la llamada).
+async function withTmdb(items, deadline) {
+  if (Array.isArray(items) && items.length) await scr.enrichArt([{ items }], [], undefined, deadline, 8).catch(() => {});
+}
 export async function search(query) {
   beginCall();
-  const deadline = Date.now() + 13000;
+  const deadline = Date.now() + 13000; // Kino corta search a los 15 s
   const items = await guard(() => catalog.search(query && typeof query === "object" && query.q != null ? query.q : query));
-  if (Array.isArray(items) && items.length) await scr.enrichArt([{ items }], [], undefined, deadline, 8).catch(() => {});
+  await withTmdb(items, deadline);
   return items;
 }
 export async function browse(ref, cursor) {
   beginCall();
-  return guard(() => catalog.browse(ref, cursor));
+  const deadline = Date.now() + 18000; // Kino corta browse a los 20 s
+  const page = await guard(() => catalog.browse(ref, cursor));
+  await withTmdb(page && page.items, deadline);
+  return page;
 }
 // Nunca lanza (null): la página de la película sigue con la búsqueda por título de Kino.
 export async function details(ref) {

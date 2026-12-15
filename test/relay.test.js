@@ -10,7 +10,7 @@ import { relayMode, setRelayMode, MODE_KEY, RETRY_MS } from "../src/relay/mode.j
 import { connect, resetSession, shouldRelay, inRelay } from "../src/auth.js";
 import { PortalError } from "../src/portal.js";
 import { relayHome, relaySearch } from "../src/relay/catalog.js";
-import { browse } from "../src/catalog.js";
+import { browse, details } from "../src/catalog.js";
 import { filterResults, filterSections } from "../src/filters.js";
 import { PLUGIN_VERSION } from "../src/relay/config.js";
 import { readFileSync } from "node:fs";
@@ -126,6 +126,16 @@ test("409 trial_needed → /trial/egress (3 pasos) → se repite una vez", async
   assert.equal(rows[0].title, "Fila");
   assert.equal(rows[0].ref, "shelf:7:Fila");
   assert.equal(rows[0].items[0].id, "m1");
+});
+
+test("ficha en modo alterno: póster y fondo de TMDB por el IMDb del portal", async () => {
+  await withBearer((r) => (r.path.startsWith("/item/egress") ? json(200, { results: { detail: { contentId: "M9", name: "Peli", keyWords: "tt0000104" } } }) : json(404, {})));
+  setRelayMode();
+  globalThis.kino.tmdb = async (p) => (p === "/find/tt0000104" ? { movie_results: [{ id: 603, title: "Peli", poster_path: "/p.jpg", backdrop_path: "/b.jpg" }] } : {});
+  const d = await details("v:M9:1");
+  delete globalThis.kino.tmdb;
+  assert.equal(d.poster, "https://image.tmdb.org/t/p/w342/p.jpg");
+  assert.equal(d.backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");
 });
 
 test("401 borra el Bearer; 403 not_member congela; 451 no se reintenta; 429 hace backoff por familia", async () => {
