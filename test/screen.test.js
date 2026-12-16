@@ -175,6 +175,7 @@ test("lazy: la pantalla de género pide el tic y catEnrich mete pósters de TMDB
 });
 
 test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin imagen solo el texto", async () => {
+  (await import("../src/adultGate.js")).noteAdults({ adultsUnlocked: false }); // un Kino que informa su bloqueo +18: el +18 se ofrece
   const st = homeState();
   st.home[0].img = "https://p/b1.jpg";
   const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } })));
@@ -323,34 +324,58 @@ test("Filtrar: toFilter carga secciones+facetas+resultados; setFilter/setSection
   } finally { globalThis.kino.fetch = prev; }
 });
 
-test("toAdult: bloqueado -> modal; adultUnlock desbloquea (storage) y entra; luego entra directo", async () => {
-  let flag = null;
-  const prevStorage = globalThis.kino.storage;
-  globalThis.kino.config = { get: () => true };
-  globalThis.kino.storage = { get: (k) => (k === "tltv:adultOk" ? flag : null), set: (k, v) => { if (k === "tltv:adultOk") flag = v; } };
-  const r = await screenEvent({ name: "toAdult", state: {} });
+test("+18: lo gobierna el bloqueo nativo de Kino (adultsUnlocked del contexto, go.adultUnlock); sin ajuste ni código del plugin", async () => {
+  const { resetAdults } = await import("../src/adultGate.js");
+  const removed = [];
+  const store = new Map([["tltv:adultOk", "1"]]); // el desbloqueo sin código de 0.6.29: ya no cuenta
+  globalThis.kino.storage = { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v), remove: (k) => { removed.push(k); store.delete(k); } };
+  const m = JSON.parse((await import("node:fs")).readFileSync(new URL("../kino-plugin.json", import.meta.url), "utf8"));
+  assert.ok(!m.settings.some((s) => s.key === "parental"), "sin ajuste propio de control parental");
+  // un Kino que no informa su bloqueo: el +18 no se ofrece
+  resetAdults();
+  assert.equal(await screenEvent({ name: "toAdult", state: {} }), null);
+  // Kino bloqueado: aviso; "Desbloquear" abre la sección y pide el código nativo (go.adultUnlock)
+  const r = await screenEvent({ name: "toAdult", state: {}, adultsUnlocked: false });
   assert.ok(r.dialog && !r.route);
-  assert.ok(r.dialog.buttons.some((b) => b.event === "adultUnlock"));
-  const u = await screenEvent({ name: "adultUnlock", state: { adultCats: [] } });
-  assert.deepEqual(u, { route: { push: "adultos" } }); // desbloquea y entra, sin tocar config (no persiste)
-  assert.equal(flag, "1"); // el desbloqueo queda en storage
-  const r3 = await screenEvent({ name: "toAdult", state: { adultCats: [] } }); // con el flag, ya entra directo
-  assert.deepEqual(r3, { route: { push: "adultos" } });
-  delete globalThis.kino.config; globalThis.kino.storage = prevStorage;
+  assert.ok(removed.includes("tltv:adultOk") && !store.has("tltv:adultOk"), "la marca vieja se borra");
+  assert.deepEqual(r.dialog.buttons.map((b) => b.event), ["adultGate", undefined]);
+  assert.deepEqual(await screenEvent({ name: "adultGate", state: {}, adultsUnlocked: false }), { route: { push: "adultos" }, go: { adultUnlock: true } });
+  const locked = JSON.stringify(await screen({ route: { name: "adultos" }, state: { account: {}, adultCats: [{ id: "1", name: "X" }] }, adultsUnlocked: false }));
+  assert.match(locked, /"onPressed":\{"go":\{"adultUnlock":true\}\}/);
+  assert.doesNotMatch(locked, /acat-1/, "nada del +18 a la vista");
+  assert.equal(await screenEvent({ name: "adultSearch", value: "x", state: {}, adultsUnlocked: false }), null);
+  assert.equal(await screenEvent({ name: "openAdultCat", arg: "1", state: {}, adultsUnlocked: false }), null);
+  assert.equal(await screenEvent({ name: "adultLoad", state: {}, adultsUnlocked: false }), null);
+  // Kino desbloqueado (aceptó su código y redibujó): la sección pide sus categorías sola y entrar va directo
+  const open = await screen({ route: { name: "adultos" }, state: { account: {} }, adultsUnlocked: true });
+  assert.deepEqual(open.every, { ms: 1000, event: "adultLoad" });
+  const loaded = await screenEvent({ name: "adultLoad", state: {}, adultsUnlocked: true });
+  assert.ok(Array.isArray(loaded.state.adultCats));
+  assert.deepEqual(await screenEvent({ name: "toAdult", state: { adultCats: [] }, adultsUnlocked: true }), { route: { push: "adultos" } });
+  resetAdults();
+  globalThis.kino.storage = withConsts({ storage: { get: (k) => _store.get(k) ?? null, set: (k, v) => void _store.set(k, v), remove: (k) => void _store.delete(k) } }).storage;
 });
 
 test("adultSearch: parcha adultSearchItems; vacio no rompe", async () => {
+  const { noteAdults, resetAdults } = await import("../src/adultGate.js");
+  noteAdults({ adultsUnlocked: true }); // el +18 de Kino desbloqueado
+  try {
   const r = await screenEvent({ name: "adultSearch", value: "hola", state: {} });
   assert.deepEqual(r.state.adultSearchItems.map((i) => i.id), ["X1", "X2"]);
   assert.equal(await screenEvent({ name: "adultSearch", value: "  ", state: {} }), null);
   assert.deepEqual((await screenEvent({ name: "adultClear", state: {} })).state.adultSearchItems, null);
+  } finally { resetAdults(); }
 });
 
 test("openAdultCat: arg string empuja la ruta con ese id (no objeto)", async () => {
+  const { noteAdults, resetAdults } = await import("../src/adultGate.js");
+  noteAdults({ adultsUnlocked: true }); // el +18 de Kino desbloqueado
+  try {
   const r = await screenEvent({ name: "openAdultCat", arg: "4030", state: { adultCats: [{ id: "4030", name: "X" }] } });
   assert.equal(r.route.push, "adultos-cat");
   assert.equal(r.route.params.id, "4030"); // arg objeto daría "[object Object]"
   assert.equal(await screenEvent({ name: "openAdultCat", arg: "", state: {} }), null);
+  } finally { resetAdults(); }
 });
 
 test("género: aviso catMoreHint solo con catNext (teléfono y TV)", async () => {
