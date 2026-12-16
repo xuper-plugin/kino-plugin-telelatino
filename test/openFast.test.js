@@ -22,7 +22,7 @@ globalThis.kino = {
   vault: { get: async () => { log.push("vault:start"); const b = await vault(); log.push("vault:end"); return b; } },
   fetch: async (url) => {
     if (netDown) throw new Error("network");
-    if (String(url).startsWith("https://github.com/")) { log.push("homeJson"); return enc(homeJson()); }
+    if (/^https:\/\/(github\.com|raw\.githubusercontent\.com)\//.test(String(url))) { log.push("homeJson"); return enc(homeJson()); }
     const ep = epOf(url);
     if (!vaultOpen()) throw new Error("network"); // simula constantes malas: el portal no contesta hasta que llegan las nuevas
     const tr = trialRoute(ep, 1);

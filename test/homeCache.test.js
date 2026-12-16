@@ -14,7 +14,7 @@ globalThis.kino = withConsts({
   crypto: { randomBytes: (n) => "ab".repeat(n) },
   storage: { get: (k) => _store.get(k) ?? null, set: (k, v) => void _store.set(k, v), remove: (k) => void _store.delete(k) },
   fetch: async (url) => {
-    if (String(url).startsWith("https://github.com/")) {
+    if (/^https:\/\/(github\.com|raw\.githubusercontent\.com)\//.test(String(url))) { // el home: rama data por raw, o el Release
       if (homeFails) throw new Error("network");
       return enc(homeBody);
     }
@@ -225,4 +225,24 @@ test("home() nativo: cache + live de storage; sin cache cae al portal", async ()
   homeFails = true;
   const fb = await home();
   assert.deepEqual(fb.map((r) => r.title), ["Portal Fila"]);
+});
+
+test("fetchHomeCache: primero la rama data por raw (rápida); si falla o está vieja, el Release", async () => {
+  const { HOME_URL, HOME_RAW_URL } = await import("../src/homeCache.js");
+  const home = (ageMs) => JSON.stringify({ v: 1, generatedAt: new Date(Date.now() - ageMs).toISOString(), featured: [],
+    rows: [{ id: "r1", title: "Fila", items: [{ id: "0123456789ABCDEF0123456789ABCDEF", ref: "v:0123456789ABCDEF0123456789ABCDEF:1", title: "Uno" }] }] });
+  const run = async (answers) => {
+    const asked = [];
+    const out = await fetchHomeCache({ fetchImpl: async (url, opts) => { asked.push([url, opts.timeoutMs]); const a = answers[url]; if (a instanceof Error) throw a; return { status: a[0], text: async () => a[1] }; } });
+    return { out, asked };
+  };
+  const fresh = await run({ [HOME_RAW_URL]: [200, home(0)], [HOME_URL]: [200, home(0)] });
+  assert.ok(fresh.out && fresh.out.rows.length === 1);
+  assert.deepEqual(fresh.asked.map((a) => a[0]), [HOME_RAW_URL], "raw bastó: el Release no se pide");
+  assert.ok(fresh.asked[0][1] > 0, "raw con un límite corto");
+  for (const raw of [[404, "Not Found"], new Error("timeout"), [200, home(13 * 3600 * 1000)], [200, "{"]]) {
+    const r = await run({ [HOME_RAW_URL]: raw, [HOME_URL]: [200, home(0)] });
+    assert.ok(r.out && r.out.rows.length === 1, "cae al Release");
+    assert.deepEqual(r.asked.map((a) => a[0]), [HOME_RAW_URL, HOME_URL]);
+  }
 });
