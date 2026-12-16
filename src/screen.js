@@ -1,5 +1,6 @@
 // Pantalla del plugin: paywall → activar trial anónimo → Home.
 // Sin credenciales: cada "Ingresar" crea un device con 3 días de trial.
+import { noteAdults, adultsSupported, adultsOpen } from "./adultGate.js";
 import { getSession, resetSession, connect } from "./auth.js";
 import { mintOnOpen } from "./relay/mint.js";
 import { currentBearer, notMemberActive } from "./relay/api.js";
@@ -77,7 +78,7 @@ function genreTiles(rows) {
       { type: "Image", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } }),
     ] }] };
-  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
+  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), ...(adultsSupported() ? [adultTile] : [])] }];
 }
 
 const isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
@@ -466,6 +467,7 @@ async function runFilter(filter) {
 // ── Adulto +18 ──
 
 function adultPage(state) {
+  if (!adultsOpen()) return adultLockedPage();
   const cats = state.adultCats;
   const body = [];
   if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
@@ -484,10 +486,13 @@ function adultPage(state) {
     return { type: "Card", key: "acat-" + c.id, flush: true, radius: "large", background: "surfaceVariant",
       onTap: { event: "openAdultCat", arg: c.id }, children: [{ type: "Stack", h: 96, children: kids }] };
   }) });
-  return page(bar("Adulto +18", "Adult +18", backBtn), body);
+  const out = page(bar("Adulto +18", "Adult +18", backBtn), body);
+  if (!state.adultCats && !Array.isArray(state.adultSearchItems)) out.every = { ms: 1000, event: "adultLoad" }; // recién desbloqueado (Kino redibujó): llegan solas
+  return out;
 }
 
 function adultCatPage(state, id, device) {
+  if (!adultsOpen()) return adultLockedPage();
   const cat = (state.adultCats || []).find((c) => c.id === id) || { name: "Adulto +18" };
   const items = state.adultItems;
   const body = [];
@@ -498,18 +503,25 @@ function adultCatPage(state, id, device) {
   return (items && items.length ? gridPage : page)(bar(cat.name, cat.name, backBtn), body);
 }
 
-// +18 bloqueado salvo que el usuario lo haya desbloqueado (flag persistente en storage, fiable) o el ajuste valga false.
-const ADULT_FLAG = "tltv:adultOk";
-const adultUnlocked = () => { try { const s = globalThis.kino?.storage; return !!(s && typeof s.get === "function" && s.get(ADULT_FLAG)); } catch (_) { return false; } };
-const setAdultUnlocked = () => { try { globalThis.kino?.storage?.set?.(ADULT_FLAG, "1"); } catch (_) {} };
-const parentalOn = () => {
-  try { if (adultUnlocked()) return false; return globalThis.kino?.config?.get("parental") !== false; } catch (_) { return true; }
-};
+// +18: lo gobierna el bloqueo nativo de Kino (src/adultGate.js). La marca "tltv:adultOk" (el desbloqueo sin código de antes) se
+// borra; el ajuste "parental" ya no existe.
+const OLD_ADULT_FLAG = "tltv:adultOk";
+const forgetOldUnlock = () => { try { globalThis.kino?.storage?.remove?.(OLD_ADULT_FLAG); } catch (_) {} };
+const UNLOCK = { go: { adultUnlock: true } }; // abre el pedido de código +18 nativo de Kino (solo desde un toque de la persona)
+/** La sección +18 con el contenido bloqueado en Kino: el aviso y "Desbloquear" (el código de Kino); al aceptarlo Kino redibuja. */
+function adultLockedPage() {
+  return page(bar("Adulto +18", "Adult +18", backBtn), [
+    { type: "MaterialBanner", key: "adultLocked", role: "info", title: "Contenido +18 bloqueado", titleEn: "18+ content locked",
+      text: "Desbloquéalo con el código +18 de Kino para entrar.", textEn: "Unlock it with Kino's 18+ code to enter." },
+    { type: "ElevatedButton", key: "adultUnlockBtn", icon: "lock", labelText: "Desbloquear", labelTextEn: "Unlock", onPressed: UNLOCK },
+  ]);
+}
 
 // ── Routing ──
 
 // Mientras la bienvenida está a la vista (o ya se entró y falta carga), el tic "bgLoad" carga el home de fondo.
 export async function screen(args) {
+  noteAdults(args);
   const st = args.state;
   const tree = await screenTree(st ? { ...args, state: { ...st, home: mapItems(st.home, unpackItem), featured: mapList(st.featured, unpackItem), top10: mapList(st.top10, unpackItem), picks: mapList(st.picks, unpackItem) } } : args);
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
@@ -735,6 +747,7 @@ function fitHome(prev, out) {
 }
 
 export async function screenEvent(ev) {
+  noteAdults(ev);
   return fitHome(ev.state || {}, await screenEventRaw(ev));
 }
 
@@ -839,22 +852,31 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "clearFilter":
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult":
-    case "adultUnlock": {
-      // kino.config.get("parental") devuelve el toggle de Ajustes como boolean; el flag en storage es además el desbloqueo explícito por dispositivo.
-      if (name === "toAdult" && parentalOn()) return { dialog: {
+    case "adultUnlock": { // "adultUnlock": el botón del aviso viejo (una pantalla vieja aún puede mandarlo): hace lo mismo que entrar
+      forgetOldUnlock();
+      if (!adultsSupported()) return null; // un Kino sin la función no muestra el +18; por si llega igual
+      // Bloqueado en Kino: un aviso; "Desbloquear" abre el pedido de código +18 nativo de Kino (adultGate).
+      if (!adultsOpen()) return { dialog: {
         title: "Contenido para adultos", titleEn: "Adult content",
-        body: "Está bloqueado. ¿Desbloquear el +18 en este dispositivo y entrar?",
-        bodyEn: "It's blocked. Unlock +18 on this device and enter?",
+        body: "Está bloqueado. Desbloquéalo con el código +18 de Kino para entrar.",
+        bodyEn: "It's locked. Unlock it with Kino's 18+ code to enter.",
         buttons: [
-          { label: "Desbloquear y entrar", labelEn: "Unlock and enter", event: "adultUnlock", variant: "primary" },
+          { label: "Desbloquear", labelEn: "Unlock", event: "adultGate", variant: "primary" },
           { label: "Cancelar", labelEn: "Cancel", variant: "text" },
         ] } };
-      if (name === "adultUnlock") setAdultUnlocked();
       if (state.adultCats) return { route: { push: "adultos" } };
       try { return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } }; }
       catch (e) { return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } }; }
     }
+    case "adultGate": // "Desbloquear" del aviso: el código +18 de Kino; la sección se abre y Kino la redibuja al aceptarlo
+      return adultsOpen() ? { route: { push: "adultos" } } : { route: { push: "adultos" }, ...UNLOCK };
+    case "adultLoad": { // desbloqueado en Kino y sin categorías: se piden
+      if (!adultsOpen() || state.adultCats) return null;
+      try { return { state: { adultCats: await adultCategories(), adultError: null } }; }
+      catch (e) { return { state: { adultCats: [], adultError: errorText(e) } }; }
+    }
     case "adultSearch": {
+      if (!adultsOpen()) return null;
       const q = String((typeof value === "string" ? value : arg) ?? (state.inputs || {}).adultq ?? "").trim();
       if (!q) return null;
       try { return { state: { adultSearchItems: (await adultSearch(q)).items, adultError: null } }; }
@@ -864,7 +886,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
       const id = String(arg ?? value ?? ""); // arg string (como los tiles de género); Kino no entrega bien un arg objeto
-      if (!id) return null; // el gate va solo en la entrada (toAdult); adentro los clicks no re-chequean
+      if (!id || !adultsOpen()) return null; // bloqueado en Kino: nada del +18 se pide
       const route = { push: "adultos-cat", params: { id } };
       try { return { route, state: { adultItems: (await adultTitles(id)).items, adultError: null } }; }
       catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }

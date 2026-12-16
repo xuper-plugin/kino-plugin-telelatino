@@ -45,15 +45,6 @@
   "streamHosts": "any",
   "settings": [
     {
-      "key": "parental",
-      "label": "Control parental (+18)",
-      "labelEn": "Parental control (+18)",
-      "type": "toggle",
-      "default": true,
-      "hint": "Actívalo para bloquear el contenido para adultos",
-      "hintEn": "On blocks adult content"
-    },
-    {
       "key": "contributeSeeds",
       "label": "Aportar una sesión anónima",
       "labelEn": "Share an anonymous session",

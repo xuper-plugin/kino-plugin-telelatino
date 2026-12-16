@@ -45,6 +45,7 @@ test("TV: screenEvent nav con value equivale a nav.<sección>", async () => {
 });
 
 test("TV: inicio con cabecera de foco, Top 10, géneros +18 y filas con focusData", async () => {
+  (await import("../src/adultGate.js")).noteAdults({ adultsUnlocked: false }); // un Kino que informa su bloqueo +18: el +18 se ofrece
   const t = await tv();
   assert.equal(byKey(t, "tvBackdrop").focusSlot, "backdrop");
   assert.equal(byKey(t, "tvTitle").text, "Destacada");
@@ -99,6 +100,7 @@ test("TV sin focusDetails: titleRail y cabecera fija; sin immersive: menú bajo 
 });
 
 test("TV: nav de mundo, Explorar y Más", async () => {
+  (await import("../src/adultGate.js")).noteAdults({ adultsUnlocked: false }); // un Kino que informa su bloqueo +18: el +18 se ofrece
   const e = await screenEvent({ name: "nav.nope", state: STATE });
   assert.equal(e, null);
   const more = await tv({ ...STATE, tvSection: "menu" });

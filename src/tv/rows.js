@@ -1,5 +1,6 @@
 // The TV's rows (adapted from MegaVideo's src/ui/rows.js): a row with focus is a heading + sideways scroll of `titleCard`s each
 // carrying its `focusData` (Kino ignores focusData on a titleRail's items); without focusDetails, Kino's own titleRail.
+import { adultsSupported } from "../adultGate.js";
 import { numberArt } from "./brand.js";
 import { snap } from "./shell.js";
 import { MORE_POSTER, MORE_BACKDROP } from "./moreArt.js";
@@ -76,6 +77,6 @@ export function moodsNode(genres) {
     { ...label("adult", "Adultos +18", "Adults +18"), positioned: { left: 8, right: 8, top: 24 } }] };
   return { type: "Column", key: "moods", gap: 8, children: [
     heading("moodsTitle", "¿Qué te provoca?", "What are you in the mood for?"),
-    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile), adult] },
+    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile), ...(adultsSupported() ? [adult] : [])] },
   ] };
 }

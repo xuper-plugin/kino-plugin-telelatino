@@ -1,6 +1,7 @@
 // The TV's main screen (structure of MegaVideo's src/ui/tv.js + section.js + menu.js): the nav on top, then by state.tvSection
 // the home (backdrop + head with focus + rows), a catalog world (titleGrid of 6 columns, paginated), Explorar (the filter page) or
 // the "Más" menu. `parts` carries what lives in screen.js (footballSection, filterPage), so this folder never imports it back.
+import { adultsSupported } from "../adultGate.js";
 import { caps, tvShell, SECTIONS, sp } from "./shell.js";
 import { scrimDown, scrimRight } from "./brand.js";
 import { railNode, top10Node, moodsNode, focusDataOf } from "./rows.js";
@@ -92,7 +93,7 @@ function menuView(ctx) {
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin("Más", "More") },
     tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
-    tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult"),
+    ...(adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []), // +18: solo si Kino informa su bloqueo
   ] };
   return tvShell(ctx, { section: "menu", body, root: rootOf("menu") });
 }
