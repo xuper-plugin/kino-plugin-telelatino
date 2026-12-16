@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.6";
+var PLUGIN_VERSION = "0.13.7";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -5758,6 +5758,14 @@ function readLiveCache(maxAge = LIVE_MAX_AGE_MS) {
   }
 }
 
+// src/adultGate.js
+var kinoAdults = null;
+function noteAdults(args) {
+  if (args && typeof args.adultsUnlocked === "boolean") kinoAdults = args.adultsUnlocked;
+}
+var adultsSupported = () => kinoAdults !== null;
+var adultsOpen = () => kinoAdults === true;
+
 // src/relay/mint.js
 var FAIL_KEY = "tltv:relay:mintFail";
 var BACKOFF_MIN_MS = 3e4;
@@ -6115,7 +6123,7 @@ function moodsNode(genres) {
   ] };
   return { type: "Column", key: "moods", gap: 8, children: [
     heading("moodsTitle", "\xBFQu\xE9 te provoca?", "What are you in the mood for?"),
-    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile), adult] }
+    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile), ...adultsSupported() ? [adult] : []] }
   ] };
 }
 
@@ -6208,7 +6216,8 @@ function menuView(ctx) {
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin3("M\xE1s", "More") },
     tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
-    tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")
+    ...adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
+    // +18: solo si Kino informa su bloqueo
   ] };
   return tvShell(ctx, { section: "menu", body, root: rootOf("menu") });
 }
@@ -6316,7 +6325,7 @@ function genreTiles(rows) {
       t2("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
-  return [heading2("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), adultTile] }];
+  return [heading2("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), ...adultsSupported() ? [adultTile] : []] }];
 }
 var isLiveRow2 = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function footballSection(row) {
@@ -6775,6 +6784,7 @@ async function runFilter(filter) {
   }
 }
 function adultPage(state) {
+  if (!adultsOpen()) return adultLockedPage();
   const cats = state.adultCats;
   const body = [];
   if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
@@ -6801,9 +6811,12 @@ function adultPage(state) {
       children: [{ type: "Stack", h: 96, children: kids }]
     };
   }) });
-  return page(bar("Adulto +18", "Adult +18", backBtn), body);
+  const out = page(bar("Adulto +18", "Adult +18", backBtn), body);
+  if (!state.adultCats && !Array.isArray(state.adultSearchItems)) out.every = { ms: 1e3, event: "adultLoad" };
+  return out;
 }
 function adultCatPage(state, id, device) {
+  if (!adultsOpen()) return adultLockedPage();
   const cat = (state.adultCats || []).find((c) => c.id === id) || { name: "Adulto +18" };
   const items = state.adultItems;
   const body = [];
@@ -6813,30 +6826,30 @@ function adultCatPage(state, id, device) {
   else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: device === "tv" ? 6 : 3, flex: 1 });
   return (items && items.length ? gridPage : page)(bar(cat.name, cat.name, backBtn), body);
 }
-var ADULT_FLAG = "tltv:adultOk";
-var adultUnlocked = () => {
+var OLD_ADULT_FLAG = "tltv:adultOk";
+var forgetOldUnlock = () => {
   try {
-    const s = globalThis.kino?.storage;
-    return !!(s && typeof s.get === "function" && s.get(ADULT_FLAG));
-  } catch (_) {
-    return false;
-  }
-};
-var setAdultUnlocked = () => {
-  try {
-    globalThis.kino?.storage?.set?.(ADULT_FLAG, "1");
+    globalThis.kino?.storage?.remove?.(OLD_ADULT_FLAG);
   } catch (_) {
   }
 };
-var parentalOn = () => {
-  try {
-    if (adultUnlocked()) return false;
-    return globalThis.kino?.config?.get("parental") !== false;
-  } catch (_) {
-    return true;
-  }
-};
+var UNLOCK = { go: { adultUnlock: true } };
+function adultLockedPage() {
+  return page(bar("Adulto +18", "Adult +18", backBtn), [
+    {
+      type: "MaterialBanner",
+      key: "adultLocked",
+      role: "info",
+      title: "Contenido +18 bloqueado",
+      titleEn: "18+ content locked",
+      text: "Desbloqu\xE9alo con el c\xF3digo +18 de Kino para entrar.",
+      textEn: "Unlock it with Kino's 18+ code to enter."
+    },
+    { type: "ElevatedButton", key: "adultUnlockBtn", icon: "lock", labelText: "Desbloquear", labelTextEn: "Unlock", onPressed: UNLOCK }
+  ]);
+}
 async function screen(args) {
+  noteAdults(args);
   const st = args.state;
   const tree = await screenTree(st ? { ...args, state: { ...st, home: mapItems(st.home, unpackItem), featured: mapList(st.featured, unpackItem), top10: mapList(st.top10, unpackItem), picks: mapList(st.picks, unpackItem) } } : args);
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
@@ -7046,6 +7059,7 @@ function fitHome(prev, out) {
   return { ...out, state: { ...out.state, home: home3 } };
 }
 async function screenEvent(ev) {
+  noteAdults(ev);
   return fitHome(ev.state || {}, await screenEventRaw(ev));
 }
 async function screenEventRaw({ name, value, arg, state = {}, route }) {
@@ -7172,17 +7186,18 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return { state: await runFilter({ ...NO_FILTER, columnId: (state.filter || {}).columnId || DEFAULT_SECTION }) };
     case "toAdult":
     case "adultUnlock": {
-      if (name === "toAdult" && parentalOn()) return { dialog: {
+      forgetOldUnlock();
+      if (!adultsSupported()) return null;
+      if (!adultsOpen()) return { dialog: {
         title: "Contenido para adultos",
         titleEn: "Adult content",
-        body: "Est\xE1 bloqueado. \xBFDesbloquear el +18 en este dispositivo y entrar?",
-        bodyEn: "It's blocked. Unlock +18 on this device and enter?",
+        body: "Est\xE1 bloqueado. Desbloqu\xE9alo con el c\xF3digo +18 de Kino para entrar.",
+        bodyEn: "It's locked. Unlock it with Kino's 18+ code to enter.",
         buttons: [
-          { label: "Desbloquear y entrar", labelEn: "Unlock and enter", event: "adultUnlock", variant: "primary" },
+          { label: "Desbloquear", labelEn: "Unlock", event: "adultGate", variant: "primary" },
           { label: "Cancelar", labelEn: "Cancel", variant: "text" }
         ]
       } };
-      if (name === "adultUnlock") setAdultUnlocked();
       if (state.adultCats) return { route: { push: "adultos" } };
       try {
         return { route: { push: "adultos" }, state: { adultCats: await adultCategories(), adultError: null } };
@@ -7190,7 +7205,18 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
         return { route: { push: "adultos" }, state: { adultCats: [], adultError: errorText(e) } };
       }
     }
+    case "adultGate":
+      return adultsOpen() ? { route: { push: "adultos" } } : { route: { push: "adultos" }, ...UNLOCK };
+    case "adultLoad": {
+      if (!adultsOpen() || state.adultCats) return null;
+      try {
+        return { state: { adultCats: await adultCategories(), adultError: null } };
+      } catch (e) {
+        return { state: { adultCats: [], adultError: errorText(e) } };
+      }
+    }
     case "adultSearch": {
+      if (!adultsOpen()) return null;
       const q = String((typeof value === "string" ? value : arg) ?? (state.inputs || {}).adultq ?? "").trim();
       if (!q) return null;
       try {
@@ -7203,7 +7229,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return { state: { adultSearchItems: null, adultError: null } };
     case "openAdultCat": {
       const id = String(arg ?? value ?? "");
-      if (!id) return null;
+      if (!id || !adultsOpen()) return null;
       const route2 = { push: "adultos-cat", params: { id } };
       try {
         return { route: route2, state: { adultItems: (await adultTitles(id)).items, adultError: null } };
