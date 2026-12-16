@@ -13,8 +13,9 @@ export const watchAction = (c) => ({ go: { play: titleGo(c) } });
 // the +18 tile's pink (a solid 1x1 PNG: a box background only takes colour roles)
 const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 
-/** A row's title as Kino's card item, without `bd` (only the TV head's backdrop uses it). */
-const cardOf = ({ bd, lg, ...it }) => it;
+/** A row's title as Kino's card item: its `bd` (TMDB path) becomes the card's backdrop, so a landscape card shows the wide art
+ * instead of cropping the poster. */
+const cardOf = ({ bd, lg, ...it }) => (it.backdrop || !bd ? it : { ...it, backdrop: bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + bd : bd });
 
 /** What Kino shows when [card] has the focus (backdrop from `backdrops[id]` when the card has none of its own). */
 export const TMDB_LG = "https://image.tmdb.org/t/p/w500";

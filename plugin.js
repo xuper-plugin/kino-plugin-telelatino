@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.5";
+var PLUGIN_VERSION = "0.13.6";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -6035,7 +6035,7 @@ var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
 var heading = (key, es, en) => ({ type: "Text", key, style: "h5", bold: true, ...twin2(es, en) });
 var titleGo = (c) => ({ ref: c.ref, kind: c.kind, id: c.id, title: c.title });
 var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
-var cardOf = ({ bd, lg, ...it }) => it;
+var cardOf = ({ bd, lg, ...it }) => it.backdrop || !bd ? it : { ...it, backdrop: bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + bd : bd };
 var TMDB_LG = "https://image.tmdb.org/t/p/w500";
 function focusDataOf(card, backdrops = {}, withLogo = false) {
   const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Pel\xEDcula" : "", card.year].filter(Boolean).join(" \xB7 ");
