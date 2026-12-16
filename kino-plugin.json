@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.13.8",
+  "version": "0.13.9",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -40,7 +40,8 @@
     "joqotx.p27i1en9.com",
     "x.xkplugins.site",
     "github.com",
-    "*.githubusercontent.com"
+    "*.githubusercontent.com",
+    "imdb-video.media-imdb.com"
   ],
   "streamHosts": "any",
   "settings": [
@@ -54,6 +55,26 @@
       "hintEn": "Every few hours, creates an anonymous trial for other regions. Not your account."
     }
   ],
+  "consumes": {
+    "imdb": {
+      "repo": "kinotvapp/kino-plugin-imdb-api",
+      "door": "imdb",
+      "calls": [
+        "fromTmdb",
+        "trailer"
+      ]
+    }
+  },
+  "bundles": [
+    "kinotvapp/kino-plugin-imdb-api"
+  ],
+  "enhancements": {
+    "40": {
+      "capabilities": [
+        "trailer"
+      ]
+    }
+  },
   "panel": {
     "label": "TeleLatino",
     "labelEn": "TeleLatino",
@@ -83,6 +104,6 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "a2ed8fabb86bd43978b890b8706230bf656d5faac82c64187e89ae7a20439f2429d972ec0f1dbf83360db185f0ff8377b06afa63e27e27a4bfb2db98d5cb7e0f"
+    "value": "948974489ff098b63e8d3a49dde9f716de31bc0711d7ae2302158ebde2a91f2bb933f86e2841d053b91c1e5b1cc2c817c4fd5d4c5a84e70aacf3447f6961900b"
   }
 }

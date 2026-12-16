@@ -64,6 +64,12 @@ export async function details(ref) {
   beginCall();
   return catalog.details(ref);
 }
+// Tráiler de IMDb del título (capacidad trailer); nunca lanza (null = sin tráiler).
+import { trailer as lookupTrailer } from "./trailer.js";
+export async function trailer(ref) {
+  beginCall();
+  return lookupTrailer(ref);
+}
 export async function episodes(ref) {
   beginCall();
   return guard(() => vod.episodes(ref));

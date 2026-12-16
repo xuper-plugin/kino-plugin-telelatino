@@ -113,12 +113,16 @@ async function itemData(id, type, deadline) {
   return d != null ? d : authed("GET", `/item/${encodeURIComponent(id)}`);
 }
 
+export async function relayAsset(contentId, type) {
+  if (!(await currentBearer())) return null;
+  return (await itemData(contentId, type)).detail;
+}
+
 export async function relayDetails(ref) {
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
-    if (!(await currentBearer())) return null;
-    const info = detailInfo((await itemData(d.contentId, d.type)).detail);
+    const info = detailInfo(await relayAsset(d.contentId, d.type));
     return Object.keys(info).length ? info : null;
   } catch (_) { return null; }
 }

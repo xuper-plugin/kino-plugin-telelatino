@@ -1418,10 +1418,10 @@ var ScalarMultiplier = class {
     for (let w = 0; w < windows; w++) {
       const digit = digits[w];
       const start = w * half;
-      const idx = Math.abs(digit) - 1;
+      const idx2 = Math.abs(digit) - 1;
       let sel = comp[start];
       for (let i2 = 1; i2 < half; i2++)
-        sel = i2 === idx ? comp[start + i2] : sel;
+        sel = i2 === idx2 ? comp[start + i2] : sel;
       const neg = sel.negate();
       if (digit === 0)
         f = f.add(comp[start]);
@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.8";
+var PLUGIN_VERSION = "0.13.9";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -5358,12 +5358,15 @@ async function itemData(id, type, deadline) {
   const d = await egressItem(id, type, deadline);
   return d != null ? d : authed("GET", `/item/${encodeURIComponent(id)}`);
 }
+async function relayAsset(contentId, type) {
+  if (!await currentBearer()) return null;
+  return (await itemData(contentId, type)).detail;
+}
 async function relayDetails(ref) {
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
-    if (!await currentBearer()) return null;
-    const info = detailInfo((await itemData(d.contentId, d.type)).detail);
+    const info = detailInfo(await relayAsset(d.contentId, d.type));
     return Object.keys(info).length ? info : null;
   } catch (_) {
     return null;
@@ -5724,6 +5727,37 @@ var MAX_AGE_MS = 12 * 3600 * 1e3;
 var LIVE_KEY = "tltv:liveCache";
 var LIVE_MAX_AGE_MS = 3 * 3600 * 1e3;
 var okItem = (i2) => i2 && typeof i2.id === "string" && i2.id && typeof i2.ref === "string" && i2.ref && typeof i2.title === "string" && i2.title;
+var IDS_KEY = "tltv:ids1";
+var IDS_MAX = 500;
+var IMDB_RE = /^tt\d{5,10}$/;
+var idx = null;
+var loadIds = () => {
+  if (idx) return idx;
+  idx = /* @__PURE__ */ new Map();
+  try {
+    for (const [k, v] of Object.entries(JSON.parse(globalThis.kino.storage.get(IDS_KEY) || "{}"))) if (Array.isArray(v)) idx.set(k, v);
+  } catch (_) {
+  }
+  return idx;
+};
+function localIds(contentId) {
+  const e = loadIds().get(String(contentId));
+  return e ? { imdb: IMDB_RE.test(e[0]) ? e[0] : "", tmdb: Number(e[1]) || 0 } : void 0;
+}
+function rememberIds(rows, featured2) {
+  const m = loadIds();
+  for (const i2 of [...featured2, ...rows.flatMap((r) => r.items)]) {
+    const imdb = String(i2?.ids?.imdb || "").trim(), tmdb = Number(i2?.ids?.tmdb) || 0;
+    if (!IMDB_RE.test(imdb) && !tmdb) continue;
+    m.delete(String(i2.id));
+    m.set(String(i2.id), [IMDB_RE.test(imdb) ? imdb : "", tmdb]);
+  }
+  while (m.size > IDS_MAX) m.delete(m.keys().next().value);
+  try {
+    globalThis.kino.storage.set(IDS_KEY, JSON.stringify(Object.fromEntries(m)));
+  } catch (_) {
+  }
+}
 async function fetchHomeCache({ fetchImpl } = {}) {
   const f = fetchImpl || globalThis.kino?.fetch;
   if (typeof f !== "function") return null;
@@ -5739,7 +5773,9 @@ async function homeFrom(f, url, opts) {
     if (j?.v !== 1 || !Array.isArray(j.rows) || !Number.isFinite(at) || Date.now() - at > MAX_AGE_MS) return null;
     const rows = j.rows.filter((r) => r && typeof r.id === "string" && r.id && typeof r.title === "string" && Array.isArray(r.items)).map((r) => ({ ...r, titleEn: r.titleEn || r.title, items: r.items.filter(okItem) })).filter((r) => r.items.length);
     if (!rows.length) return null;
-    return { featured: (Array.isArray(j.featured) ? j.featured : []).filter(okItem).slice(0, 5), rows };
+    const featured2 = (Array.isArray(j.featured) ? j.featured : []).filter(okItem).slice(0, 5);
+    rememberIds(rows, featured2);
+    return { featured: featured2, rows };
   } catch (_) {
     return null;
   }
@@ -7301,16 +7337,20 @@ async function withTmdbArt(info) {
   }
   return info;
 }
+async function itemAsset(contentId, type, { fetchImpl } = {}) {
+  if (inRelay()) return relayAsset(contentId, type);
+  const ans = await withAuth(
+    (sess) => call(sess, "v4/getItemData", { contentId, language: "en", sortType: "", type }, { fetchImpl }),
+    { fetchImpl }
+  );
+  return ans?.data?.assetData;
+}
 async function details(ref, { fetchImpl } = {}) {
   if (inRelay()) return withTmdbArt(await relayDetails(ref));
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null;
-    const ans = await withAuth(
-      (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
-      { fetchImpl }
-    );
-    const info = await withTmdbArt(detailInfo(ans?.data?.assetData));
+    const info = await withTmdbArt(detailInfo(await itemAsset(d.contentId, "1", { fetchImpl })));
     return Object.keys(info).length ? info : null;
   } catch (_) {
     return null;
@@ -7609,6 +7649,48 @@ async function maybeContributeTrial({ deadline = Infinity } = {}) {
 async function afterHome(homeStartedAt) {
   const deadline = Math.min(Date.now() + CONTRIB_WINDOW_MS, homeStartedAt + HOME_CONTRIB_END_MS);
   return await maybeContributeTrial({ deadline }) || null;
+}
+
+// src/trailer.js
+var IMDB_ID3 = /^tt\d{5,10}$/;
+var asNum = (v) => Number.isFinite(Number(v)) ? Number(v) : void 0;
+async function lookup(ref) {
+  const d = decodeRef(ref);
+  if (d.kind !== "item" || !d.contentId || d.type !== "0" && d.type !== "1") return null;
+  const kind = d.type === "1" ? "movie" : "series";
+  let id = null;
+  let name = "";
+  const local = localIds(d.contentId);
+  if (IMDB_ID3.test(local?.imdb || "")) id = local.imdb;
+  if (!id) {
+    const tmdb = asNum(local?.tmdb) > 0 ? local.tmdb : asNum(cachedArt(d.contentId)?.tmdbId);
+    if (tmdb > 0) id = (await kino.plugins.call("imdb", "fromTmdb", { tmdb, kind }))?.id || null;
+  }
+  if (!id) {
+    const asset = await itemAsset(d.contentId, d.type);
+    const kw = String(asset?.keyWords || "").trim();
+    if (!IMDB_ID3.test(kw)) return null;
+    id = kw;
+    name = asset.name ? String(asset.name) : "";
+  }
+  const a = await kino.plugins.call("imdb", "trailer", { id });
+  if (!a) return null;
+  const sources = Array.isArray(a.sources) && a.sources.length ? a.sources : a.url ? [{ url: a.url, ...a.mime ? { mime: a.mime } : {} }] : [];
+  if (!sources.length) return null;
+  const title = a.name || name;
+  return {
+    sources,
+    ...asNum(a.expiresInSeconds) > 0 ? { expiresInSeconds: Number(a.expiresInSeconds) } : {},
+    ...a.thumbnail ? { thumbnail: a.thumbnail } : {},
+    ...title ? { title } : {}
+  };
+}
+async function trailer(ref) {
+  try {
+    return await lookup(ref);
+  } catch {
+    return null;
+  }
 }
 
 // src/sign-o3.js
@@ -7973,6 +8055,10 @@ async function details2(ref) {
   beginCall();
   return details(ref);
 }
+async function trailer2(ref) {
+  beginCall();
+  return trailer(ref);
+}
 async function episodes2(ref) {
   beginCall();
   return guard(() => episodes(ref));
@@ -8023,7 +8109,8 @@ export {
   screen2 as screen,
   screenEvent2 as screenEvent,
   search2 as search,
-  sign
+  sign,
+  trailer2 as trailer
 };
 /*! Bundled license information:
 

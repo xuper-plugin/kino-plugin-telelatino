@@ -11,6 +11,34 @@ const LIVE_MAX_AGE_MS = 3 * 3600 * 1000;
 
 const okItem = (i) => i && typeof i.id === "string" && i.id && typeof i.ref === "string" && i.ref && typeof i.title === "string" && i.title;
 
+// Ids externos de los títulos del home.json (contentId -> [imdb, tmdb]) en kino.storage: trailer() los lee sin red ni bajar el home.
+// ~500 entradas ~20 KB del tope de 256 KB del storage.
+const IDS_KEY = "tltv:ids1", IDS_MAX = 500, IMDB_RE = /^tt\d{5,10}$/;
+let idx = null;
+const loadIds = () => {
+  if (idx) return idx;
+  idx = new Map();
+  try { for (const [k, v] of Object.entries(JSON.parse(globalThis.kino.storage.get(IDS_KEY) || "{}"))) if (Array.isArray(v)) idx.set(k, v); } catch (_) { /* sin cache */ }
+  return idx;
+};
+export const resetIds = () => { idx = null; };
+/** { imdb, tmdb } ya conocidos de ese contentId (home.json), o undefined. Sin red. */
+export function localIds(contentId) {
+  const e = loadIds().get(String(contentId));
+  return e ? { imdb: IMDB_RE.test(e[0]) ? e[0] : "", tmdb: Number(e[1]) || 0 } : undefined;
+}
+function rememberIds(rows, featured) {
+  const m = loadIds();
+  for (const i of [...featured, ...rows.flatMap((r) => r.items)]) {
+    const imdb = String(i?.ids?.imdb || "").trim(), tmdb = Number(i?.ids?.tmdb) || 0;
+    if (!IMDB_RE.test(imdb) && !tmdb) continue;
+    m.delete(String(i.id));
+    m.set(String(i.id), [IMDB_RE.test(imdb) ? imdb : "", tmdb]);
+  }
+  while (m.size > IDS_MAX) m.delete(m.keys().next().value);
+  try { globalThis.kino.storage.set(IDS_KEY, JSON.stringify(Object.fromEntries(m))); } catch (_) { /* storage lleno: queda en memoria */ }
+}
+
 /** { featured, rows } validado y fresco, o null ante cualquier falla (red, forma, antigüedad). Nunca lanza. */
 export async function fetchHomeCache({ fetchImpl } = {}) {
   const f = fetchImpl || globalThis.kino?.fetch;
@@ -31,7 +59,9 @@ async function homeFrom(f, url, opts) {
       .map((r) => ({ ...r, titleEn: r.titleEn || r.title, items: r.items.filter(okItem) }))
       .filter((r) => r.items.length);
     if (!rows.length) return null;
-    return { featured: (Array.isArray(j.featured) ? j.featured : []).filter(okItem).slice(0, 5), rows };
+    const featured = (Array.isArray(j.featured) ? j.featured : []).filter(okItem).slice(0, 5);
+    rememberIds(rows, featured);
+    return { featured, rows };
   } catch (_) {
     return null;
   }

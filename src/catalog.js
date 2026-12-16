@@ -1,7 +1,7 @@
 // Catálogo de TeleLatino: búsqueda, categorías, browse y home.
 import { call } from "./portal.js";
 import { withAuth, hasSession, inRelay } from "./auth.js";
-import { relaySearch, relayHome, relayBrowse, relayDetails } from "./relay/catalog.js";
+import { relaySearch, relayHome, relayBrowse, relayDetails, relayAsset } from "./relay/catalog.js";
 import { itemRef, catRef, shelfRef, decodeRef } from "./refs.js";
 import { filterResults, PAGE_SIZE as FILTER_PAGE } from "./filters.js";
 import { VOD_SECTIONS, FEATURED_CODES } from "./constants.js";
@@ -75,16 +75,22 @@ async function withTmdbArt(info) {
   return info;
 }
 
+// assetData del portal de un título (relay o portal directo); lanza si falla.
+export async function itemAsset(contentId, type, { fetchImpl } = {}) {
+  if (inRelay()) return relayAsset(contentId, type);
+  const ans = await withAuth(
+    (sess) => call(sess, "v4/getItemData", { contentId, language: "en", sortType: "", type }, { fetchImpl }),
+    { fetchImpl },
+  );
+  return ans?.data?.assetData;
+}
+
 export async function details(ref, { fetchImpl } = {}) {
   if (inRelay()) return withTmdbArt(await relayDetails(ref));
   try {
     const d = decodeRef(ref);
     if (d.kind !== "item" || d.type !== "1" || !d.contentId) return null; // una serie lleva su ficha en episodes()
-    const ans = await withAuth(
-      (sess) => call(sess, "v4/getItemData", { contentId: d.contentId, language: "en", sortType: "", type: "1" }, { fetchImpl }),
-      { fetchImpl },
-    );
-    const info = await withTmdbArt(detailInfo(ans?.data?.assetData));
+    const info = await withTmdbArt(detailInfo(await itemAsset(d.contentId, "1", { fetchImpl })));
     return Object.keys(info).length ? info : null;
   } catch (_) {
     return null;
