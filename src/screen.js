@@ -121,7 +121,22 @@ function picksRow(items) {
     { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card) }];
 }
 
-function homePage(state, caps = [], insets = {}) {
+const PIN_KEY = "pin1";
+const askPin = (device) => device !== "tv" && (() => { try { return !globalThis.kino.storage.get(PIN_KEY); } catch { return false; } })();
+// plano a propósito (Column, sin Card): Kino limita la profundidad de nodos
+const pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
+  { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
+    { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
+    { type: "Text", key: "home-pin-h", style: "p", bold: true, flex: 1, text: "Agrega TeleLatino TV a tu pantalla de inicio", textEn: "Add TeleLatino TV to your home screen" },
+  ] },
+  { type: "Text", key: "home-pin-s", style: "caption", color: "muted", text: "Ábrelo de un toque, sin buscarlo en Kino.", textEn: "Open it with one tap, without looking for it in Kino." },
+  { type: "Row", key: "home-pin-b", fill: true, justify: "end", gap: 8, children: [
+    { type: "TextButton", key: "home-pin-no", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } },
+    { type: "Button", variant: "primary", key: "home-pin-yes", icon: "add", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } },
+  ] },
+] });
+
+function homePage(state, caps = [], insets = {}, device) {
   const immersive = caps.includes("immersive");
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
@@ -157,7 +172,10 @@ function homePage(state, caps = [], insets = {}) {
   }
 
   const children = [];
+  const pin = askPin(device); // una vez, solo en el celular, ya dentro (esta vista es la del home con sesión)
+  if (pin && !immersive) children.push(pinInvite()); // con barra: lo primero bajo ella
   if (heroKids.length) children.push({ type: "Stack", key: "hero", ...(slides.length ? { h: heroH } : {}), children: heroKids });
+  if (pin && immersive) children.push(pinInvite()); // inmersivo: la cabecera flota sobre el hero, la tarjeta va justo debajo
   if (state.homeError) {
     children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el catálogo", titleEn: "Could not load the catalog", text: state.homeError });
     children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
@@ -570,7 +588,7 @@ async function screenTree({ state, route, caps, insets, device }) {
   const capList = Array.isArray(caps) ? caps : [];
   const tree = device === "tv"
     ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage })
-    : homePage(state, capList, insets || {});
+    : homePage(state, capList, insets || {}, device);
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
@@ -799,6 +817,10 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "pwEnter":
       markWelcomed();
       return { state: { welcomed: true } };
+    case "pinYes":
+    case "pinNo": // invitación "agrega TeleLatino TV a tu pantalla de inicio" (celular): se pregunta una vez
+      try { globalThis.kino.storage.set(PIN_KEY, "1"); } catch { /* sin storage: la tarjeta sigue */ }
+      return name === "pinYes" ? { state: {}, go: { addShortcut: true } } : { state: {} };
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":

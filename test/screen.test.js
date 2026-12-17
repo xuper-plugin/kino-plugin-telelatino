@@ -571,3 +571,22 @@ test('settings en modo relay muestra "Modo alterno activo"', async () => {
   assert.match(tree, /TeleLatino TV está usando el servidor alterno/);
   assert.doesNotMatch(tree, /días restantes/);
 });
+
+test("invitación de pantalla de inicio: celular una vez arriba, TV nunca, pinYes/pinNo la cierran", async () => {
+  _store.delete("pin1");
+  const count = (tree) => JSON.stringify(tree).split('"key":"home-pin"').length - 1;
+  const phone = await screen({ state: homeState(), route: { name: "main" } });
+  assert.equal(count(phone), 1);
+  assert.ok(has(phone, "Agrega TeleLatino TV a tu pantalla de inicio"));
+  assert.equal(phone.body.children[0].children[0].key, "home-pin"); // lo primero bajo la barra
+  assert.equal(count(await screen({ state: homeState(), route: { name: "main" }, device: "tv" })), 0);
+  const yes = await screenEvent({ name: "pinYes", state: homeState() });
+  assert.deepEqual(yes.go, { addShortcut: true });
+  assert.ok(yes.state);
+  assert.equal(count(await screen({ state: homeState(), route: { name: "main" } })), 0);
+  _store.delete("pin1");
+  const no = await screenEvent({ name: "pinNo", state: homeState() });
+  assert.equal(no.go, undefined);
+  assert.ok(no.state);
+  assert.equal(count(await screen({ state: homeState(), route: { name: "main" } })), 0);
+});

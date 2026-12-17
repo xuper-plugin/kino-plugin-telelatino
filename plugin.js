@@ -2,7 +2,7 @@ var __defProp = Object.defineProperty;
 var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-// ../kino-plugin-telelatino-tv/node_modules/fflate/esm/browser.js
+// node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;
 var i32 = Int32Array;
@@ -385,7 +385,7 @@ try {
 } catch (e) {
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/hashes/_u64.js
+// node_modules/@noble/hashes/_u64.js
 var fromNumH = (n) => n / 2 ** 32 | 0;
 var fromNumL = (n) => n >>> 0;
 function setU64FromNum(view, byteOffset, n, isLE2) {
@@ -395,7 +395,7 @@ function setU64FromNum(view, byteOffset, n, isLE2) {
   view.setUint32(byteOffset + 4, isLE2 ? h : l, isLE2);
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/hashes/utils.js
+// node_modules/@noble/hashes/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
 }
@@ -526,7 +526,7 @@ function randomBytes(bytesLength = 32) {
   return cr.getRandomValues(new Uint8Array(bytesLength));
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/hashes/_md.js
+// node_modules/@noble/hashes/_md.js
 var HashMD = class {
   constructor(blockLen, outputLen, padOffset, isLE2) {
     __publicField(this, "blockLen");
@@ -646,7 +646,7 @@ var HashMD = class {
   }
 };
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/utils.js
+// node_modules/@noble/curves/utils.js
 function aarray(item, title, inner = () => {
 }) {
   if (!Array.isArray(item))
@@ -787,7 +787,7 @@ function validateObject(object, fields = {}, optFields = {}, title = "object") {
   iter(optFields, true);
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/abstract/modular.js
+// node_modules/@noble/curves/abstract/modular.js
 var _0n2 = /* @__PURE__ */ BigInt(0);
 var _1n2 = /* @__PURE__ */ BigInt(1);
 var _2n = /* @__PURE__ */ BigInt(2);
@@ -1227,7 +1227,7 @@ function Field(ORDER, opts = {}) {
   return new _Field(ORDER, opts);
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/abstract/curve.js
+// node_modules/@noble/curves/abstract/curve.js
 var _0n3 = /* @__PURE__ */ BigInt(0);
 var _1n3 = /* @__PURE__ */ BigInt(1);
 var _4n2 = /* @__PURE__ */ BigInt(4);
@@ -1620,7 +1620,7 @@ function createKeygen(randomSecretKey, getPublicKey) {
   };
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/abstract/edwards.js
+// node_modules/@noble/curves/abstract/edwards.js
 var _0n4 = /* @__PURE__ */ BigInt(0);
 var _1n4 = /* @__PURE__ */ BigInt(1);
 var _2n2 = /* @__PURE__ */ BigInt(2);
@@ -1921,7 +1921,7 @@ function edwards(params, extraOpts = {}) {
   return Point;
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/abstract/montgomery.js
+// node_modules/@noble/curves/abstract/montgomery.js
 var _0n5 = /* @__PURE__ */ BigInt(0);
 var _1n5 = /* @__PURE__ */ BigInt(1);
 var _2n3 = /* @__PURE__ */ BigInt(2);
@@ -2077,7 +2077,7 @@ function montgomery(curveDef) {
   });
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/curves/ed25519.js
+// node_modules/@noble/curves/ed25519.js
 var _0n6 = /* @__PURE__ */ BigInt(0);
 var _1n6 = /* @__PURE__ */ BigInt(1);
 var _2n4 = /* @__PURE__ */ BigInt(2);
@@ -2163,7 +2163,7 @@ var x25519 = /* @__PURE__ */ (() => {
   });
 })();
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/hashes/legacy.js
+// node_modules/@noble/hashes/legacy.js
 var SHA1_IV = /* @__PURE__ */ Uint32Array.from([
   1732584193,
   4023233417,
@@ -2259,7 +2259,7 @@ var _MD5 = class extends HashMD {
 };
 var md5 = /* @__PURE__ */ _createHasher(() => new _MD5());
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/ciphers/utils.js
+// node_modules/@noble/ciphers/utils.js
 function isBytes3(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
 }
@@ -2418,7 +2418,7 @@ function copyBytes2(bytes) {
   return res;
 }
 
-// ../kino-plugin-telelatino-tv/node_modules/@noble/ciphers/aes.js
+// node_modules/@noble/ciphers/aes.js
 var BLOCK_SIZE = 16;
 var POLY = 283;
 function validateKeyLength(key) {
@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.10";
+var PLUGIN_VERSION = "0.13.11";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -6484,7 +6484,26 @@ function picksRow(items) {
     { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card) }
   ];
 }
-function homePage(state, caps2 = [], insets = {}) {
+var PIN_KEY = "pin1";
+var askPin = (device) => device !== "tv" && (() => {
+  try {
+    return !globalThis.kino.storage.get(PIN_KEY);
+  } catch {
+    return false;
+  }
+})();
+var pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
+  { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
+    { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
+    { type: "Text", key: "home-pin-h", style: "p", bold: true, flex: 1, text: "Agrega TeleLatino TV a tu pantalla de inicio", textEn: "Add TeleLatino TV to your home screen" }
+  ] },
+  { type: "Text", key: "home-pin-s", style: "caption", color: "muted", text: "\xC1brelo de un toque, sin buscarlo en Kino.", textEn: "Open it with one tap, without looking for it in Kino." },
+  { type: "Row", key: "home-pin-b", fill: true, justify: "end", gap: 8, children: [
+    { type: "TextButton", key: "home-pin-no", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } },
+    { type: "Button", variant: "primary", key: "home-pin-yes", icon: "add", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } }
+  ] }
+] });
+function homePage(state, caps2 = [], insets = {}, device) {
   const immersive = caps2.includes("immersive");
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
@@ -6537,7 +6556,10 @@ function homePage(state, caps2 = [], insets = {}) {
     );
   }
   const children = [];
+  const pin = askPin(device);
+  if (pin && !immersive) children.push(pinInvite());
   if (heroKids.length) children.push({ type: "Stack", key: "hero", ...slides.length ? { h: heroH } : {}, children: heroKids });
+  if (pin && immersive) children.push(pinInvite());
   if (state.homeError) {
     children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el cat\xE1logo", titleEn: "Could not load the catalog", text: state.homeError });
     children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
@@ -7000,7 +7022,7 @@ async function screenTree({ state, route, caps: caps2, insets, device }) {
   }
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   const capList = Array.isArray(caps2) ? caps2 : [];
-  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage }) : homePage(state, capList, insets || {});
+  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage }) : homePage(state, capList, insets || {}, device);
   if (tree.every) {
   } else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
@@ -7229,6 +7251,13 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "pwEnter":
       markWelcomed();
       return { state: { welcomed: true } };
+    case "pinYes":
+    case "pinNo":
+      try {
+        globalThis.kino.storage.set(PIN_KEY, "1");
+      } catch {
+      }
+      return name === "pinYes" ? { state: {}, go: { addShortcut: true } } : { state: {} };
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
