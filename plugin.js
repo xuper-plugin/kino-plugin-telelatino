@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.11";
+var PLUGIN_VERSION = "0.13.12";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -6492,6 +6492,7 @@ var askPin = (device) => device !== "tv" && (() => {
     return false;
   }
 })();
+var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.bgLoad));
 var pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
   { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
     { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
@@ -6556,7 +6557,7 @@ function homePage(state, caps2 = [], insets = {}, device) {
     );
   }
   const children = [];
-  const pin = askPin(device);
+  const pin = askPin(device) && !homeBusy(state);
   if (pin && !immersive) children.push(pinInvite());
   if (heroKids.length) children.push({ type: "Stack", key: "hero", ...slides.length ? { h: heroH } : {}, children: heroKids });
   if (pin && immersive) children.push(pinInvite());
@@ -7257,7 +7258,8 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
         globalThis.kino.storage.set(PIN_KEY, "1");
       } catch {
       }
-      return name === "pinYes" ? { state: {}, go: { addShortcut: true } } : { state: {} };
+      return name === "pinYes" ? { state: { pinDone: 1 }, go: { addShortcut: true } } : { state: { pinDone: 1 } };
+    // un estado nuevo redibuja sin la tarjeta
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":

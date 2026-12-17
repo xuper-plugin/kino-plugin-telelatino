@@ -590,3 +590,13 @@ test("invitación de pantalla de inicio: celular una vez arriba, TV nunca, pinYe
   assert.ok(no.state);
   assert.equal(count(await screen({ state: homeState(), route: { name: "main" } })), 0);
 });
+
+test("invitación: no sale mientras el home tiene un tic de fondo pendiente (Kino descartaría el atajo de un toque en fila)", async () => {
+  _store.delete("pin1");
+  const count = (tree) => JSON.stringify(tree).split('"key":"home-pin"').length - 1;
+  for (const busy of [{ livePending: true }, { homeRefreshPending: true }, { enrichPending: true }, { bgLoad: true }]) {
+    assert.equal(count(await screen({ state: homeState(busy), route: { name: "main" } })), 0, JSON.stringify(busy));
+  }
+  assert.equal(count(await screen({ state: homeState(), route: { name: "main" } })), 1);
+  assert.deepEqual((await screenEvent({ name: "pinYes", state: homeState() })).state, { pinDone: 1 });
+});

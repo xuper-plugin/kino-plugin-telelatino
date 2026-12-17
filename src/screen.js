@@ -123,6 +123,9 @@ function picksRow(items) {
 
 const PIN_KEY = "pin1";
 const askPin = (device) => device !== "tv" && (() => { try { return !globalThis.kino.storage.get(PIN_KEY); } catch { return false; } })();
+// Kino atiende una llamada a la vez y descarta un go.addShortcut que llega más de 5 s después del toque: la tarjeta espera a
+// que el home no tenga tics de fondo pendientes, así "Agregar" nunca queda en fila detrás de uno.
+const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.bgLoad));
 // plano a propósito (Column, sin Card): Kino limita la profundidad de nodos
 const pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
   { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
@@ -172,7 +175,7 @@ function homePage(state, caps = [], insets = {}, device) {
   }
 
   const children = [];
-  const pin = askPin(device); // una vez, solo en el celular, ya dentro (esta vista es la del home con sesión)
+  const pin = askPin(device) && !homeBusy(state); // una vez, solo en el celular, ya dentro (esta vista es la del home con sesión)
   if (pin && !immersive) children.push(pinInvite()); // con barra: lo primero bajo ella
   if (heroKids.length) children.push({ type: "Stack", key: "hero", ...(slides.length ? { h: heroH } : {}), children: heroKids });
   if (pin && immersive) children.push(pinInvite()); // inmersivo: la cabecera flota sobre el hero, la tarjeta va justo debajo
@@ -820,7 +823,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "pinYes":
     case "pinNo": // invitación "agrega TeleLatino TV a tu pantalla de inicio" (celular): se pregunta una vez
       try { globalThis.kino.storage.set(PIN_KEY, "1"); } catch { /* sin storage: la tarjeta sigue */ }
-      return name === "pinYes" ? { state: {}, go: { addShortcut: true } } : { state: {} };
+      return name === "pinYes" ? { state: { pinDone: 1 }, go: { addShortcut: true } } : { state: { pinDone: 1 } }; // un estado nuevo redibuja sin la tarjeta
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
