@@ -44,3 +44,29 @@ export function pickSeasonRun(counts, total, portalSeason) {
   }
   return runs.length === 1 ? runs[0] : null;
 }
+
+/**
+ * Absolute mapping for a series TMDB keeps as ONE long season but the portal splits in several: portal season k episode n is
+ * TMDB absolute episode offset(k) + n. `portalSeasons` = `[{ number, count }]` (every sibling, own included), `tmdbCounts` as
+ * from [parseSeasonCounts]. → `{ offset, tmdbSeasons: [season numbers overlapping the own range] }`, or `null` when any guard
+ * fails (gap/duplicate in the numbers, unknown count, a single portal season, or the portal total exceeding TMDB's by more
+ * than 1 -- the +1 tolerates a double-length finale): then no stills are attached rather than a wrong one.
+ */
+export function absoluteRange(portalSeasons, ownNumber, tmdbCounts) {
+  if (!Array.isArray(portalSeasons) || portalSeasons.length < 2 || !Array.isArray(tmdbCounts) || tmdbCounts.length === 0) return null;
+  const sorted = [...portalSeasons].sort((a, b) => a.number - b.number);
+  if (!sorted.every((s, i) => s.number === i + 1 && Number.isInteger(s.count) && s.count > 0)) return null;
+  const own = sorted.find((s) => s.number === ownNumber);
+  if (!own) return null;
+  const offset = sorted.filter((s) => s.number < ownNumber).reduce((a, s) => a + s.count, 0);
+  const portalTotal = sorted.reduce((a, s) => a + s.count, 0);
+  const tmdbTotal = tmdbCounts.reduce((a, s) => a + s.count, 0);
+  if (portalTotal > tmdbTotal + 1 || offset + own.count > tmdbTotal + 1) return null;
+  const tmdbSeasons = [];
+  let start = 0;
+  for (const s of tmdbCounts) {
+    if (start < offset + own.count && start + s.count > offset) tmdbSeasons.push(s.season);
+    start += s.count;
+  }
+  return tmdbSeasons.length ? { offset, tmdbSeasons } : null;
+}

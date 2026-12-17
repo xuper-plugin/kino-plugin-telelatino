@@ -3,7 +3,7 @@
 // `keyWords`; TMDB (through `kino.tmdb`, src/tmdb.js) is matched by that id (or, with no id, by the cleaned title) to add
 // each chapter's still, real name, synopsis, air date and runtime. Best-effort: any failure leaves the episodes as the
 // portal gave them. The season chips (sibling seasons) come straight from the portal and never need TMDB.
-import { pickSeasonRun } from "./seasonRuns.js";
+import { pickSeasonRun, absoluteRange } from "./seasonRuns.js";
 import { cleanSeriesTitle } from "./titleClean.js";
 
 const IMDB = /^tt\d{7,}$/;
@@ -89,11 +89,47 @@ async function acrossTmdbSeasons(tmdb, tvId, portalSeason, expected, deadline) {
 }
 
 /**
+ * The own season's chapters when TMDB keeps the series as one long season, numbered 1..expected, or null. Needs `fetchDetail(id)`
+ * (the portal detail of a sibling season) for every OTHER sibling's declared count; any failure gives up.
+ */
+async function absoluteTmdbEpisodes(tmdb, tvId, raw, expected, fetchDetail, deadline) {
+  if (typeof fetchDetail !== "function" || typeof tmdb.seriesSeasons !== "function" || raw.seasons.length < 2) return null;
+  try {
+    const sibs = await Promise.all(raw.seasons.map(async (s) => {
+      if (s.number === raw.season) return { number: s.number, count: expected };
+      const r = rawDetail(await fetchDetail(s.id), s.id);
+      return { number: s.number, count: r.declared !== null && r.declared > 0 ? r.declared : r.items.length };
+    }));
+    const counts = await tmdb.seriesSeasons(tvId, deadline);
+    const range = absoluteRange(sibs, raw.season, counts);
+    if (range === null) return null;
+    const all = [];
+    let start = 0;
+    for (const c of counts) {
+      if (range.tmdbSeasons.includes(c.season)) {
+        const eps = await tmdb.seasonEpisodes(tvId, c.season, undefined, deadline);
+        if (!eps || eps.length !== c.count) return null;
+        eps.forEach((e, i) => { all[start + i] = e; });
+      }
+      start += c.count;
+    }
+    const out = [];
+    for (let n = 1; n <= expected; n++) {
+      const e = all[range.offset + n - 1];
+      if (e) out.push({ ...e, episode: n });
+    }
+    return out.length ? out : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * TMDB enrichment of `raw` (from [rawDetail]) through `tmdb` (src/tmdb.js), by `deadline` (epoch ms, optional). →
  * `{ extra: Map(episodeNumber → { still, title, overview, airDate, runtimeMinutes }), series: { tmdbId, title, poster,
  * backdrop } | null }`. Best-effort: `{ extra: empty, series: null }` whenever TMDB cannot be matched.
  */
-export async function enrich(raw, tmdb, deadline) {
+export async function enrich(raw, tmdb, deadline, fetchDetail) {
   const none = { extra: new Map(), series: null };
   if (!tmdb || !raw || raw.season === null || raw.season === undefined) return none;
   const viaImdb = IMDB.test(raw.imdb || "");
@@ -108,13 +144,14 @@ export async function enrich(raw, tmdb, deadline) {
     const series = viaImdb ? await tmdb.seriesByImdb(raw.imdb, deadline) : byTitle;
     if (!series) return none;
     let fromTmdb = await tmdb.seasonEpisodes(series.tmdbId, raw.season, undefined, deadline);
-    if (!fromTmdb) return { extra: new Map(), series };
     let acrossSeasons = false;
     // Numbering guard: the season's DECLARED total (not the published count) must equal TMDB's, or the portal split the
     // series differently and crossing by number would attach stills that don't belong.
     const expected = raw.declared !== null && raw.declared > 0 ? raw.declared : raw.items.length;
-    if (expected !== fromTmdb.length) {
-      const merged = fromTmdb.length < expected ? await acrossTmdbSeasons(tmdb, series.tmdbId, raw.season, expected, deadline) : null;
+    if (!fromTmdb || expected !== fromTmdb.length) {
+      let merged = fromTmdb && fromTmdb.length < expected ? await acrossTmdbSeasons(tmdb, series.tmdbId, raw.season, expected, deadline) : null;
+      // Third path, only when the other two give nothing: TMDB's one long season sliced by the portal seasons' counts.
+      if (merged === null) merged = await absoluteTmdbEpisodes(tmdb, series.tmdbId, raw, expected, fetchDetail, deadline);
       if (merged === null) return { extra: new Map(), series };
       fromTmdb = merged;
       acrossSeasons = true;

@@ -97,3 +97,70 @@ test("isGenericTitle: numbers and file names are generic; real names are not", (
   for (const s of ["Capítulo 3", "Episode 7", "3", "", "One Piece T1_8"]) assert.equal(isGenericTitle(s), true, s);
   for (const s of ["El comienzo", "La batalla final"]) assert.equal(isGenericTitle(s), false, s);
 });
+
+// ── absolute mapping (TMDB keeps one long season, the portal splits it) ──
+const { absoluteRange } = await import("../src/seasonRuns.js");
+const TR = [{ number: 1, count: 24 }, { number: 2, count: 13 }, { number: 3, count: 13 }, { number: 4, count: 12 }];
+
+function absFake(tmdbSeasons, { failSibling = false } = {}) {
+  const asked = [];
+  const tmdb = {
+    seriesByImdb: async () => ({ tmdbId: 7, title: "T", poster: "", backdrop: "" }),
+    seriesSeasons: async () => tmdbSeasons,
+    seasonEpisodes: async (_id, season) => {
+      asked.push(season);
+      const s = tmdbSeasons.find((x) => x.season === season);
+      if (!s) return null;
+      const before = tmdbSeasons.filter((x) => x.season < season).reduce((a, x) => a + x.count, 0);
+      return Array.from({ length: s.count }, (_, i) => ({ episode: i + 1, name: "Capítulo " + (before + i + 1), overview: "o", still: `/s${before + i + 1}.jpg`, airDate: "", runtimeMinutes: 0 }));
+    },
+  };
+  const counts = { s1: 24, s2: 13, s3: 13, s4: 12 };
+  const fetchDetail = async (id) => { if (failSibling) throw new Error("x"); return { volumnCount: counts[id], simpleProgramList: [] }; };
+  return { tmdb, asked, fetchDetail };
+}
+const rawFor = (n, declared, items, seasons = [1, 2, 3, 4]) => ({
+  items: Array.from({ length: items }, (_, i) => ({ seriesNumber: String(i + 1), contentId: "c" + i, name: "" })),
+  imdb: "tt1234567", season: n, declared, seasons: seasons.map((k) => ({ id: "s" + k, number: k })), title: "x",
+});
+
+test("absoluteRange: offsets, overlapping seasons only, and the guards", () => {
+  assert.deepEqual(absoluteRange(TR, 4, [{ season: 1, count: 63 }]), { offset: 50, tmdbSeasons: [1] });
+  assert.deepEqual(absoluteRange(TR, 1, [{ season: 1, count: 24 }, { season: 2, count: 39 }]), { offset: 0, tmdbSeasons: [1] });
+  assert.deepEqual(absoluteRange(TR, 3, [{ season: 1, count: 24 }, { season: 2, count: 13 }, { season: 3, count: 13 }, { season: 4, count: 13 }]), { offset: 37, tmdbSeasons: [3] });
+  assert.equal(absoluteRange([TR[0], TR[1], TR[3]], 4, [{ season: 1, count: 63 }]), null); // gap
+  assert.equal(absoluteRange(TR, 4, [{ season: 1, count: 40 }]), null);                   // portal total > tmdb + 1
+  assert.equal(absoluteRange([TR[0]], 1, [{ season: 1, count: 24 }]), null);              // single season
+});
+
+test("enrich: Tokyo Revengers T4 maps onto TMDB's single season by absolute number", async () => {
+  const f = absFake([{ season: 1, count: 63 }]);
+  const { extra } = await enrich(rawFor(4, 12, 11), f.tmdb, undefined, f.fetchDetail);
+  assert.equal(extra.get(1).still, "/s51.jpg");
+  assert.equal(extra.get(11).still, "/s61.jpg");
+  const t1 = await enrich(rawFor(1, 24, 24), f.tmdb, undefined, f.fetchDetail);
+  assert.equal(t1.extra.get(24).still, "/s24.jpg");
+  const t2 = await enrich(rawFor(2, 13, 13), f.tmdb, undefined, f.fetchDetail);
+  assert.equal(t2.extra.get(1).still, "/s25.jpg");
+});
+
+test("enrich absolute: gap, oversized portal and failed sibling attach nothing", async () => {
+  const f = absFake([{ season: 1, count: 63 }]);
+  assert.equal((await enrich(rawFor(4, 12, 11, [1, 2, 4]), f.tmdb, undefined, f.fetchDetail)).extra.size, 0);
+  assert.equal((await enrich(rawFor(4, 12, 11), absFake([{ season: 1, count: 40 }]).tmdb, undefined, f.fetchDetail)).extra.size, 0);
+  const bad = absFake([{ season: 1, count: 63 }], { failSibling: true });
+  assert.equal((await enrich(rawFor(4, 12, 11), bad.tmdb, undefined, bad.fetchDetail)).extra.size, 0);
+});
+
+test("enrich: the direct path still wins when it matches, and the absolute one is not even tried", async () => {
+  const f = absFake([{ season: 1, count: 24 }, { season: 2, count: 13 }, { season: 3, count: 13 }, { season: 4, count: 13 }]);
+  let siblingCalls = 0;
+  const { extra } = await enrich(rawFor(3, 13, 13), f.tmdb, undefined, async () => { siblingCalls++; return {}; });
+  assert.equal(f.asked[0], 3);
+  assert.equal(extra.get(1).still, "/s38.jpg");
+  assert.equal(siblingCalls, 0);
+  // absolute path asks only the overlapping season
+  const g = absFake([{ season: 1, count: 24 }, { season: 2, count: 13 }, { season: 3, count: 13 }, { season: 4, count: 14 }]);
+  await enrich(rawFor(3, 13, 13), g.tmdb, undefined, f.fetchDetail);
+  assert.deepEqual([...new Set(g.asked)], [3]);
+});

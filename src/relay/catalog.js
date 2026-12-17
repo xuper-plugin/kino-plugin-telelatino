@@ -138,7 +138,7 @@ export async function relayEpisodes(ref) {
     const detail = data && data.detail;
     const out = mapEpisodes({ assetData: detail }, seriesId);
     if (out.episodes.length) {
-      await enrichEpisodes(out, detail, seriesId, Date.now() + 15000);
+      await enrichEpisodes(out, detail, seriesId, Date.now() + 15000, async (id) => (await itemData(id, type)).detail);
       return out;
     }
   }

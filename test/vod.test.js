@@ -186,3 +186,17 @@ test("episodes lee assetData.simpleProgramList (forma real del portal) con numbe
   ]);
   resetSession();
 });
+
+// ── season-art fallback ──
+test("enrichEpisodes: an episode with no still gets the item's stage art, never the icon", async () => {
+  globalThis.kino = globalThis.kino || { lang: "es" };
+  const { enrichEpisodes } = await import("../src/vod.js");
+  const answer = { episodes: [{ number: 1, title: "x" }, { number: 2, title: "y", still: "https://a/b.jpg" }] };
+  const asset = { posterList: [{ fileType: "icon", fileUrl: "http://i/icon.jpg" }, { fileType: "stage", fileUrl: "http://i/stage.jpg" }] };
+  await enrichEpisodes(answer, asset, "s1", undefined);
+  assert.equal(answer.episodes[0].still, "https://i/stage.jpg");
+  assert.equal(answer.episodes[1].still, "https://a/b.jpg");
+  const only = { episodes: [{ number: 1, title: "x" }] };
+  await enrichEpisodes(only, { posterList: [{ fileType: "icon", fileUrl: "http://i/icon.jpg" }] }, "s1", undefined);
+  assert.equal(only.episodes[0].still, undefined);
+});

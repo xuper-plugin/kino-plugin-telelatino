@@ -5,7 +5,7 @@ import { withAuth, inRelay } from "./auth.js";
 import { relayEpisodes, relayResolveRef } from "./relay/catalog.js";
 import { decodeRef, episodeRef, itemRef } from "./refs.js";
 import { displaySeriesTitle, isGenericEpisodeName } from "./titleClean.js";
-import { detailInfo, posterFrom } from "./catalog.js";
+import { detailInfo, https, posterFrom } from "./catalog.js";
 import { enrich, rawDetail, isGenericTitle } from "./episodeEnrich.js";
 import { makeTmdb } from "./tmdb.js";
 
@@ -247,24 +247,33 @@ export function mapEpisodes(data, seriesId) {
   return out;
 }
 
+// The season item's own landscape art (stage, else poster), never the vertical icon: the still of an episode TMDB gave none for.
+function landscapeArt(asset) {
+  const list = asset && Array.isArray(asset.posterList) ? asset.posterList : [];
+  const by = (t) => list.find((p) => p && p.fileType === t && p.fileUrl);
+  return https((by("stage") || by("poster") || {}).fileUrl);
+}
+
 const ENRICH_DEADLINE_MS = 15000; // TMDB termina a los 15 s, antes de los 20 s de Kino para episodes
 
 /**
  * Imagen, nombre real, sinopsis, fecha y duración de cada capítulo desde TMDB (`kino.tmdb`, la llave de Kino), y los ids
  * de la serie. Portado de enrichEpisodes de Xuper. Best-effort: si falla, la lista queda como la dio el portal.
  */
-export async function enrichEpisodes(answer, asset, seriesId, deadline) {
+export async function enrichEpisodes(answer, asset, seriesId, deadline, fetchDetail) {
   try {
     const raw = rawDetail(asset, String(seriesId));
-    const { extra, series } = await enrich(raw, makeTmdb(), deadline);
+    const { extra, series } = await enrich(raw, makeTmdb(), deadline, fetchDetail);
+    const fallback = landscapeArt(asset);
     for (const ep of answer.episodes) {
       const t = extra.get(ep.number);
-      if (!t) continue;
+      if (!t) { if (fallback && !ep.still) ep.still = fallback; continue; }
       if (t.title && isGenericTitle(ep.title)) ep.title = t.title; // el nombre de TMDB solo donde el portal numera
       if (t.still && !ep.still) ep.still = t.still;
       if (t.overview && !ep.overview) ep.overview = t.overview;
       if (t.airDate) ep.airDate = t.airDate;
       if (t.runtimeMinutes) ep.runtimeMinutes = t.runtimeMinutes;
+      if (fallback && !ep.still) ep.still = fallback;
     }
     if (series && series.tmdbId > 0) {
       answer.series = answer.series || {};
@@ -295,7 +304,8 @@ export async function episodes(ref, { fetchImpl } = {}) {
         );
         const out = mapEpisodes(ans.data, seriesId);
         if (out.episodes.length) {
-          await enrichEpisodes(out, ans.data && ans.data.assetData, seriesId, deadline);
+          const sibling = async (id) => (await call(sess, "v4/getItemData", { contentId: id, language: "en", sortType: "", type }, { fetchImpl })).data?.assetData;
+          await enrichEpisodes(out, ans.data && ans.data.assetData, seriesId, deadline, sibling);
           return out;
         }
       }
