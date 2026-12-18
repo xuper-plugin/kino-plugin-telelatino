@@ -1418,10 +1418,10 @@ var ScalarMultiplier = class {
     for (let w = 0; w < windows; w++) {
       const digit = digits[w];
       const start = w * half;
-      const idx2 = Math.abs(digit) - 1;
+      const idx3 = Math.abs(digit) - 1;
       let sel = comp[start];
       for (let i2 = 1; i2 < half; i2++)
-        sel = i2 === idx2 ? comp[start + i2] : sel;
+        sel = i2 === idx3 ? comp[start + i2] : sel;
       const neg = sel.negate();
       if (digit === 0)
         f = f.add(comp[start]);
@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.12";
+var PLUGIN_VERSION = "0.13.13";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -5593,32 +5593,103 @@ async function liveChannels({ categoryId, cursor } = {}, { fetchImpl } = {}) {
   if (!Number.isSafeInteger(columnId) || columnId < 1) return { items: [] };
   const pageNum = Math.max(1, parseInt(cursor, 10) || 1);
   return withAuth(async (sess) => {
-    let data;
+    let page2;
     try {
-      data = (await call(
-        sess,
-        "v4/getLiveData",
-        { columnId, pageNum, pageSize: PAGE_SIZE2 },
-        { fetchImpl }
-      )).data || {};
+      page2 = await livePage(sess, columnId, pageNum, { fetchImpl });
     } catch (e) {
       if (e instanceof PortalError && String(e.returnCode) === "portal100023") return { items: [] };
       throw e;
     }
-    const list = Array.isArray(data.channelList) ? data.channelList : [];
-    const items = [];
-    for (const ch of list) {
-      const id = String(ch && ch.channelCode || "");
-      const title = String(ch && ch.name || "");
-      if (!ID_RE.test(id) || !title) continue;
-      const item = { id, title, ref: liveRef(id) };
-      const logo = posterFrom(ch && ch.posterList);
-      if (logo) item.logo = logo;
-      items.push(item);
-    }
-    const next = list.length >= PAGE_SIZE2 ? String(pageNum + 1) : void 0;
-    return next ? { items, next } : { items };
+    const next = page2.full ? String(pageNum + 1) : void 0;
+    return next ? { items: page2.items, next } : { items: page2.items };
   }, { fetchImpl });
+}
+async function livePage(sess, columnId, pageNum, { fetchImpl } = {}) {
+  const data = (await call(sess, "v4/getLiveData", { columnId, pageNum, pageSize: PAGE_SIZE2 }, { fetchImpl })).data || {};
+  const list = Array.isArray(data.channelList) ? data.channelList : [];
+  const items = [];
+  for (const ch of list) {
+    const id = String(ch && ch.channelCode || "");
+    const title = String(ch && ch.name || "");
+    if (!ID_RE.test(id) || !title) continue;
+    const item = { id, title, ref: liveRef(id) };
+    const logo = posterFrom(ch && ch.posterList);
+    if (logo) item.logo = logo;
+    items.push(item);
+  }
+  return { items, full: list.length >= PAGE_SIZE2 };
+}
+var idx = null;
+var INDEX_TTL = 36e5;
+var MAX_PAGES = 60;
+var PARALLEL = 3;
+var START_MS = 1e4;
+var END_MS = 13e3;
+var MAX_HITS = 100;
+var fold = (s) => String(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+async function liveSearch({ query } = {}, { fetchImpl } = {}) {
+  if (!hasSession()) return { items: [] };
+  const q = fold(String(query || "").trim());
+  if (q.length < 2) return { items: [] };
+  const t0 = Date.now();
+  const f = fetchImpl || globalThis.kino?.fetch;
+  const timed = (url, o) => {
+    const left = t0 + END_MS - Date.now();
+    if (left <= 0) throw new Error("liveSearch: presupuesto de tiempo agotado");
+    return f(url, { ...o, timeoutMs: Math.max(1e3, Math.min(4e3, left)) });
+  };
+  if (!idx || t0 - idx.at > INDEX_TTL) idx = { at: t0, cols: null, st: /* @__PURE__ */ new Map() };
+  const ix = idx;
+  return withAuth(async (sess) => {
+    const opts = { fetchImpl: timed };
+    if (!ix.cols) {
+      const data = (await call(
+        sess,
+        "v3/getColumnContents",
+        { columnId: 78e3, isAv1: "0", pageNum: 1, pageSize: 1e3, specialFlag: "0" },
+        opts
+      )).data || {};
+      const list = data.childColumnList;
+      if (!Array.isArray(list) || !list.length) throw new Error("liveSearch: sin lista de columnas, no se puede verificar +18");
+      const ids = list.filter((c) => c && String(c.restricted) === "1").map((c) => String(c.id));
+      if (!ids.every((id) => /^\d+$/.test(id))) throw new Error("liveSearch: columna +18 con id no v\xE1lido");
+      ix.cols = ids.map(Number);
+    }
+    const cols = [...ix.cols, DEFAULT_COLUMN];
+    const st = (c) => ix.st.get(c) || ix.st.set(c, { pages: /* @__PURE__ */ new Map(), last: MAX_PAGES }).get(c);
+    const tried = /* @__PURE__ */ new Set();
+    const missing = (c) => {
+      const s = st(c), r = [];
+      for (let n = 1; n <= s.last; n++) if (!s.pages.has(n)) r.push(n);
+      return r;
+    };
+    const todo = () => cols.flatMap((c) => missing(c).filter((n) => !tried.has(c + ":" + n)).map((n) => [c, n]));
+    let err2;
+    for (let t3; (t3 = todo().slice(0, PARALLEL)).length && Date.now() - t0 < START_MS; ) {
+      await Promise.all(t3.map(async ([c, n]) => {
+        tried.add(c + ":" + n);
+        const s = st(c);
+        try {
+          const p = await livePage(sess, c, n, opts);
+          s.pages.set(n, p.items);
+          if (!p.full) s.last = Math.min(s.last, n);
+        } catch (e) {
+          if (e instanceof PortalError && String(e.returnCode) === "portal100023") s.last = 0;
+          else err2 = err2 || e;
+        }
+      }));
+    }
+    if (ix.cols.some((c) => missing(c).length)) throw err2 || new Error("liveSearch: no se pudieron verificar los canales +18");
+    const main = st(DEFAULT_COLUMN);
+    if (err2 && !main.pages.size) throw err2;
+    const banned = new Set(ix.cols.flatMap((c) => [...st(c).pages.values()].flat().map((i2) => i2.id)));
+    const rank = (title) => {
+      const t3 = fold(title);
+      return t3 === q ? 0 : t3.startsWith(q) ? 1 : t3.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q)) ? 2 : t3.includes(q) ? 3 : -1;
+    };
+    const hits = [...main.pages.keys()].sort((a, b) => a - b).flatMap((n) => main.pages.get(n)).filter((i2) => !banned.has(i2.id)).map((i2) => [rank(i2.title), i2]).filter(([r]) => r >= 0);
+    return { items: hits.sort((a, b) => a[0] - b[0]).slice(0, MAX_HITS).map(([, i2]) => i2) };
+  }, { fetchImpl: timed });
 }
 async function resolve2(ref, { fetchImpl } = {}) {
   const { channelCode } = decodeRef(ref);
@@ -5792,15 +5863,15 @@ var okItem = (i2) => i2 && typeof i2.id === "string" && i2.id && typeof i2.ref =
 var IDS_KEY = "tltv:ids1";
 var IDS_MAX = 500;
 var IMDB_RE = /^tt\d{5,10}$/;
-var idx = null;
+var idx2 = null;
 var loadIds = () => {
-  if (idx) return idx;
-  idx = /* @__PURE__ */ new Map();
+  if (idx2) return idx2;
+  idx2 = /* @__PURE__ */ new Map();
   try {
-    for (const [k, v] of Object.entries(JSON.parse(globalThis.kino.storage.get(IDS_KEY) || "{}"))) if (Array.isArray(v)) idx.set(k, v);
+    for (const [k, v] of Object.entries(JSON.parse(globalThis.kino.storage.get(IDS_KEY) || "{}"))) if (Array.isArray(v)) idx2.set(k, v);
   } catch (_) {
   }
-  return idx;
+  return idx2;
 };
 function localIds(contentId) {
   const e = loadIds().get(String(contentId));
@@ -8168,6 +8239,10 @@ async function liveChannels2(query) {
   beginCall();
   return guard(() => liveChannels(query || {}));
 }
+async function liveSearch2(query) {
+  beginCall();
+  return guard(() => liveSearch(query || {}));
+}
 async function prepare(ref) {
   beginCall();
   return inRelay() ? relayPrepare(ref) : null;
@@ -8195,6 +8270,7 @@ export {
   home2 as home,
   liveCategories2 as liveCategories,
   liveChannels2 as liveChannels,
+  liveSearch2 as liveSearch,
   panel2 as panel,
   panelAction2 as panelAction,
   prepare,

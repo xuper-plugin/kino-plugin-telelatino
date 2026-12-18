@@ -87,6 +87,10 @@ export async function liveChannels(query) {
   beginCall();
   return guard(() => live.liveChannels(query || {}));
 }
+export async function liveSearch(query) {
+  beginCall();
+  return guard(() => live.liveSearch(query || {}));
+}
 // Play ahead de Kino (port de Xuper plugin.js): solo tiene sentido por el relay; nunca lanza.
 export async function prepare(ref) {
   beginCall();
