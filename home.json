@@ -1,0 +1,3869 @@
+{
+ "v": 1,
+ "generatedAt": "2026-12-19T14:07:53Z",
+ "featured": [
+  {
+   "id": "E56418F95B4A40AA8738E19234C59DFA",
+   "ref": "v:E56418F95B4A40AA8738E19234C59DFA:1",
+   "title": "Misión bolsa mágica",
+   "kind": "movie",
+   "year": "2026",
+   "overview": "",
+   "score": 5.0,
+   "poster": "https://image.tmdb.org/t/p/w342/gjJ4WgETNSJeYJgbDR8sozxoEFC.jpg",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+   "backdropLarge": "https://image.tmdb.org/t/p/w1280/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+   "genre": "Comedy",
+   "logo": "https://image.tmdb.org/t/p/w500/qFpfbl1zKyZswhlHvHcwZWjSpz6.png",
+   "art": {
+    "backdrop": "/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+    "logo": "/qFpfbl1zKyZswhlHvHcwZWjSpz6.png"
+   },
+   "ids": {
+    "tmdb": 1137888,
+    "imdb": "tt16995302"
+   }
+  },
+  {
+   "id": "19466575AE064429A80B80E333A53F13",
+   "ref": "v:19466575AE064429A80B80E333A53F13:1",
+   "title": "Clayface",
+   "kind": "movie",
+   "year": "2026",
+   "overview": "",
+   "score": 7.5,
+   "poster": "https://image.tmdb.org/t/p/w342/6ihSDJlBNcvoTWzSA0jonZyOXTs.jpg",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+   "backdropLarge": "https://image.tmdb.org/t/p/w1280/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+   "genre": "Horror",
+   "logo": "https://image.tmdb.org/t/p/w500/z2BW35kSA4QZrqs2LO5UpADoUWM.png",
+   "art": {
+    "backdrop": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+    "logo": "/z2BW35kSA4QZrqs2LO5UpADoUWM.png"
+   },
+   "ids": {
+    "tmdb": 1400940,
+    "imdb": "tt34890576"
+   }
+  },
+  {
+   "id": "F1A3CA3F67F34351BE83AB57660948AE",
+   "ref": "v:F1A3CA3F67F34351BE83AB57660948AE:1",
+   "title": "La caída de la ballena",
+   "kind": "movie",
+   "year": "2026",
+   "overview": "",
+   "score": 6.6,
+   "poster": "https://image.tmdb.org/t/p/w342/sNxXmID2GZT4dvQNDbKdTkZPyl6.jpg",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+   "backdropLarge": "https://image.tmdb.org/t/p/w1280/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+   "genre": "Adventure",
+   "logo": "https://image.tmdb.org/t/p/w500/h6JzNXhfufoI8MbBpL178HKJEAI.png",
+   "art": {
+    "backdrop": "/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+    "logo": "/h6JzNXhfufoI8MbBpL178HKJEAI.png"
+   },
+   "ids": {
+    "tmdb": 1255833,
+    "imdb": "tt28535715"
+   }
+  },
+  {
+   "id": "320983FCA9EC48F187A127F85B0BA877",
+   "ref": "v:320983FCA9EC48F187A127F85B0BA877:1",
+   "title": "Street Fighter",
+   "kind": "movie",
+   "year": "2026",
+   "overview": "",
+   "score": 6.1,
+   "poster": "https://image.tmdb.org/t/p/w342/2kdEEUkbkJe08kTDMCUbBrZ71Aw.jpg",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+   "backdropLarge": "https://image.tmdb.org/t/p/w1280/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+   "genre": "Action",
+   "logo": "https://image.tmdb.org/t/p/w500/qoyIWgvedhBFmoRFSoCPIFF3as8.png",
+   "art": {
+    "backdrop": "/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+    "logo": "/qoyIWgvedhBFmoRFSoCPIFF3as8.png"
+   },
+   "ids": {
+    "tmdb": 1153576,
+    "imdb": "tt27419420"
+   }
+  },
+  {
+   "id": "CFA3E637827E4D489FF048E84C0D0D29",
+   "ref": "v:CFA3E637827E4D489FF048E84C0D0D29:1",
+   "title": "The Mosquito Bowl",
+   "kind": "movie",
+   "year": "2026",
+   "overview": "",
+   "score": 6.6,
+   "poster": "https://image.tmdb.org/t/p/w342/uYjAyQJTsZMyVvAWsjnXQaci4Zj.jpg",
+   "backdrop": "https://image.tmdb.org/t/p/w1280/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+   "backdropLarge": "https://image.tmdb.org/t/p/w1280/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+   "genre": "Drama",
+   "logo": "https://image.tmdb.org/t/p/w500/8bkj7JpmA9q4ir856jxdVIzJo9F.png",
+   "art": {
+    "backdrop": "/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+    "logo": "/8bkj7JpmA9q4ir856jxdVIzJo9F.png"
+   },
+   "ids": {
+    "tmdb": 1458300,
+    "imdb": "tt36413910"
+   }
+  }
+ ],
+ "rows": [
+  {
+   "id": "cartelera",
+   "title": "En cartelera",
+   "titleEn": "Now showing",
+   "ref": "filter:3723::",
+   "items": [
+    {
+     "id": "E56418F95B4A40AA8738E19234C59DFA",
+     "ref": "v:E56418F95B4A40AA8738E19234C59DFA:1",
+     "title": "Misión bolsa mágica",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/gjJ4WgETNSJeYJgbDR8sozxoEFC.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/qFpfbl1zKyZswhlHvHcwZWjSpz6.png",
+     "art": {
+      "backdrop": "/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+      "logo": "/qFpfbl1zKyZswhlHvHcwZWjSpz6.png"
+     },
+     "ids": {
+      "tmdb": 1137888,
+      "imdb": "tt16995302"
+     }
+    },
+    {
+     "id": "19466575AE064429A80B80E333A53F13",
+     "ref": "v:19466575AE064429A80B80E333A53F13:1",
+     "title": "Clayface",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.5,
+     "poster": "https://image.tmdb.org/t/p/w342/6ihSDJlBNcvoTWzSA0jonZyOXTs.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/z2BW35kSA4QZrqs2LO5UpADoUWM.png",
+     "art": {
+      "backdrop": "/egKlexikp6Gty2xgd7TacPnS3oF.jpg",
+      "logo": "/z2BW35kSA4QZrqs2LO5UpADoUWM.png"
+     },
+     "ids": {
+      "tmdb": 1400940,
+      "imdb": "tt34890576"
+     }
+    },
+    {
+     "id": "F1A3CA3F67F34351BE83AB57660948AE",
+     "ref": "v:F1A3CA3F67F34351BE83AB57660948AE:1",
+     "title": "La caída de la ballena",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.6,
+     "poster": "https://image.tmdb.org/t/p/w342/sNxXmID2GZT4dvQNDbKdTkZPyl6.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/h6JzNXhfufoI8MbBpL178HKJEAI.png",
+     "art": {
+      "backdrop": "/uCA9Uz9Iq7PxCc21S5cRrjyEn2x.jpg",
+      "logo": "/h6JzNXhfufoI8MbBpL178HKJEAI.png"
+     },
+     "ids": {
+      "tmdb": 1255833,
+      "imdb": "tt28535715"
+     }
+    },
+    {
+     "id": "320983FCA9EC48F187A127F85B0BA877",
+     "ref": "v:320983FCA9EC48F187A127F85B0BA877:1",
+     "title": "Street Fighter",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/2kdEEUkbkJe08kTDMCUbBrZ71Aw.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/qoyIWgvedhBFmoRFSoCPIFF3as8.png",
+     "art": {
+      "backdrop": "/3BBjkQmdGacKYZtpmK2vIfuDmON.jpg",
+      "logo": "/qoyIWgvedhBFmoRFSoCPIFF3as8.png"
+     },
+     "ids": {
+      "tmdb": 1153576,
+      "imdb": "tt27419420"
+     }
+    },
+    {
+     "id": "CFA3E637827E4D489FF048E84C0D0D29",
+     "ref": "v:CFA3E637827E4D489FF048E84C0D0D29:1",
+     "title": "The Mosquito Bowl",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.6,
+     "poster": "https://image.tmdb.org/t/p/w342/uYjAyQJTsZMyVvAWsjnXQaci4Zj.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/8bkj7JpmA9q4ir856jxdVIzJo9F.png",
+     "art": {
+      "backdrop": "/rtrWdS4UrhqnH9wNEWOgrMBsmSa.jpg",
+      "logo": "/8bkj7JpmA9q4ir856jxdVIzJo9F.png"
+     },
+     "ids": {
+      "tmdb": 1458300,
+      "imdb": "tt36413910"
+     }
+    },
+    {
+     "id": "50E2BCF2BB894A28B1C7E5D8E5ADE0C8",
+     "ref": "v:50E2BCF2BB894A28B1C7E5D8E5ADE0C8:1",
+     "title": "Quasimodo: El alma de París",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/yE4wXKB4KPB1Jpp3gDQz5zD1HCa.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/7bsFkCxWM2Dx3vv7ollsGDLdlWn.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/7bsFkCxWM2Dx3vv7ollsGDLdlWn.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/6H619zTetfYsctOazTloRH5TxoL.png",
+     "art": {
+      "backdrop": "/7bsFkCxWM2Dx3vv7ollsGDLdlWn.jpg",
+      "logo": "/6H619zTetfYsctOazTloRH5TxoL.png"
+     },
+     "ids": {
+      "tmdb": 1480665,
+      "imdb": "tt37267166"
+     }
+    },
+    {
+     "id": "C0A508AC27294FEBB5C23409200045FA",
+     "ref": "v:C0A508AC27294FEBB5C23409200045FA:1",
+     "title": "Cómo robar un banco",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/eeYxteqkQ06xL4Bx1uMttC1q317.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/u8pxIGImNTfTFscsBuAxru7HMSF.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/u8pxIGImNTfTFscsBuAxru7HMSF.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/iBlXnn386Y8zEQmg9bDXrA1gybH.png",
+     "art": {
+      "backdrop": "/u8pxIGImNTfTFscsBuAxru7HMSF.jpg",
+      "logo": "/iBlXnn386Y8zEQmg9bDXrA1gybH.png"
+     },
+     "ids": {
+      "tmdb": 1437511,
+      "imdb": "tt35866986"
+     }
+    },
+    {
+     "id": "B34022D05AA749EAA814E2AA68EF43EF",
+     "ref": "v:B34022D05AA749EAA814E2AA68EF43EF:1",
+     "title": "Hope",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/lkWqvj24NG3vEgu19ZQ9erG3Vj7.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nGvdJliury5pDi5DdIt1eldRmW3.png",
+     "art": {
+      "backdrop": "/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+      "logo": "/nGvdJliury5pDi5DdIt1eldRmW3.png"
+     },
+     "ids": {
+      "tmdb": 1058424,
+      "imdb": "tt27369017"
+     }
+    },
+    {
+     "id": "4251622E244544CFA1CF3AA2E98D24D9",
+     "ref": "v:4251622E244544CFA1CF3AA2E98D24D9:1",
+     "title": "La Odisea",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.4,
+     "poster": "https://image.tmdb.org/t/p/w342/wLSZhzbKI2lwYkS1uRjHyfi8CPQ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/is9LO2rtFM2T43XOYw2HGQ2ECo2.png",
+     "art": {
+      "backdrop": "/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+      "logo": "/is9LO2rtFM2T43XOYw2HGQ2ECo2.png"
+     },
+     "ids": {
+      "tmdb": 1368337,
+      "imdb": "tt33764258"
+     }
+    },
+    {
+     "id": "94C0DCD7460A4F079EBDD819501A95A4",
+     "ref": "v:94C0DCD7460A4F079EBDD819501A95A4:1",
+     "title": "Hermanastras",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/5f69fuZBiPoa8H1AJ3UHH4AztOb.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/g1bEboMx1a8JCg1jXeDCh24RtgW.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/g1bEboMx1a8JCg1jXeDCh24RtgW.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/vpTNZP6kboscnBlMJBf1rC27RMx.png",
+     "art": {
+      "backdrop": "/g1bEboMx1a8JCg1jXeDCh24RtgW.jpg",
+      "logo": "/vpTNZP6kboscnBlMJBf1rC27RMx.png"
+     },
+     "ids": {
+      "tmdb": 1595124,
+      "imdb": "tt14413964"
+     }
+    },
+    {
+     "id": "41602E18302A4599AD9A63A120B01296",
+     "ref": "v:41602E18302A4599AD9A63A120B01296:1",
+     "title": "El corazón de la bestia",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.2,
+     "poster": "https://image.tmdb.org/t/p/w342/tYZ0SvlKOEj6BMHD8gfufRRd1sm.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/yE766yhgg98tKwTKd8CyNvAtmn6.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/yE766yhgg98tKwTKd8CyNvAtmn6.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/uy3RZNEMpNK0T0oNn1s6JgOFntZ.png",
+     "art": {
+      "backdrop": "/yE766yhgg98tKwTKd8CyNvAtmn6.jpg",
+      "logo": "/uy3RZNEMpNK0T0oNn1s6JgOFntZ.png"
+     },
+     "ids": {
+      "tmdb": 1263337,
+      "imdb": "tt7526136"
+     }
+    },
+    {
+     "id": "156EB566466C49FFB16A7850522B7D82",
+     "ref": "v:156EB566466C49FFB16A7850522B7D82:1",
+     "title": "Way of the Warrior Kid",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.9,
+     "poster": "https://image.tmdb.org/t/p/w342/uh9hCepFpB2xvLUeYSZKrjcjnvk.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/hKw8dqVdqNRIuBJUAjUkyaWEnvs.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/hKw8dqVdqNRIuBJUAjUkyaWEnvs.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/yunrtP5iXD3PAHbkusldyu28Sjq.png",
+     "art": {
+      "backdrop": "/hKw8dqVdqNRIuBJUAjUkyaWEnvs.jpg",
+      "logo": "/yunrtP5iXD3PAHbkusldyu28Sjq.png"
+     },
+     "ids": {
+      "tmdb": 1280115,
+      "imdb": "tt32213169"
+     }
+    },
+    {
+     "id": "920E8FB6028B44BFB93D922F17E9ABC6",
+     "ref": "v:920E8FB6028B44BFB93D922F17E9ABC6:1",
+     "title": "Resident Evil: Noche Cero",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.5,
+     "poster": "https://image.tmdb.org/t/p/w342/4HI2hDsr0wFCvdl4ujh9Iyp53Mj.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3icyRAqgakNcQn6aDVz9libFmBA.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3icyRAqgakNcQn6aDVz9libFmBA.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/m9WqiXJWy1gARXt7RIeS3l8eRpp.png",
+     "art": {
+      "backdrop": "/3icyRAqgakNcQn6aDVz9libFmBA.jpg",
+      "logo": "/m9WqiXJWy1gARXt7RIeS3l8eRpp.png"
+     },
+     "ids": {
+      "tmdb": 1423191,
+      "imdb": "tt35538033"
+     }
+    },
+    {
+     "id": "6950D4D3267A495FA2490CB37AB01759",
+     "ref": "v:6950D4D3267A495FA2490CB37AB01759:1",
+     "title": "Spider-Man: Un nuevo día",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.0,
+     "poster": "https://image.tmdb.org/t/p/w342/tluwRNA7k0XfTtDkdLYKX1KOSCJ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/fyaOQR7bgacK0BQNgEBDeIHdKhE.png",
+     "art": {
+      "backdrop": "/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+      "logo": "/fyaOQR7bgacK0BQNgEBDeIHdKhE.png"
+     },
+     "ids": {
+      "tmdb": 969681,
+      "imdb": "tt22084616"
+     }
+    },
+    {
+     "id": "9BB6ECE52D1143DDB5FF15BC945A58DB",
+     "ref": "v:9BB6ECE52D1143DDB5FF15BC945A58DB:1",
+     "title": "Apocalipsis Z: El Principio del Fin",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.8,
+     "poster": "https://image.tmdb.org/t/p/w342/pS2R3DEiucuizVkKP80qzdO97TE.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/o3XwuDUj0n8qnK91p6q8LKfr6rj.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/o3XwuDUj0n8qnK91p6q8LKfr6rj.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/jTUDobBtaexjmeyQA4S96Sg1v4V.png",
+     "art": {
+      "backdrop": "/o3XwuDUj0n8qnK91p6q8LKfr6rj.jpg",
+      "logo": "/jTUDobBtaexjmeyQA4S96Sg1v4V.png"
+     },
+     "ids": {
+      "tmdb": 1507696,
+      "imdb": "tt37522541"
+     }
+    }
+   ]
+  },
+  {
+   "id": "estrenos",
+   "title": "Estrenos 2026",
+   "titleEn": "New releases 2026",
+   "ref": "filter:3723:2026:",
+   "items": [
+    {
+     "id": "3F1A1A33262545E28974740E69DAAE39",
+     "ref": "v:3F1A1A33262545E28974740E69DAAE39:1",
+     "title": "El diario de Greg en Navidad: Volando voy",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/ax8BahPf1pPq8NfAqFz6sYnAcsb.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/fe0ZtJD6DdT776olIMbHKpDSW5y.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/fe0ZtJD6DdT776olIMbHKpDSW5y.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/4dL8jRIYTtxKvzU7rPgHGIae6XF.png",
+     "art": {
+      "backdrop": "/fe0ZtJD6DdT776olIMbHKpDSW5y.jpg",
+      "logo": "/4dL8jRIYTtxKvzU7rPgHGIae6XF.png"
+     },
+     "ids": {
+      "tmdb": 1519780,
+      "imdb": "tt48503221"
+     }
+    },
+    {
+     "id": "2C2C28E8C0B74133A96C92C32B448EB4",
+     "ref": "v:2C2C28E8C0B74133A96C92C32B448EB4:1",
+     "title": "Atrapada en las vacaciones",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/snenScnyZmElBoco92lOuITgl2I.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/bhypmjA9rx1diuvMPDpeISpYOZJ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/bhypmjA9rx1diuvMPDpeISpYOZJ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5namLPPLrPvjggnUdbP444kd2XT.png",
+     "art": {
+      "backdrop": "/bhypmjA9rx1diuvMPDpeISpYOZJ.jpg",
+      "logo": "/5namLPPLrPvjggnUdbP444kd2XT.png"
+     },
+     "ids": {
+      "tmdb": 1588626,
+      "imdb": "tt34691287"
+     }
+    },
+    {
+     "id": "2C0B0A3684A04DD9A7C9A375E9EBBD4A",
+     "ref": "v:2C0B0A3684A04DD9A7C9A375E9EBBD4A:1",
+     "title": "Perfectos Mentirosos",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/1amYmUeoBi23kGcR2pWQclEzXk2.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qKFLZz7rnZAJuyZ9HVEhwIINftz.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qKFLZz7rnZAJuyZ9HVEhwIINftz.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/vd2CO9DIrwa73eruJ27elB9YWIJ.png",
+     "art": {
+      "backdrop": "/qKFLZz7rnZAJuyZ9HVEhwIINftz.jpg",
+      "logo": "/vd2CO9DIrwa73eruJ27elB9YWIJ.png"
+     },
+     "ids": {
+      "tmdb": 1568060,
+      "imdb": "tt18351090"
+     }
+    },
+    {
+     "id": "8F1317D7231C4FB59E332D2BB6D2A27A",
+     "ref": "v:8F1317D7231C4FB59E332D2BB6D2A27A:1",
+     "title": "Cómo proteger a una estrella",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/2tDOfRHNNlQWLWlvgIgIzviHE95.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/7s1ysyCATVEiDGLCRLWuC74U7K9.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/7s1ysyCATVEiDGLCRLWuC74U7K9.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/kehvh3B2V1xJpFHoPAwr3wjbGNp.png",
+     "art": {
+      "backdrop": "/7s1ysyCATVEiDGLCRLWuC74U7K9.jpg",
+      "logo": "/kehvh3B2V1xJpFHoPAwr3wjbGNp.png"
+     },
+     "ids": {
+      "tmdb": 1551025,
+      "imdb": "tt6611324"
+     }
+    },
+    {
+     "id": "10D183F409D64B11B0F9C3DDB8EF668D",
+     "ref": "v:10D183F409D64B11B0F9C3DDB8EF668D:1",
+     "title": "Heartland",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/azArOQaVxKa3367XJv2l4ewjsdB.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/psTMZj8gvsfYVfvd7FZCHH4xL6P.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/psTMZj8gvsfYVfvd7FZCHH4xL6P.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/rKJfXPDkWPsGRuk3axzTAdANZdn.png",
+     "art": {
+      "backdrop": "/psTMZj8gvsfYVfvd7FZCHH4xL6P.jpg",
+      "logo": "/rKJfXPDkWPsGRuk3axzTAdANZdn.png"
+     },
+     "ids": {
+      "tmdb": 1543469,
+      "imdb": "tt38213251"
+     }
+    },
+    {
+     "id": "02D21B534F2649F5BA79719ACF5103FA",
+     "ref": "v:02D21B534F2649F5BA79719ACF5103FA:1",
+     "title": "A Story of Derry",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/5P2wp3vAGnHQvzUiJQDKxhQ3jZm.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/z26LxXDMmAIzKr06FPDudCJyvsM.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/z26LxXDMmAIzKr06FPDudCJyvsM.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/oJpCUeLZSfKxcpEpoKY9CpWKDLZ.png",
+     "art": {
+      "backdrop": "/z26LxXDMmAIzKr06FPDudCJyvsM.jpg",
+      "logo": "/oJpCUeLZSfKxcpEpoKY9CpWKDLZ.png"
+     },
+     "ids": {
+      "tmdb": 1813355,
+      "imdb": "tt50426072"
+     }
+    },
+    {
+     "id": "15E33A560A784528801E1F948C8E52E5",
+     "ref": "v:15E33A560A784528801E1F948C8E52E5:1",
+     "title": "The Mongoose",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/2UkYw2GCXif38KoX3vDFNZnVlbi.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/bySCyjQXNPgsnLTlgJpSMnRazPD.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/bySCyjQXNPgsnLTlgJpSMnRazPD.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/fA2GTaWkz3Vg9P6Ng2Jt7QZf8pc.png",
+     "art": {
+      "backdrop": "/bySCyjQXNPgsnLTlgJpSMnRazPD.jpg",
+      "logo": "/fA2GTaWkz3Vg9P6Ng2Jt7QZf8pc.png"
+     },
+     "ids": {
+      "tmdb": 1294189,
+      "imdb": "tt13611778"
+     }
+    },
+    {
+     "id": "10B67007618E4ED38874B16A4446C4D1",
+     "ref": "v:10B67007618E4ED38874B16A4446C4D1:1",
+     "title": "Breeder",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/4JN1XcOzYv4wDLRycUrZluLozz0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/jUZPTTNTlom7VaSesvAZpnL4IGe.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/jUZPTTNTlom7VaSesvAZpnL4IGe.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/wyovd0QuqM2PzOzTZnGs0Uy0atZ.png",
+     "art": {
+      "backdrop": "/jUZPTTNTlom7VaSesvAZpnL4IGe.jpg",
+      "logo": "/wyovd0QuqM2PzOzTZnGs0Uy0atZ.png"
+     },
+     "ids": {
+      "tmdb": 1496696,
+      "imdb": "tt9213874"
+     }
+    },
+    {
+     "id": "746C1782546E4666819AC5C484930286",
+     "ref": "v:746C1782546E4666819AC5C484930286:1",
+     "title": "Contra el huracán",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/lFaMt4I8LiQAGW9Rb5gfGFXbvOY.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/cpNMIRCrDl0sxDL1tHBzfWi0UZC.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/cpNMIRCrDl0sxDL1tHBzfWi0UZC.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/in4qbuOTmK8GsvyBLHu0zpWwYSj.png",
+     "art": {
+      "backdrop": "/cpNMIRCrDl0sxDL1tHBzfWi0UZC.jpg",
+      "logo": "/in4qbuOTmK8GsvyBLHu0zpWwYSj.png"
+     },
+     "ids": {
+      "tmdb": 1780005,
+      "imdb": "tt37961714"
+     }
+    },
+    {
+     "id": "7189D21B106C4192AE63CEA41DEC8EAB",
+     "ref": "v:7189D21B106C4192AE63CEA41DEC8EAB:1",
+     "title": "Madre siniestra",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.3,
+     "poster": "https://image.tmdb.org/t/p/w342/USCOKXrHBCeeK96qXmS0NyDHYL.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/smZ8BT4Vzw4iCEppTLCnN8jNYtn.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/smZ8BT4Vzw4iCEppTLCnN8jNYtn.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ucJJl3ddTi83DqXgGEoblci3uBg.png",
+     "art": {
+      "backdrop": "/smZ8BT4Vzw4iCEppTLCnN8jNYtn.jpg",
+      "logo": "/ucJJl3ddTi83DqXgGEoblci3uBg.png"
+     },
+     "ids": {
+      "tmdb": 1400837,
+      "imdb": "tt36586020"
+     }
+    },
+    {
+     "id": "3A8413C8CA05441BABB2637C93D957B4",
+     "ref": "v:3A8413C8CA05441BABB2637C93D957B4:1",
+     "title": "Vértigo 2: Punto muerto",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.6,
+     "poster": "https://image.tmdb.org/t/p/w342/ccBIyg1ITvuCDr4eMeEH0ZgNh4t.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/nGau0KBOaRILSK5MqFcuTfv7GMl.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/nGau0KBOaRILSK5MqFcuTfv7GMl.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/gJmIhPVCnKx3HsDAIt5hpK2HkPY.png",
+     "art": {
+      "backdrop": "/nGau0KBOaRILSK5MqFcuTfv7GMl.jpg",
+      "logo": "/gJmIhPVCnKx3HsDAIt5hpK2HkPY.png"
+     },
+     "ids": {
+      "tmdb": 1101412,
+      "imdb": "tt31192372"
+     }
+    },
+    {
+     "id": "002E227E3AC04D099F68B599D0788809",
+     "ref": "v:002E227E3AC04D099F68B599D0788809:1",
+     "title": "PAW Patrol: La dino película",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/vZmUWG2H8yJpShHdOTEeC3YXP0U.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/6TSxLmwT7j1ugtKi8NyMmdzWAGj.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/6TSxLmwT7j1ugtKi8NyMmdzWAGj.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3E34E6nOzcOyP2YuavhUIyqWizn.png",
+     "art": {
+      "backdrop": "/6TSxLmwT7j1ugtKi8NyMmdzWAGj.jpg",
+      "logo": "/3E34E6nOzcOyP2YuavhUIyqWizn.png"
+     },
+     "ids": {
+      "tmdb": 1185806,
+      "imdb": "tt29356163"
+     }
+    },
+    {
+     "id": "A46598496189498984E28DD8D65D5B07",
+     "ref": "v:A46598496189498984E28DD8D65D5B07:1",
+     "title": "Hope: El primer impacto",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.8,
+     "poster": "https://image.tmdb.org/t/p/w342/lkWqvj24NG3vEgu19ZQ9erG3Vj7.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nGvdJliury5pDi5DdIt1eldRmW3.png",
+     "art": {
+      "backdrop": "/qqHFLg90IUSoTmSMpKOOW5RyqN3.jpg",
+      "logo": "/nGvdJliury5pDi5DdIt1eldRmW3.png"
+     },
+     "ids": {
+      "tmdb": 1058424,
+      "imdb": "tt27369017"
+     }
+    },
+    {
+     "id": "6A213D71A9A4497088EFFD17D662D195",
+     "ref": "v:6A213D71A9A4497088EFFD17D662D195:1",
+     "title": "Man of War",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.2,
+     "poster": "https://image.tmdb.org/t/p/w342/7GgfYK5bd66Er4LIVXc3u1DPxP9.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/jEvff0AJue5DtzNd2rvFDgSNVuH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/jEvff0AJue5DtzNd2rvFDgSNVuH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/q4ezwQC0SaYw3Ktbk5cXVyWl50m.png",
+     "art": {
+      "backdrop": "/jEvff0AJue5DtzNd2rvFDgSNVuH.jpg",
+      "logo": "/q4ezwQC0SaYw3Ktbk5cXVyWl50m.png"
+     },
+     "ids": {
+      "tmdb": 1705729,
+      "imdb": "tt34584846"
+     }
+    }
+   ]
+  },
+  {
+   "id": "series",
+   "title": "Series 2026",
+   "titleEn": "Series 2026",
+   "ref": "filter:3724:2026:",
+   "items": [
+    {
+     "id": "7FB75C8A87604576A6E48F3C12D4312D",
+     "ref": "v:7FB75C8A87604576A6E48F3C12D4312D:0",
+     "title": "La emperatriz divorciada",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 7.6,
+     "poster": "https://image.tmdb.org/t/p/w342/7cS90VaWOqQhgmsT0FYXYmIMcRp.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/fNcpHmuZLKoyhNMBEzdqzX8iIvg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/fNcpHmuZLKoyhNMBEzdqzX8iIvg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/x4zVzZwqMkzAnA4kpgsJmdfmOTt.png",
+     "art": {
+      "backdrop": "/fNcpHmuZLKoyhNMBEzdqzX8iIvg.jpg",
+      "logo": "/x4zVzZwqMkzAnA4kpgsJmdfmOTt.png"
+     },
+     "ids": {
+      "tmdb": 279246,
+      "imdb": "tt39325975"
+     }
+    },
+    {
+     "id": "A8B9D0EB74B74CD58233973D74B8BD3A",
+     "ref": "v:A8B9D0EB74B74CD58233973D74B8BD3A:0",
+     "title": "The Chosen",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 9.1,
+     "poster": "https://image.tmdb.org/t/p/w342/9HDsb3zEw7notQLXpJpN3kDMMl0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2YQFwn9aF7huTFHxn9lFTAn14F.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2YQFwn9aF7huTFHxn9lFTAn14F.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5ty90Joo554sp34iZgmR44Ec7zd.png",
+     "art": {
+      "backdrop": "/2YQFwn9aF7huTFHxn9lFTAn14F.jpg",
+      "logo": "/5ty90Joo554sp34iZgmR44Ec7zd.png"
+     },
+     "ids": {
+      "tmdb": 85077,
+      "imdb": "tt5622316"
+     }
+    },
+    {
+     "id": "778E3D95D42C47C7A9623728055A4D92",
+     "ref": "v:778E3D95D42C47C7A9623728055A4D92:0",
+     "title": "Black clover",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.2,
+     "poster": "https://image.tmdb.org/t/p/w342/zObHoFAX6P7DirR2dybN3cVC1Ms.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/AsaEmDMgrt9MCCTXxUzY9PtFZko.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/AsaEmDMgrt9MCCTXxUzY9PtFZko.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/j9ZZ7WV5pwLLXbbebyGdMUxbqrc.png",
+     "art": {
+      "backdrop": "/AsaEmDMgrt9MCCTXxUzY9PtFZko.jpg",
+      "logo": "/j9ZZ7WV5pwLLXbbebyGdMUxbqrc.png"
+     },
+     "ids": {
+      "tmdb": 73223,
+      "imdb": "tt7441658"
+     }
+    },
+    {
+     "id": "5E6DF474D7884C98AA69C93D195674A5",
+     "ref": "v:5E6DF474D7884C98AA69C93D195674A5:0",
+     "title": "El señor de los anillos: Los anillos de poder",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 6.8,
+     "poster": "https://image.tmdb.org/t/p/w342/xdsgZ60TBFiuAIvGPtxRsjDt4NV.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/uVOcz7JBOuZxsx9IYpx6Ah174LX.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/uVOcz7JBOuZxsx9IYpx6Ah174LX.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/bFb2je479dZpxYMFwxX44c0hliD.png",
+     "art": {
+      "backdrop": "/uVOcz7JBOuZxsx9IYpx6Ah174LX.jpg",
+      "logo": "/bFb2je479dZpxYMFwxX44c0hliD.png"
+     },
+     "ids": {
+      "tmdb": 84773,
+      "imdb": "tt7631058"
+     }
+    },
+    {
+     "id": "E71EA2B1BA7343E7B5D490021E77ACD3",
+     "ref": "v:E71EA2B1BA7343E7B5D490021E77ACD3:0",
+     "title": "Dragon Ball Super Beerus",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.9,
+     "poster": "https://image.tmdb.org/t/p/w342/sGuCmIy8kEmx3FWZyMj654rF6g8.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kIDWT8gOEu6AufLKvT3Zq0gRodh.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kIDWT8gOEu6AufLKvT3Zq0gRodh.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/aFlyMKCE5hAR0OyUSMSbihFHgif.png",
+     "art": {
+      "backdrop": "/kIDWT8gOEu6AufLKvT3Zq0gRodh.jpg",
+      "logo": "/aFlyMKCE5hAR0OyUSMSbihFHgif.png"
+     },
+     "ids": {
+      "tmdb": 312359,
+      "imdb": "tt39395275"
+     }
+    },
+    {
+     "id": "141D190AE1E24F2EB4FE799326278632",
+     "ref": "v:141D190AE1E24F2EB4FE799326278632:0",
+     "title": "Amor Disfrazado",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.3,
+     "poster": "https://image.tmdb.org/t/p/w342/rElWNrEbdYyPg1opWTtNiYm3ut5.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ob7m6JqZ7jSOocR3VL73VxRC6Is.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ob7m6JqZ7jSOocR3VL73VxRC6Is.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/tXbtAby9cNNuGOtRXKRVQvoFQBD.png",
+     "art": {
+      "backdrop": "/ob7m6JqZ7jSOocR3VL73VxRC6Is.jpg",
+      "logo": "/tXbtAby9cNNuGOtRXKRVQvoFQBD.png"
+     },
+     "ids": {
+      "tmdb": 303745,
+      "imdb": "tt45246384"
+     }
+    },
+    {
+     "id": "496263B7B01B45D5A01E0E1776EAD2EF",
+     "ref": "v:496263B7B01B45D5A01E0E1776EAD2EF:0",
+     "title": "El Señor de los Cielos",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/Ag7VUdnrRz5Qpq3Yn3E5OCvFnu0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/h3sqf7qkdSvMiBhyzfuXAEFkn5R.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/h3sqf7qkdSvMiBhyzfuXAEFkn5R.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/d8B1heEFDTn6zJNdAcWzfxShE2w.png",
+     "art": {
+      "backdrop": "/h3sqf7qkdSvMiBhyzfuXAEFkn5R.jpg",
+      "logo": "/d8B1heEFDTn6zJNdAcWzfxShE2w.png"
+     },
+     "ids": {
+      "tmdb": 44953,
+      "imdb": "tt2777882"
+     }
+    },
+    {
+     "id": "48B5CFC0CC0C4FA29DB2CAD763514A10",
+     "ref": "v:48B5CFC0CC0C4FA29DB2CAD763514A10:0",
+     "title": "Trinity",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/d5n8wccPZ9UVr4Qx8SpYvXCER4R.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/mlOTB1YfrXxDBxlZLwJWF5CG1GM.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/mlOTB1YfrXxDBxlZLwJWF5CG1GM.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/sPehxroMGCSpcaGJbMgZCe7uCrA.png",
+     "art": {
+      "backdrop": "/mlOTB1YfrXxDBxlZLwJWF5CG1GM.jpg",
+      "logo": "/sPehxroMGCSpcaGJbMgZCe7uCrA.png"
+     },
+     "ids": {
+      "tmdb": 294607,
+      "imdb": "tt37433759"
+     }
+    },
+    {
+     "id": "5C611BDB59F5424685F510578FD34DE7",
+     "ref": "v:5C611BDB59F5424685F510578FD34DE7:0",
+     "title": "Blade Runner 2099",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/d8IKBDXQvj3d6clsjqydT4xcw14.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rACaCUxa8WAxkqdpZl0vGqBmIJg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rACaCUxa8WAxkqdpZl0vGqBmIJg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/xrnSOdILRxW10kORaO0ynlEV4mm.png",
+     "art": {
+      "backdrop": "/rACaCUxa8WAxkqdpZl0vGqBmIJg.jpg",
+      "logo": "/xrnSOdILRxW10kORaO0ynlEV4mm.png"
+     },
+     "ids": {
+      "tmdb": 171802,
+      "imdb": "tt18224594"
+     }
+    },
+    {
+     "id": "6648B398CFA34D63889FBC595DD6B1E9",
+     "ref": "v:6648B398CFA34D63889FBC595DD6B1E9:0",
+     "title": "100 días de engaño",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.7,
+     "poster": "https://image.tmdb.org/t/p/w342/zOSAKuyQfj3HmnvH4HU6GLu9cU8.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3SvKCITqMtjgPIhFBjRc4yTAc4H.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3SvKCITqMtjgPIhFBjRc4yTAc4H.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/dvAMlYFpbldxTKcXwl0ytxdNTCk.png",
+     "art": {
+      "backdrop": "/3SvKCITqMtjgPIhFBjRc4yTAc4H.jpg",
+      "logo": "/dvAMlYFpbldxTKcXwl0ytxdNTCk.png"
+     },
+     "ids": {
+      "tmdb": 293607,
+      "imdb": "tt39201866"
+     }
+    },
+    {
+     "id": "AC4C445F12C44CBE855428C3BDD1A11B",
+     "ref": "v:AC4C445F12C44CBE855428C3BDD1A11B:0",
+     "title": "Dexter: Resurrección",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 9.0,
+     "poster": "https://image.tmdb.org/t/p/w342/9g3aBbdil24htceqmx7xLdFISOj.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nopDHypPiLvH03ZDZ6ngRyVp8L0.png",
+     "art": {
+      "backdrop": "/vcpj6rRDS93ImHCLPY8bwBuFGjR.jpg",
+      "logo": "/nopDHypPiLvH03ZDZ6ngRyVp8L0.png"
+     },
+     "ids": {
+      "tmdb": 259909,
+      "imdb": "tt33043892"
+     }
+    },
+    {
+     "id": "8018747C40AF4B96A67ACDAB4F913EDA",
+     "ref": "v:8018747C40AF4B96A67ACDAB4F913EDA:0",
+     "title": "Kusuriya no Hitorigoto",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.6,
+     "poster": "https://image.tmdb.org/t/p/w342/qWb0sTxRVeVOJUQQpkyO5GKRkSv.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/gffVOVZ2Y9cmVIZ26Gt9ByMGCYH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/gffVOVZ2Y9cmVIZ26Gt9ByMGCYH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/oJKTo78TqipTWZEhqNPbB3KlbWG.png",
+     "art": {
+      "backdrop": "/gffVOVZ2Y9cmVIZ26Gt9ByMGCYH.jpg",
+      "logo": "/oJKTo78TqipTWZEhqNPbB3KlbWG.png"
+     },
+     "ids": {
+      "tmdb": 220542,
+      "imdb": "tt26743760"
+     }
+    },
+    {
+     "id": "65E74A548BDA46DE892BF3639FF8FC5A",
+     "ref": "v:65E74A548BDA46DE892BF3639FF8FC5A:0",
+     "title": "Tokyo Revengers",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 7.7,
+     "poster": "https://image.tmdb.org/t/p/w342/kzDHRAkFjeed0lJpjE1eKJDcowS.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/zYIFOocMfsKAEysBjhZ8akfXFdB.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/zYIFOocMfsKAEysBjhZ8akfXFdB.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/eEGzmdEdVEkduO8IYsltQZo5ejO.png",
+     "art": {
+      "backdrop": "/zYIFOocMfsKAEysBjhZ8akfXFdB.jpg",
+      "logo": "/eEGzmdEdVEkduO8IYsltQZo5ejO.png"
+     },
+     "ids": {
+      "tmdb": 105009,
+      "imdb": "tt13196080"
+     }
+    },
+    {
+     "id": "9AA62650990A4077ACA37DF56AEFC3BC",
+     "ref": "v:9AA62650990A4077ACA37DF56AEFC3BC:0",
+     "title": "La mesa final",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.4,
+     "poster": "https://image.tmdb.org/t/p/w342/v1VV1eSf5oE4hz6hf2W8niHlCmx.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/gq3FEuYsUl1r4rQYDCaQvzw1bOd.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/gq3FEuYsUl1r4rQYDCaQvzw1bOd.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/w6SENLYA0QEorgl2siVAzVfC7NW.png",
+     "art": {
+      "backdrop": "/gq3FEuYsUl1r4rQYDCaQvzw1bOd.jpg",
+      "logo": "/w6SENLYA0QEorgl2siVAzVfC7NW.png"
+     },
+     "ids": {
+      "tmdb": 316702,
+      "imdb": "tt49692512"
+     }
+    },
+    {
+     "id": "DC778F402CA24A919D4EE08363877A11",
+     "ref": "v:DC778F402CA24A919D4EE08363877A11:0",
+     "title": "Tierra de Mafia",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.3,
+     "poster": "https://image.tmdb.org/t/p/w342/xOBnonAeHiZuiTPOLBFMFSPI6jy.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/h0OC7ouop8YLwbAVfS3UUE2Lw4T.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/h0OC7ouop8YLwbAVfS3UUE2Lw4T.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/eEupFv8QIGVB7Z7a2QvECrlsvzu.png",
+     "art": {
+      "backdrop": "/h0OC7ouop8YLwbAVfS3UUE2Lw4T.jpg",
+      "logo": "/eEupFv8QIGVB7Z7a2QvECrlsvzu.png"
+     },
+     "ids": {
+      "tmdb": 247718,
+      "imdb": "tt31510819"
+     }
+    }
+   ]
+  },
+  {
+   "id": "anime",
+   "title": "Anime 2026",
+   "titleEn": "Anime 2026",
+   "ref": "filter:71841:2026:",
+   "items": [
+    {
+     "id": "FA698301A1384589BFAC3EA30D0A8914",
+     "ref": "v:FA698301A1384589BFAC3EA30D0A8914:0",
+     "title": "Miraculous: Las aventuras de Ladybug",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 7.5,
+     "poster": "https://image.tmdb.org/t/p/w342/z9n5ZOECtbug5h07kq7RxoLRBOZ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/lH22EnM0ofC7GsVGU8dAA2RXV1c.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/lH22EnM0ofC7GsVGU8dAA2RXV1c.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3Uv9B9r4wg0rpNf7pTjBzoDU5mh.png",
+     "art": {
+      "backdrop": "/lH22EnM0ofC7GsVGU8dAA2RXV1c.jpg",
+      "logo": "/3Uv9B9r4wg0rpNf7pTjBzoDU5mh.png"
+     },
+     "ids": {
+      "tmdb": 65334,
+      "imdb": "tt2580046"
+     }
+    },
+    {
+     "id": "F342EEF2F2CD454197F537408DE508AB",
+     "ref": "v:F342EEF2F2CD454197F537408DE508AB:0",
+     "title": "Fool Night",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/vTTr4YG3qIUq6E5uahU0fWSWch7.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rumSTVTcuZj0khFXxXgwXouIMgg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rumSTVTcuZj0khFXxXgwXouIMgg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/w8LXR83apLBS8YodzovrgpbRkA8.png",
+     "art": {
+      "backdrop": "/rumSTVTcuZj0khFXxXgwXouIMgg.jpg",
+      "logo": "/w8LXR83apLBS8YodzovrgpbRkA8.png"
+     },
+     "ids": {
+      "tmdb": 326247,
+      "imdb": "tt43613803"
+     }
+    },
+    {
+     "id": "AE5C1DD6960B496BBE7EC5F05E2349A7",
+     "ref": "v:AE5C1DD6960B496BBE7EC5F05E2349A7:1",
+     "title": "Toy Story 5",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.5,
+     "poster": "https://image.tmdb.org/t/p/w342/pTjZfbFVWUIwUM5OzX3LVh84ejU.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qjTqY5coNiz6sVtPng40IzltsoN.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qjTqY5coNiz6sVtPng40IzltsoN.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/dpQ5yGNLRjEPh0mpX5iEYjqGEIJ.png",
+     "art": {
+      "backdrop": "/qjTqY5coNiz6sVtPng40IzltsoN.jpg",
+      "logo": "/dpQ5yGNLRjEPh0mpX5iEYjqGEIJ.png"
+     },
+     "ids": {
+      "tmdb": 1084244,
+      "imdb": "tt29355505"
+     }
+    },
+    {
+     "id": "6F4405D1C6FE4B91BB39F5EAD9F43DCA",
+     "ref": "v:6F4405D1C6FE4B91BB39F5EAD9F43DCA:0",
+     "title": "Ao Ashi",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.1,
+     "poster": "https://image.tmdb.org/t/p/w342/zoQf7ZycPDtrxRWTLMlw7DMqgPI.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/87IQdOn34p1z2KTdM4IZ1N8bWaH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/87IQdOn34p1z2KTdM4IZ1N8bWaH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/4FaoMGHKccEDIIuQl4oCi10ZA7v.png",
+     "art": {
+      "backdrop": "/87IQdOn34p1z2KTdM4IZ1N8bWaH.jpg",
+      "logo": "/4FaoMGHKccEDIIuQl4oCi10ZA7v.png"
+     },
+     "ids": {
+      "tmdb": 126437,
+      "imdb": "tt15792808"
+     }
+    },
+    {
+     "id": "4DF57A86ACB4425694342BE120DC26C2",
+     "ref": "v:4DF57A86ACB4425694342BE120DC26C2:0",
+     "title": "Overgeared",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 9.3,
+     "poster": "https://image.tmdb.org/t/p/w342/fmAQ2lOtLAoEU2p6wQ12wXbIgLM.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/745xqHbiUWwO51TM60MXRCR4Onm.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/745xqHbiUWwO51TM60MXRCR4Onm.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ki2DwqPbI2LcWeOQrq7dtaDIHFB.png",
+     "art": {
+      "backdrop": "/745xqHbiUWwO51TM60MXRCR4Onm.jpg",
+      "logo": "/ki2DwqPbI2LcWeOQrq7dtaDIHFB.png"
+     },
+     "ids": {
+      "tmdb": 324502,
+      "imdb": "tt43691353"
+     }
+    },
+    {
+     "id": "51E8018010D843FF9EA262CBD722FB11",
+     "ref": "v:51E8018010D843FF9EA262CBD722FB11:0",
+     "title": "Tsuihou sareta Tensei Juukishi wa Game Chishiki de Musou suru",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 7.6,
+     "poster": "https://image.tmdb.org/t/p/w342/flcyEjfwHECnqgXMGNZsajLg1rv.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rQmzx7qyoK5YiXJHnv0jdgVlKyl.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rQmzx7qyoK5YiXJHnv0jdgVlKyl.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/cViYa926pHMY1d1u5jkJkgmMugH.png",
+     "art": {
+      "backdrop": "/rQmzx7qyoK5YiXJHnv0jdgVlKyl.jpg",
+      "logo": "/cViYa926pHMY1d1u5jkJkgmMugH.png"
+     },
+     "ids": {
+      "tmdb": 270603,
+      "imdb": "tt33334216"
+     }
+    },
+    {
+     "id": "C7B64B5DAAA34377B04585622386C80F",
+     "ref": "v:C7B64B5DAAA34377B04585622386C80F:1",
+     "title": "Wildwood: El Bosque Salvaje",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.5,
+     "poster": "https://image.tmdb.org/t/p/w342/vGdgZD72AaZEjJuDOCIrWueX4tZ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nxGCGtK0hrBs8DNFTeg9hbPngDk.png",
+     "art": {
+      "backdrop": "/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg",
+      "logo": "/nxGCGtK0hrBs8DNFTeg9hbPngDk.png"
+     },
+     "ids": {
+      "tmdb": 791523,
+      "imdb": "tt2056785"
+     }
+    },
+    {
+     "id": "3352434AB2CC4985A87923E5B9A9E7A5",
+     "ref": "v:3352434AB2CC4985A87923E5B9A9E7A5:0",
+     "title": "Rompiendo el hielo",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.0,
+     "poster": "https://image.tmdb.org/t/p/w342/n2DMlpO3DPqSmW1r8atuhcIgl7A.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ht6WUmez8cFbwlrFmGdjbYyn3RG.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ht6WUmez8cFbwlrFmGdjbYyn3RG.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/fDNpjP6tmLOAztNnHRH3U4FduHc.png",
+     "art": {
+      "backdrop": "/ht6WUmez8cFbwlrFmGdjbYyn3RG.jpg",
+      "logo": "/fDNpjP6tmLOAztNnHRH3U4FduHc.png"
+     },
+     "ids": {
+      "tmdb": 283428,
+      "imdb": "tt39123061"
+     }
+    },
+    {
+     "id": "32394C6BA39F4A72A24016CE20AB9458",
+     "ref": "v:32394C6BA39F4A72A24016CE20AB9458:1",
+     "title": "Super Mario Galaxy: La película",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.4,
+     "poster": "https://image.tmdb.org/t/p/w342/79EVB4qhyfrdlMgT8GIRAikdzsQ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kxQiIJ4gVcD3K6o14MJ72p5yRcE.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kxQiIJ4gVcD3K6o14MJ72p5yRcE.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/6iBGJAaGKJ0xDhsnowxKDROLqyK.png",
+     "art": {
+      "backdrop": "/kxQiIJ4gVcD3K6o14MJ72p5yRcE.jpg",
+      "logo": "/6iBGJAaGKJ0xDhsnowxKDROLqyK.png"
+     },
+     "ids": {
+      "tmdb": 1226863,
+      "imdb": "tt28650488"
+     }
+    },
+    {
+     "id": "ED61D526EED04411AE5E8D06BD76BF2A",
+     "ref": "v:ED61D526EED04411AE5E8D06BD76BF2A:0",
+     "title": "MEMORIZACIÓN DE TOKENS",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/gphVuQrPLw5EaHr7xyutiYUHSU8.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/k7h9p81H6X6TGV70TgOp4TmjXco.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/k7h9p81H6X6TGV70TgOp4TmjXco.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5KJjTVvl4ZDFJNHT5NV6etyBHCy.png",
+     "art": {
+      "backdrop": "/k7h9p81H6X6TGV70TgOp4TmjXco.jpg",
+      "logo": "/5KJjTVvl4ZDFJNHT5NV6etyBHCy.png"
+     },
+     "ids": {
+      "tmdb": 253811,
+      "imdb": "tt32344704"
+     }
+    },
+    {
+     "id": "EC63993D3D014DC2AB6AD5F9569AA47F",
+     "ref": "v:EC63993D3D014DC2AB6AD5F9569AA47F:0",
+     "title": "Cyberpunk: Edgerunners",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.3,
+     "poster": "https://image.tmdb.org/t/p/w342/jjBDB2ICuzqnwi06atWOGaDa8qn.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/bknKZO7DWVYKeByuJMnGI46PFZg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/bknKZO7DWVYKeByuJMnGI46PFZg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/7UbhdYvwzaurht3ZLUyXrmsOVDr.png",
+     "art": {
+      "backdrop": "/bknKZO7DWVYKeByuJMnGI46PFZg.jpg",
+      "logo": "/7UbhdYvwzaurht3ZLUyXrmsOVDr.png"
+     },
+     "ids": {
+      "tmdb": 105248,
+      "imdb": "tt12590266"
+     }
+    },
+    {
+     "id": "E2CD2399C224490DBB32D9FA6178027E",
+     "ref": "v:E2CD2399C224490DBB32D9FA6178027E:0",
+     "title": "South Park",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.7,
+     "poster": "https://image.tmdb.org/t/p/w342/k7n2EVge7G77eMr3brztRGG1fFU.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3UviYOlhn8EgXMBuiT6MnUuo1w9.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3UviYOlhn8EgXMBuiT6MnUuo1w9.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/bvxWAJR8Tc3UTMO2h0kP5uRFwDq.png",
+     "art": {
+      "backdrop": "/3UviYOlhn8EgXMBuiT6MnUuo1w9.jpg",
+      "logo": "/bvxWAJR8Tc3UTMO2h0kP5uRFwDq.png"
+     },
+     "ids": {
+      "tmdb": 2190,
+      "imdb": "tt0121955"
+     }
+    },
+    {
+     "id": "EFD5956CC09B4E3EB243CAE31AD39A4B",
+     "ref": "v:EFD5956CC09B4E3EB243CAE31AD39A4B:0",
+     "title": "Mushoku Tensei: Isekai Ittara Honki Dasu",
+     "kind": "series",
+     "year": "2026",
+     "overview": "",
+     "score": 8.2,
+     "poster": "https://image.tmdb.org/t/p/w342/tn2mxPYSSUPHgfcAe5SCga1DO0i.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/4n254E5RVKprQbJNV86Kr5WuZaI.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/4n254E5RVKprQbJNV86Kr5WuZaI.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/8hKunCjzL8jfiturHHZfRPfdaLA.png",
+     "art": {
+      "backdrop": "/4n254E5RVKprQbJNV86Kr5WuZaI.jpg",
+      "logo": "/8hKunCjzL8jfiturHHZfRPfdaLA.png"
+     },
+     "ids": {
+      "tmdb": 94664,
+      "imdb": "tt13293588"
+     }
+    }
+   ]
+  },
+  {
+   "id": "familia",
+   "title": "Familia 2026",
+   "titleEn": "Family 2026",
+   "ref": "filter:3723:2026:Family",
+   "items": [
+    {
+     "id": "2F8DA7F8A2194079AEF8D9C489BB0FD9",
+     "ref": "v:2F8DA7F8A2194079AEF8D9C489BB0FD9:1",
+     "title": "Fraggle Rock: A Holiday Gift",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/lCOJ4ZqBAkwlz3uCtIn0mOUgfxS.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/72GEYmf40psyPIQIRkjQKkv3900.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/72GEYmf40psyPIQIRkjQKkv3900.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/xreTCL58QueA2pqtKPuS6GZVpab.png",
+     "art": {
+      "backdrop": "/72GEYmf40psyPIQIRkjQKkv3900.jpg",
+      "logo": "/xreTCL58QueA2pqtKPuS6GZVpab.png"
+     },
+     "ids": {
+      "tmdb": 1801852,
+      "imdb": "tt50901529"
+     }
+    },
+    {
+     "id": "9CCFC48EF1734EFBA0B856C24A983A3A",
+     "ref": "v:9CCFC48EF1734EFBA0B856C24A983A3A:1",
+     "title": "Un deseo de navidad en Walt Disney World",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.4,
+     "poster": "https://image.tmdb.org/t/p/w342/1Fgnu9qD4sshTWdow5TCxLpU0oh.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ckxSssQZ0EeD9Glsg4VJwe9DKIa.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ckxSssQZ0EeD9Glsg4VJwe9DKIa.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/kjNG0aV172bapbIF5mIJnlaLYkn.png",
+     "art": {
+      "backdrop": "/ckxSssQZ0EeD9Glsg4VJwe9DKIa.jpg",
+      "logo": "/kjNG0aV172bapbIF5mIJnlaLYkn.png"
+     },
+     "ids": {
+      "tmdb": 1594516,
+      "imdb": "tt39126701"
+     }
+    },
+    {
+     "id": "3E015DA3E151417F80568ADF4B3B1C40",
+     "ref": "v:3E015DA3E151417F80568ADF4B3B1C40:1",
+     "title": "Dasher: La cierva que cambió la Navidad",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.8,
+     "poster": "https://image.tmdb.org/t/p/w342/q0B2ezKvwFKUIKKKDjzUR5v04e.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/sqkwlQgZnrCI99I4wFFphhI0CY4.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/sqkwlQgZnrCI99I4wFFphhI0CY4.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/d9js9ozdQXgqixZPdFjMiR6f0LU.png",
+     "art": {
+      "backdrop": "/sqkwlQgZnrCI99I4wFFphhI0CY4.jpg",
+      "logo": "/d9js9ozdQXgqixZPdFjMiR6f0LU.png"
+     },
+     "ids": {
+      "tmdb": 1817736,
+      "imdb": "tt37232950"
+     }
+    },
+    {
+     "id": "660F988F2C6C42718E842CE5A018460F",
+     "ref": "v:660F988F2C6C42718E842CE5A018460F:1",
+     "title": "Mickey: Mi pobre angelito",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.8,
+     "poster": "https://image.tmdb.org/t/p/w342/yBPfZmi3Ou38aiZUxyzhPfhiquR.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2VWwc7jnjy6jQcmg0ALEWba8zkd.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2VWwc7jnjy6jQcmg0ALEWba8zkd.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ybqTCIjpcMXvlpAB3xQeZjI9IRm.png",
+     "art": {
+      "backdrop": "/2VWwc7jnjy6jQcmg0ALEWba8zkd.jpg",
+      "logo": "/ybqTCIjpcMXvlpAB3xQeZjI9IRm.png"
+     },
+     "ids": {
+      "tmdb": 1715686,
+      "imdb": "tt43589736"
+     }
+    },
+    {
+     "id": "F28BB30CBC444E8DB519273C3E30EC2B",
+     "ref": "v:F28BB30CBC444E8DB519273C3E30EC2B:1",
+     "title": "All for Christmas",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.1,
+     "poster": "https://image.tmdb.org/t/p/w342/nTGaI42KKPH8qongGzygDFcQriS.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/umIrgCdfDgZXXlzMCkLk38CURs.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/umIrgCdfDgZXXlzMCkLk38CURs.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/yd653x6lDtuM5chKDj8zZMahNkL.png",
+     "art": {
+      "backdrop": "/umIrgCdfDgZXXlzMCkLk38CURs.jpg",
+      "logo": "/yd653x6lDtuM5chKDj8zZMahNkL.png"
+     },
+     "ids": {
+      "tmdb": 1599329,
+      "imdb": "tt39201392"
+     }
+    },
+    {
+     "id": "B929EC7A110B4420A3A7B1EBDB5E7D73",
+     "ref": "v:B929EC7A110B4420A3A7B1EBDB5E7D73:1",
+     "title": "La familia Proud Especial de navidad",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/8JY6G5DSp8NUweUz5xJ5NtyqSp3.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/a8syGZWwgV4ofi70OtvoIGsNjFz.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/a8syGZWwgV4ofi70OtvoIGsNjFz.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/qwQnVvj6BAH9Cg9OamxmoaEJRqF.png",
+     "art": {
+      "backdrop": "/a8syGZWwgV4ofi70OtvoIGsNjFz.jpg",
+      "logo": "/qwQnVvj6BAH9Cg9OamxmoaEJRqF.png"
+     },
+     "ids": {
+      "tmdb": 1716604,
+      "imdb": "tt43596156"
+     }
+    },
+    {
+     "id": "1A6F127FF930410CAFB99774EB55C4A9",
+     "ref": "v:1A6F127FF930410CAFB99774EB55C4A9:1",
+     "title": "La isla olvidada",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.7,
+     "poster": "https://image.tmdb.org/t/p/w342/n4OQxM7VM4CgrRzvZYK2edc5WkS.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2o9FzuBzCqrDTdlHRuEVnGD2d5h.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2o9FzuBzCqrDTdlHRuEVnGD2d5h.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ugUHhLFRf1vbOpQHYKFxl2KpZRf.png",
+     "art": {
+      "backdrop": "/2o9FzuBzCqrDTdlHRuEVnGD2d5h.jpg",
+      "logo": "/ugUHhLFRf1vbOpQHYKFxl2KpZRf.png"
+     },
+     "ids": {
+      "tmdb": 1465063,
+      "imdb": "tt36583977"
+     }
+    },
+    {
+     "id": "C0111B51A52E4074BDC620FEBF2AA03F",
+     "ref": "v:C0111B51A52E4074BDC620FEBF2AA03F:1",
+     "title": "Gungo Y Los Juegos Cavernícolas",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/gv9Mmo1jhwtHfEoNKIUVy1EWzpg.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/upxQBHRpgUJx33d1iG6rpzg0M5S.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/upxQBHRpgUJx33d1iG6rpzg0M5S.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/fEbb6uAUycIVFyyzPHeK1ZUfcU0.png",
+     "art": {
+      "backdrop": "/upxQBHRpgUJx33d1iG6rpzg0M5S.jpg",
+      "logo": "/fEbb6uAUycIVFyyzPHeK1ZUfcU0.png"
+     },
+     "ids": {
+      "tmdb": 1548369,
+      "imdb": "tt39399214"
+     }
+    },
+    {
+     "id": "C8A45106146B4E79B680F12735A2EC9A",
+     "ref": "v:C8A45106146B4E79B680F12735A2EC9A:1",
+     "title": "Coyote vs. Acme",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.4,
+     "poster": "https://image.tmdb.org/t/p/w342/vWFz9spZFBkJvForuYrKK2ntOLB.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rueyXwlewVPAP5NkqCUJx4RjhqB.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rueyXwlewVPAP5NkqCUJx4RjhqB.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/gjfY4S1CTJuPe3BE8i3flhfQDYY.png",
+     "art": {
+      "backdrop": "/rueyXwlewVPAP5NkqCUJx4RjhqB.jpg",
+      "logo": "/gjfY4S1CTJuPe3BE8i3flhfQDYY.png"
+     },
+     "ids": {
+      "tmdb": 1204680,
+      "imdb": "tt1756855"
+     }
+    },
+    {
+     "id": "9EA07E828016408BA7D8CF0293B417F0",
+     "ref": "v:9EA07E828016408BA7D8CF0293B417F0:1",
+     "title": "Avatar Aang: el último maestro del aire",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/ewGENT9DOkCk6ZqQxh2AZV1nviL.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/wzunMVK0iZ4h3ikfIaaPC9hog7h.png",
+     "art": {
+      "backdrop": "/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+      "logo": "/wzunMVK0iZ4h3ikfIaaPC9hog7h.png"
+     },
+     "ids": {
+      "tmdb": 980431,
+      "imdb": "tt18259538"
+     }
+    },
+    {
+     "id": "0A3DAA38EF7E4065BAE5C33D16CC0E22",
+     "ref": "v:0A3DAA38EF7E4065BAE5C33D16CC0E22:1",
+     "title": "Moana",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/xUUksaUc30wX5orsYytApurKbX.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/c6BPbkO5Npt1OdwttAxCFo06wtH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/c6BPbkO5Npt1OdwttAxCFo06wtH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ql3fKqsD2DIMLhZe29T9AxnQpTx.png",
+     "art": {
+      "backdrop": "/c6BPbkO5Npt1OdwttAxCFo06wtH.jpg",
+      "logo": "/ql3fKqsD2DIMLhZe29T9AxnQpTx.png"
+     },
+     "ids": {
+      "tmdb": 1108427,
+      "imdb": "tt27419466"
+     }
+    },
+    {
+     "id": "F940596AB2B441A188C5750590BCAAD1",
+     "ref": "v:F940596AB2B441A188C5750590BCAAD1:1",
+     "title": "Minions & Monstruos",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/tQ8CR2Xuokcg8Pp2R7KDTA5N683.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kkcwhgSFd81QDlXo8ytrpHPQjhy.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kkcwhgSFd81QDlXo8ytrpHPQjhy.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/j4P82iAfu25EtqYJOLkxScmLiRL.png",
+     "art": {
+      "backdrop": "/kkcwhgSFd81QDlXo8ytrpHPQjhy.jpg",
+      "logo": "/j4P82iAfu25EtqYJOLkxScmLiRL.png"
+     },
+     "ids": {
+      "tmdb": 1315772,
+      "imdb": "tt32890033"
+     }
+    },
+    {
+     "id": "220C722021B9462991B686152F68EDB6",
+     "ref": "v:220C722021B9462991B686152F68EDB6:1",
+     "title": "Intercambiados",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/i89vUDwNhAEWUZSFYITSiv1RIbK.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/zMwhWailP1WY7sb6AoE6b8ugoy.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/zMwhWailP1WY7sb6AoE6b8ugoy.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/7yh4xnDB8rKcSZB8IJuJmNsrwu6.png",
+     "art": {
+      "backdrop": "/zMwhWailP1WY7sb6AoE6b8ugoy.jpg",
+      "logo": "/7yh4xnDB8rKcSZB8IJuJmNsrwu6.png"
+     },
+     "ids": {
+      "tmdb": 1007757,
+      "imdb": "tt29552248"
+     }
+    },
+    {
+     "id": "65ABD037D7554EE0ACA816EB678D1B87",
+     "ref": "v:65ABD037D7554EE0ACA816EB678D1B87:1",
+     "title": "GOAT: La cabra que cambió el juego",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.9,
+     "poster": "https://image.tmdb.org/t/p/w342/l8Y8o3RpFg54gmQQ8GVaxVroFmY.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/vcM0CWnMGdOo6ty1iyt7zE1jtd6.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/vcM0CWnMGdOo6ty1iyt7zE1jtd6.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/zQbdlH52zvg4ONxOrMQ3S32EDGe.png",
+     "art": {
+      "backdrop": "/vcM0CWnMGdOo6ty1iyt7zE1jtd6.jpg",
+      "logo": "/zQbdlH52zvg4ONxOrMQ3S32EDGe.png"
+     },
+     "ids": {
+      "tmdb": 1297842,
+      "imdb": "tt27613895"
+     }
+    },
+    {
+     "id": "095DFDA7477142DB90BF037108938E37",
+     "ref": "v:095DFDA7477142DB90BF037108938E37:1",
+     "title": "Súper canino",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 5.3,
+     "poster": "https://image.tmdb.org/t/p/w342/4EQZV1gne05R8UT217BBu59WeJr.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2skPNvhiF3B0pUigNm1L5KLWvrk.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2skPNvhiF3B0pUigNm1L5KLWvrk.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/cI5QX6T8Tb1VFF7LfoAM8omf5eY.png",
+     "art": {
+      "backdrop": "/2skPNvhiF3B0pUigNm1L5KLWvrk.jpg",
+      "logo": "/cI5QX6T8Tb1VFF7LfoAM8omf5eY.png"
+     },
+     "ids": {
+      "tmdb": 1276521,
+      "imdb": "tt29612071"
+     }
+    }
+   ]
+  },
+  {
+   "id": "accion",
+   "title": "Acción 2026",
+   "titleEn": "Action 2026",
+   "ref": "filter:3723:2026:Action",
+   "items": [
+    {
+     "id": "CAF6B6E1E26A4DE0AE4792A71219E97E",
+     "ref": "v:CAF6B6E1E26A4DE0AE4792A71219E97E:1",
+     "title": "Un mal día",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/oOlxYEivMYwaTHVXF4hX1tkq3Vq.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/a1Vxv9ExM4LyyQukguWqlQrx8xe.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/a1Vxv9ExM4LyyQukguWqlQrx8xe.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/sywwfvzUNcavsGyewi0vkbvLm8x.png",
+     "art": {
+      "backdrop": "/a1Vxv9ExM4LyyQukguWqlQrx8xe.jpg",
+      "logo": "/sywwfvzUNcavsGyewi0vkbvLm8x.png"
+     },
+     "ids": {
+      "tmdb": 1515392,
+      "imdb": "tt37593192"
+     }
+    },
+    {
+     "id": "C60ED149849D4B47BCF1E15205FF0CAD",
+     "ref": "v:C60ED149849D4B47BCF1E15205FF0CAD:1",
+     "title": "Permafrost",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/mNZaZeP0CDPDPxrtfyuoAVzLltb.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/bVH15dCOu7C0Z6nOWWyUVBIkB6e.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/bVH15dCOu7C0Z6nOWWyUVBIkB6e.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/z8yMHT2K3bbh9TtgTL0te0aMT4L.png",
+     "art": {
+      "backdrop": "/bVH15dCOu7C0Z6nOWWyUVBIkB6e.jpg",
+      "logo": "/z8yMHT2K3bbh9TtgTL0te0aMT4L.png"
+     },
+     "ids": {
+      "tmdb": 1625106,
+      "imdb": "tt39396318"
+     }
+    },
+    {
+     "id": "37106EA76EEC47E4A53A572D88F0EA09",
+     "ref": "v:37106EA76EEC47E4A53A572D88F0EA09:1",
+     "title": "El peso de la ley",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/hTT42eBEiYcpgRormrS8re82Nt9.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/4klejBUCWsq2F9GHB5EH5mQdFOg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/4klejBUCWsq2F9GHB5EH5mQdFOg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/iMz5iCpDK7tHe3em7toWK163A3R.png",
+     "art": {
+      "backdrop": "/4klejBUCWsq2F9GHB5EH5mQdFOg.jpg",
+      "logo": "/iMz5iCpDK7tHe3em7toWK163A3R.png"
+     },
+     "ids": {
+      "tmdb": 1433583,
+      "imdb": "tt10794054"
+     }
+    },
+    {
+     "id": "C5C5AA2CAC39447A86E8B38304E73650",
+     "ref": "v:C5C5AA2CAC39447A86E8B38304E73650:1",
+     "title": "La nación está en jaque",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.9,
+     "poster": "https://image.tmdb.org/t/p/w342/wn887z5xGtmIzpYjjkQa9Flh4ek.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/jgptSnM65Xge0Wzi79izLe0XtR3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/jgptSnM65Xge0Wzi79izLe0XtR3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/bBXMQwtU4yjLdK2kY5NTX1jUn57.png",
+     "art": {
+      "backdrop": "/jgptSnM65Xge0Wzi79izLe0XtR3.jpg",
+      "logo": "/bBXMQwtU4yjLdK2kY5NTX1jUn57.png"
+     },
+     "ids": {
+      "tmdb": 1052577,
+      "imdb": "tt32375006"
+     }
+    },
+    {
+     "id": "CFD3AEC3AE844B0BAD4CDB78098EED95",
+     "ref": "v:CFD3AEC3AE844B0BAD4CDB78098EED95:1",
+     "title": "Entrega Al Límite",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/pmjSjZtFOYDWhAs4B2AbBE8hTQf.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/npXZNWjOEYrqdMDPQ11SGBrXqAG.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/npXZNWjOEYrqdMDPQ11SGBrXqAG.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/lit9QdIoQP4eEfKmUn4APRQYCx7.png",
+     "art": {
+      "backdrop": "/npXZNWjOEYrqdMDPQ11SGBrXqAG.jpg",
+      "logo": "/lit9QdIoQP4eEfKmUn4APRQYCx7.png"
+     },
+     "ids": {
+      "tmdb": 1377237,
+      "imdb": "tt31349844"
+     }
+    },
+    {
+     "id": "EFDFB11F91E54848ABCDE1A69AB208E2",
+     "ref": "v:EFDFB11F91E54848ABCDE1A69AB208E2:1",
+     "title": "Aniquilación",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.4,
+     "poster": "https://image.tmdb.org/t/p/w342/bKq74yT1Gca4JCd7E6IAHPLWBg0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/pmPXXniQlb4EdYY0gVZO90rf54F.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/pmPXXniQlb4EdYY0gVZO90rf54F.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3DTlZqXyNPcl5A6116r1ZCo7Plc.png",
+     "art": {
+      "backdrop": "/pmPXXniQlb4EdYY0gVZO90rf54F.jpg",
+      "logo": "/3DTlZqXyNPcl5A6116r1ZCo7Plc.png"
+     },
+     "ids": {
+      "tmdb": 1284046,
+      "imdb": "tt32268691"
+     }
+    },
+    {
+     "id": "B884D3C3FD9E4C96A76710B22D0C3154",
+     "ref": "v:B884D3C3FD9E4C96A76710B22D0C3154:1",
+     "title": "La Guerra De Los Últimos",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.4,
+     "poster": "https://image.tmdb.org/t/p/w342/yLF5V8Ca1cyp8avqABzTZuoHc2K.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3k7GzxOdLZkN3eZsuhLi2eRzkXO.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3k7GzxOdLZkN3eZsuhLi2eRzkXO.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/oixOdxzI5u9qIeCr9TF2LyCCEZV.png",
+     "art": {
+      "backdrop": "/3k7GzxOdLZkN3eZsuhLi2eRzkXO.jpg",
+      "logo": "/oixOdxzI5u9qIeCr9TF2LyCCEZV.png"
+     },
+     "ids": {
+      "tmdb": 1384216,
+      "imdb": "tt21285562"
+     }
+    },
+    {
+     "id": "03489A0B04754CA4A206BAE2CD49ABCB",
+     "ref": "v:03489A0B04754CA4A206BAE2CD49ABCB:1",
+     "title": "Código: Venganza",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.7,
+     "poster": "https://image.tmdb.org/t/p/w342/5zmLk7K4wHWG68OlniFzrNrZjJE.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qDa0fqDqIBCovRp975RvtGPcuN3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qDa0fqDqIBCovRp975RvtGPcuN3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/11mQMODU9tmLHC9lknnts5BfSz0.png",
+     "art": {
+      "backdrop": "/qDa0fqDqIBCovRp975RvtGPcuN3.jpg",
+      "logo": "/11mQMODU9tmLHC9lknnts5BfSz0.png"
+     },
+     "ids": {
+      "tmdb": 1288445,
+      "imdb": "tt32338669"
+     }
+    },
+    {
+     "id": "DBE3266982924A54A3FE308ABAECD788",
+     "ref": "v:DBE3266982924A54A3FE308ABAECD788:1",
+     "title": "Transacción peligrosa 3",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 3.7,
+     "poster": "https://image.tmdb.org/t/p/w342/dtS2PeUGehUDOzOcI1dHdFTfrSO.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/iar5GAkSX1LswFFxMTbHHR3zxMf.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/iar5GAkSX1LswFFxMTbHHR3zxMf.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/8NX74FfO4D5oFbCFxJ6CAkvEMR3.png",
+     "art": {
+      "backdrop": "/iar5GAkSX1LswFFxMTbHHR3zxMf.jpg",
+      "logo": "/8NX74FfO4D5oFbCFxJ6CAkvEMR3.png"
+     },
+     "ids": {
+      "tmdb": 1458215,
+      "imdb": "tt36415524"
+     }
+    },
+    {
+     "id": "EC66445E6E0D46BBBBBC0C6F34687A6E",
+     "ref": "v:EC66445E6E0D46BBBBBC0C6F34687A6E:1",
+     "title": "Motor City",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.7,
+     "poster": "https://image.tmdb.org/t/p/w342/ca1kEKtTgMeCPipkcneVSPzj0NC.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/l7asYmqOad01F2u0oCMM8nQjoEP.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/l7asYmqOad01F2u0oCMM8nQjoEP.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/twdN05h7S7MfQ1NktoO8DCXO6MN.png",
+     "art": {
+      "backdrop": "/l7asYmqOad01F2u0oCMM8nQjoEP.jpg",
+      "logo": "/twdN05h7S7MfQ1NktoO8DCXO6MN.png"
+     },
+     "ids": {
+      "tmdb": 87513,
+      "imdb": "tt2012616"
+     }
+    },
+    {
+     "id": "F80B2F4AF52E4FA19DB541F2031873AB",
+     "ref": "v:F80B2F4AF52E4FA19DB541F2031873AB:1",
+     "title": "La Odisea",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.4,
+     "poster": "https://image.tmdb.org/t/p/w342/wLSZhzbKI2lwYkS1uRjHyfi8CPQ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/is9LO2rtFM2T43XOYw2HGQ2ECo2.png",
+     "art": {
+      "backdrop": "/n3D2Lmwomtbc4SZFO8hLtLL0b5q.jpg",
+      "logo": "/is9LO2rtFM2T43XOYw2HGQ2ECo2.png"
+     },
+     "ids": {
+      "tmdb": 1368337,
+      "imdb": "tt33764258"
+     }
+    },
+    {
+     "id": "E0458BFE09874EA789DCC2189F05A4EE",
+     "ref": "v:E0458BFE09874EA789DCC2189F05A4EE:1",
+     "title": "Supervivenc.IA",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 3.3,
+     "poster": "https://image.tmdb.org/t/p/w342/aLz1WxlJ7dYbtV0VrQFzQlfX8kC.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/8FJAKAcMHcjivv0uYAAGsA6DNJf.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/8FJAKAcMHcjivv0uYAAGsA6DNJf.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/xbL9bfY8dzdx0MsKPY21xgNbZL3.png",
+     "art": {
+      "backdrop": "/8FJAKAcMHcjivv0uYAAGsA6DNJf.jpg",
+      "logo": "/xbL9bfY8dzdx0MsKPY21xgNbZL3.png"
+     },
+     "ids": {
+      "tmdb": 1366242,
+      "imdb": "tt33363428"
+     }
+    },
+    {
+     "id": "C33BBCBBB0304E53980899FC5DC9F05B",
+     "ref": "v:C33BBCBBB0304E53980899FC5DC9F05B:1",
+     "title": "Zona Cero",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/xGgRmpAVe1jmkZp5Z3SS4cKeMvp.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/d0cAVcNi369hXwwl8PKRN3QY9nY.png",
+     "art": {
+      "backdrop": "/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+      "logo": "/d0cAVcNi369hXwwl8PKRN3QY9nY.png"
+     },
+     "ids": {
+      "tmdb": 1375646,
+      "imdb": "tt34385135"
+     }
+    },
+    {
+     "id": "A58FC839EFAE4BBC97EB59FB58C960AF",
+     "ref": "v:A58FC839EFAE4BBC97EB59FB58C960AF:1",
+     "title": "Kartavya",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/oYPDvodtuDxoIFrZPGeGb4kfzof.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/3uDyPIGNZ6OxGPaFgGs47JhNUuK.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/3uDyPIGNZ6OxGPaFgGs47JhNUuK.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/tTfolU4nZxHv3FZ9z387eJXgbBd.png",
+     "art": {
+      "backdrop": "/3uDyPIGNZ6OxGPaFgGs47JhNUuK.jpg",
+      "logo": "/tTfolU4nZxHv3FZ9z387eJXgbBd.png"
+     },
+     "ids": {
+      "tmdb": 1628367,
+      "imdb": "tt39664733"
+     }
+    },
+    {
+     "id": "AEF4F1C90B004FABAC1F46FE04B716E8",
+     "ref": "v:AEF4F1C90B004FABAC1F46FE04B716E8:1",
+     "title": "Máquina de guerra",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.0,
+     "poster": "https://image.tmdb.org/t/p/w342/5C18uOTbDZRvVIZcVRO747k2fUi.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/6yeVcxFR0j08vlv2OlL6zbewm4D.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/6yeVcxFR0j08vlv2OlL6zbewm4D.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/72I2CuBl7ArEgv4rijdnVvd3WOS.png",
+     "art": {
+      "backdrop": "/6yeVcxFR0j08vlv2OlL6zbewm4D.jpg",
+      "logo": "/72I2CuBl7ArEgv4rijdnVvd3WOS.png"
+     },
+     "ids": {
+      "tmdb": 1265609,
+      "imdb": "tt15940132"
+     }
+    }
+   ]
+  },
+  {
+   "id": "terror",
+   "title": "Terror 2026",
+   "titleEn": "Horror 2026",
+   "ref": "filter:3723:2026:Horror",
+   "items": [
+    {
+     "id": "805FA8E1A1824BB9BED647BF963FD7F7",
+     "ref": "v:805FA8E1A1824BB9BED647BF963FD7F7:1",
+     "title": "Poseido",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.3,
+     "poster": "https://image.tmdb.org/t/p/w342/koUQCjkTUAS29V9jBUrOeaUBy1U.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qz8m7DGpuhc4RJmCbHsdueQKkTg.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qz8m7DGpuhc4RJmCbHsdueQKkTg.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nYZFNHXdxr2flYB1J8iCn0hQ0hj.png",
+     "art": {
+      "backdrop": "/qz8m7DGpuhc4RJmCbHsdueQKkTg.jpg",
+      "logo": "/nYZFNHXdxr2flYB1J8iCn0hQ0hj.png"
+     },
+     "ids": {
+      "tmdb": 1280300,
+      "imdb": "tt1776340"
+     }
+    },
+    {
+     "id": "8A82C837C90E4A4EBD66BE1634FD6377",
+     "ref": "v:8A82C837C90E4A4EBD66BE1634FD6377:1",
+     "title": "Virtuosas",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.0,
+     "poster": "https://image.tmdb.org/t/p/w342/v9wSMFf9Ysj40aHHUJ1VeLStZWn.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/x4SK7QQPUjDCi9Q95PCR5Ckpip1.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/x4SK7QQPUjDCi9Q95PCR5Ckpip1.jpg",
+     "art": {
+      "backdrop": "/x4SK7QQPUjDCi9Q95PCR5Ckpip1.jpg"
+     },
+     "ids": {
+      "tmdb": 1419806,
+      "imdb": "tt33481268"
+     }
+    },
+    {
+     "id": "0E59E1FDB47E4D8682F87A5FDE974C6A",
+     "ref": "v:0E59E1FDB47E4D8682F87A5FDE974C6A:1",
+     "title": "La Noche Del Demonio: Están Entre Nosotros",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.2,
+     "poster": "https://image.tmdb.org/t/p/w342/uIMddTcnM9P6PrJiDjsXIeYp902.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/w2xDGa1252imRPgCbiY48AbkRBn.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/w2xDGa1252imRPgCbiY48AbkRBn.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/7Hl53bdUsDm7rfEjKNQsg5BNQbS.png",
+     "art": {
+      "backdrop": "/w2xDGa1252imRPgCbiY48AbkRBn.jpg",
+      "logo": "/7Hl53bdUsDm7rfEjKNQsg5BNQbS.png"
+     },
+     "ids": {
+      "tmdb": 1291595,
+      "imdb": "tt32393988"
+     }
+    },
+    {
+     "id": "25E0DCB2E7904B33BF07961549A4722C",
+     "ref": "v:25E0DCB2E7904B33BF07961549A4722C:1",
+     "title": "Black Box: Vuelo 298",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.1,
+     "poster": "https://image.tmdb.org/t/p/w342/aqYbvfF0BJGuK7r7CxBMd71QsDt.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ce0RjYfcgzQeiT3PjaARWv5PVQO.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ce0RjYfcgzQeiT3PjaARWv5PVQO.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/gMEXx8iPpPkDazGwOtRusar3ndF.png",
+     "art": {
+      "backdrop": "/ce0RjYfcgzQeiT3PjaARWv5PVQO.jpg",
+      "logo": "/gMEXx8iPpPkDazGwOtRusar3ndF.png"
+     },
+     "ids": {
+      "tmdb": 1321008,
+      "imdb": "tt32315584"
+     }
+    },
+    {
+     "id": "9DA2477263BE4C3E8F98A875F35F2450",
+     "ref": "v:9DA2477263BE4C3E8F98A875F35F2450:1",
+     "title": "Scary Movie: Terroríficamente Incorrecta",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.2,
+     "poster": "https://image.tmdb.org/t/p/w342/qhGf7btEU9hcGz3A0lneNptJKL7.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/xWBiXclrRmTggQHMRsIn84YHavs.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/xWBiXclrRmTggQHMRsIn84YHavs.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/dc4eVKjO1t5P2RqeH0D9WAM2Gt4.png",
+     "art": {
+      "backdrop": "/xWBiXclrRmTggQHMRsIn84YHavs.jpg",
+      "logo": "/dc4eVKjO1t5P2RqeH0D9WAM2Gt4.png"
+     },
+     "ids": {
+      "tmdb": 1273221,
+      "imdb": "tt32093575"
+     }
+    },
+    {
+     "id": "89BCC1E3AAEA462681053FEAF1EBDF9B",
+     "ref": "v:89BCC1E3AAEA462681053FEAF1EBDF9B:1",
+     "title": "Backrooms: sin salida",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.0,
+     "poster": "https://image.tmdb.org/t/p/w342/ur2yYTVGPkEDmLdoQ1Obm2RKXuU.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/QNE9Ihuas4duMHJYGQgAcuRtXz.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/QNE9Ihuas4duMHJYGQgAcuRtXz.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/c7HrVvIzUk82zhhV1VawfOqk5IH.png",
+     "art": {
+      "backdrop": "/QNE9Ihuas4duMHJYGQgAcuRtXz.jpg",
+      "logo": "/c7HrVvIzUk82zhhV1VawfOqk5IH.png"
+     },
+     "ids": {
+      "tmdb": 1083381,
+      "imdb": "tt26657236"
+     }
+    },
+    {
+     "id": "E141095B3CA4434EA64F76064FA88EEF",
+     "ref": "v:E141095B3CA4434EA64F76064FA88EEF:1",
+     "title": "Zona Cero",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/xGgRmpAVe1jmkZp5Z3SS4cKeMvp.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/d0cAVcNi369hXwwl8PKRN3QY9nY.png",
+     "art": {
+      "backdrop": "/iGViga8sDCET1S6GfwOlAbuhSGQ.jpg",
+      "logo": "/d0cAVcNi369hXwwl8PKRN3QY9nY.png"
+     },
+     "ids": {
+      "tmdb": 1375646,
+      "imdb": "tt34385135"
+     }
+    },
+    {
+     "id": "C581C6AF82B1422A9E9340433F1B8E16",
+     "ref": "v:C581C6AF82B1422A9E9340433F1B8E16:1",
+     "title": "El Carrusel Mágico De Monkey",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.7,
+     "poster": "https://image.tmdb.org/t/p/w342/qZ9T1MQ2PrjAjAJ8DRB4c8gChJX.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/w4ssqWwSiSumZve63L1gtXd3bC5.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/w4ssqWwSiSumZve63L1gtXd3bC5.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/zqs1sZpjXd8GvChChNkIFbf4BDB.png",
+     "art": {
+      "backdrop": "/w4ssqWwSiSumZve63L1gtXd3bC5.jpg",
+      "logo": "/zqs1sZpjXd8GvChChNkIFbf4BDB.png"
+     },
+     "ids": {
+      "tmdb": 1314829,
+      "imdb": "tt32881442"
+     }
+    },
+    {
+     "id": "E6ADA52E6ED043D88CDB0D1A03A70B00",
+     "ref": "v:E6ADA52E6ED043D88CDB0D1A03A70B00:1",
+     "title": "Obsesión",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.1,
+     "poster": "https://image.tmdb.org/t/p/w342/ohi9xvbBUymM4SuIOSlt1xbLRQQ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/5lTZyuBTNOfawsfPT8Q0cIg6qAF.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/5lTZyuBTNOfawsfPT8Q0cIg6qAF.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/yagcrMS95Zg3ybh2gTg0aspEAvz.png",
+     "art": {
+      "backdrop": "/5lTZyuBTNOfawsfPT8Q0cIg6qAF.jpg",
+      "logo": "/yagcrMS95Zg3ybh2gTg0aspEAvz.png"
+     },
+     "ids": {
+      "tmdb": 1339713,
+      "imdb": "tt37287335"
+     }
+    },
+    {
+     "id": "AD9482ECB38148088C2777A304CE6E22",
+     "ref": "v:AD9482ECB38148088C2777A304CE6E22:1",
+     "title": "La posesión de la momia",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.4,
+     "poster": "https://image.tmdb.org/t/p/w342/btXGqRlctQdbML6ifPmacZuykcC.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/wr8k3DsJvqlFeR3xE1xfIsasNUb.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/wr8k3DsJvqlFeR3xE1xfIsasNUb.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/engdnLDKNkxkADJCE3CP72nPDzh.png",
+     "art": {
+      "backdrop": "/wr8k3DsJvqlFeR3xE1xfIsasNUb.jpg",
+      "logo": "/engdnLDKNkxkADJCE3CP72nPDzh.png"
+     },
+     "ids": {
+      "tmdb": 1304313,
+      "imdb": "tt32612507"
+     }
+    },
+    {
+     "id": "0FB43E4578CB493BA339F4A7152203D4",
+     "ref": "v:0FB43E4578CB493BA339F4A7152203D4:1",
+     "title": "Touch Me",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.1,
+     "poster": "https://image.tmdb.org/t/p/w342/x7ODOAUIPvv0cUp1HNVUqYcYrw0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kQ3V85ke3LKA4dnww2tH42bsZfX.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kQ3V85ke3LKA4dnww2tH42bsZfX.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/aqCUkvR1jPczkNiRzw8t5kYS6fD.png",
+     "art": {
+      "backdrop": "/kQ3V85ke3LKA4dnww2tH42bsZfX.jpg",
+      "logo": "/aqCUkvR1jPczkNiRzw8t5kYS6fD.png"
+     },
+     "ids": {
+      "tmdb": 1400763,
+      "imdb": "tt34967068"
+     }
+    },
+    {
+     "id": "6BBFA2B578D2454E86F72D2A1A28229F",
+     "ref": "v:6BBFA2B578D2454E86F72D2A1A28229F:1",
+     "title": "Haternet",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.6,
+     "poster": "https://image.tmdb.org/t/p/w342/fsggVA1fbeEuxfyZdpVEBKrfP0A.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/rmD2wpfk7p02FpoqEc0MHxr3nqj.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/rmD2wpfk7p02FpoqEc0MHxr3nqj.jpg",
+     "art": {
+      "backdrop": "/rmD2wpfk7p02FpoqEc0MHxr3nqj.jpg"
+     },
+     "ids": {
+      "tmdb": 1651992,
+      "imdb": "tt41159876"
+     }
+    },
+    {
+     "id": "AE5AFB5B614D41139348ACCF2AD21970",
+     "ref": "v:AE5AFB5B614D41139348ACCF2AD21970:1",
+     "title": "El vestido",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.3,
+     "poster": "https://image.tmdb.org/t/p/w342/2SoHOeFWgF4pP9yVlEch76ja7r5.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ftfnS4ABocBNkwrvkIjkkxaBjgH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ftfnS4ABocBNkwrvkIjkkxaBjgH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/k9rCF3oTTWFiPYiNyVfQeBntpDe.png",
+     "art": {
+      "backdrop": "/ftfnS4ABocBNkwrvkIjkkxaBjgH.jpg",
+      "logo": "/k9rCF3oTTWFiPYiNyVfQeBntpDe.png"
+     },
+     "ids": {
+      "tmdb": 1474226,
+      "imdb": "tt36822366"
+     }
+    },
+    {
+     "id": "5FC3CE2CF4E642EEB0F248825BD80915",
+     "ref": "v:5FC3CE2CF4E642EEB0F248825BD80915:1",
+     "title": "Kraken",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.9,
+     "poster": "https://image.tmdb.org/t/p/w342/xViUAAAPwDvb7oCy1ZuZi5dZ1su.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/sN3DRrHA6ieb982e4lXuqCYtYfZ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/sN3DRrHA6ieb982e4lXuqCYtYfZ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5ouARJw4fh0XZwrBTTAI5mTp1Zd.png",
+     "art": {
+      "backdrop": "/sN3DRrHA6ieb982e4lXuqCYtYfZ.jpg",
+      "logo": "/5ouARJw4fh0XZwrBTTAI5mTp1Zd.png"
+     },
+     "ids": {
+      "tmdb": 1110034,
+      "imdb": "tt19838566"
+     }
+    },
+    {
+     "id": "DA16942D45C14CD0A3807D25F9EA131C",
+     "ref": "v:DA16942D45C14CD0A3807D25F9EA131C:1",
+     "title": "El bufón 2",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 4.9,
+     "poster": "https://image.tmdb.org/t/p/w342/tAbqhMUu5cgr1ChnBzmtqSHDfUB.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/yZtnGzfZER0QU7ZG4r4RaZAaXJH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/yZtnGzfZER0QU7ZG4r4RaZAaXJH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/b0B1iwUGkcJWQZkzRoDmyxOk0WA.png",
+     "art": {
+      "backdrop": "/yZtnGzfZER0QU7ZG4r4RaZAaXJH.jpg",
+      "logo": "/b0B1iwUGkcJWQZkzRoDmyxOk0WA.png"
+     },
+     "ids": {
+      "tmdb": 1519168,
+      "imdb": "tt37334010"
+     }
+    }
+   ]
+  },
+  {
+   "id": "comedia",
+   "title": "Comedia 2026",
+   "titleEn": "Comedy 2026",
+   "ref": "filter:3723:2026:Comedy",
+   "items": [
+    {
+     "id": "E66AADF7BB224B20984DB1C151AA961C",
+     "ref": "v:E66AADF7BB224B20984DB1C151AA961C:1",
+     "title": "La galerista",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.1,
+     "poster": "https://image.tmdb.org/t/p/w342/nUtibT5DJzOUOBbBHcVquRnmEqI.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/wGhCtIvzi9GSV6v2WymX7GQfxuT.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/wGhCtIvzi9GSV6v2WymX7GQfxuT.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/vkdQvTWf5VYYIhAz6nHLBaGWI87.png",
+     "art": {
+      "backdrop": "/wGhCtIvzi9GSV6v2WymX7GQfxuT.jpg",
+      "logo": "/vkdQvTWf5VYYIhAz6nHLBaGWI87.png"
+     },
+     "ids": {
+      "tmdb": 1379537,
+      "imdb": "tt34382912"
+     }
+    },
+    {
+     "id": "66E268CC28FF435387DFF6F829EF3CEC",
+     "ref": "v:66E268CC28FF435387DFF6F829EF3CEC:1",
+     "title": "El intercambio navideño",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/l6xV0nnhK2KgoZzFh4gPopBsVcY.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/tiwSeVdbQSEb1FgjQbZvIGrYvLo.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/tiwSeVdbQSEb1FgjQbZvIGrYvLo.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/pkz9sk8HZxSZx9ftu8u4ix3lcLw.png",
+     "art": {
+      "backdrop": "/tiwSeVdbQSEb1FgjQbZvIGrYvLo.jpg",
+      "logo": "/pkz9sk8HZxSZx9ftu8u4ix3lcLw.png"
+     },
+     "ids": {
+      "tmdb": 1757174,
+      "imdb": "tt39313557"
+     }
+    },
+    {
+     "id": "07B87B48C5FE4177981A281DF6B62F8E",
+     "ref": "v:07B87B48C5FE4177981A281DF6B62F8E:1",
+     "title": "Rivales en la nieve",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/ftCr0HXk945B19kJw3fO2L9n8yI.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/b3MbHuttVNFZgGp3whfo6Pk3yYV.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/b3MbHuttVNFZgGp3whfo6Pk3yYV.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/zXUYAIEO90v1GLvIa7PMaevRxNp.png",
+     "art": {
+      "backdrop": "/b3MbHuttVNFZgGp3whfo6Pk3yYV.jpg",
+      "logo": "/zXUYAIEO90v1GLvIa7PMaevRxNp.png"
+     },
+     "ids": {
+      "tmdb": 1611767,
+      "imdb": "tt39316936"
+     }
+    },
+    {
+     "id": "343418416282432283945400AFA73CEB",
+     "ref": "v:343418416282432283945400AFA73CEB:1",
+     "title": "Encontrando la Navidad",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.3,
+     "poster": "https://image.tmdb.org/t/p/w342/8k1nIt8TjMk45qngCDUa1k3L5uG.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/y1qwFKNJhdlsknjpTI3Eob8yLvd.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/y1qwFKNJhdlsknjpTI3Eob8yLvd.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/jtmllh4om3HnflbwaYsZa4WUlOk.png",
+     "art": {
+      "backdrop": "/y1qwFKNJhdlsknjpTI3Eob8yLvd.jpg",
+      "logo": "/jtmllh4om3HnflbwaYsZa4WUlOk.png"
+     },
+     "ids": {
+      "tmdb": 1578488,
+      "imdb": "tt19499670"
+     }
+    },
+    {
+     "id": "DBFD23A87C404F33A2465E376CD4C507",
+     "ref": "v:DBFD23A87C404F33A2465E376CD4C507:1",
+     "title": "La razón de estar contigo: Una Navidad perfecta",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/eixA3LDfxqMKpz2L8uIM1kTIJ8g.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/hhQT0TySg3LXCE8BEPpfPJ5zJA2.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/hhQT0TySg3LXCE8BEPpfPJ5zJA2.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/apppQpEdq4mRFXytmvbS2SXy1Ec.png",
+     "art": {
+      "backdrop": "/hhQT0TySg3LXCE8BEPpfPJ5zJA2.jpg",
+      "logo": "/apppQpEdq4mRFXytmvbS2SXy1Ec.png"
+     },
+     "ids": {
+      "tmdb": 1570488,
+      "imdb": "tt38515310"
+     }
+    },
+    {
+     "id": "31C630C0DFAF4748A96EAD0BBF27C75F",
+     "ref": "v:31C630C0DFAF4748A96EAD0BBF27C75F:1",
+     "title": "Amarte",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.3,
+     "poster": "https://image.tmdb.org/t/p/w342/atD4FBdsa6QE1u3V5a428PL4ZD3.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/s1Uoi2ges2bwflWlHzX5DubGgfx.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/s1Uoi2ges2bwflWlHzX5DubGgfx.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/9JNAzLEv9LgMQKn1maf9m4VObR1.png",
+     "art": {
+      "backdrop": "/s1Uoi2ges2bwflWlHzX5DubGgfx.jpg",
+      "logo": "/9JNAzLEv9LgMQKn1maf9m4VObR1.png"
+     },
+     "ids": {
+      "tmdb": 1751598,
+      "imdb": "tt43400648"
+     }
+    },
+    {
+     "id": "0C8FBD51EA1B4BD3B57B18B08628EA58",
+     "ref": "v:0C8FBD51EA1B4BD3B57B18B08628EA58:1",
+     "title": "Escondida en mi cabeza",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.8,
+     "poster": "https://image.tmdb.org/t/p/w342/bkiAtGRwXhqa0EKmBYrkbx94Rzw.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/yyeLKMyd2tqr36R0dMzFe9BQo2r.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/yyeLKMyd2tqr36R0dMzFe9BQo2r.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/8PeOCjgbeff2hR3cuvzVtqnCTWY.png",
+     "art": {
+      "backdrop": "/yyeLKMyd2tqr36R0dMzFe9BQo2r.jpg",
+      "logo": "/8PeOCjgbeff2hR3cuvzVtqnCTWY.png"
+     },
+     "ids": {
+      "tmdb": 1760646,
+      "imdb": "tt38973867"
+     }
+    },
+    {
+     "id": "CDC7F8A1412B45B8BDF0A52977A05EB7",
+     "ref": "v:CDC7F8A1412B45B8BDF0A52977A05EB7:1",
+     "title": "La hipótesis del amor",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/ylrSdW6fZYwaInYH6WAqvIEnSiV.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/o7Oy9Gbx1CCyaweL8xUhtMW4Puq.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/o7Oy9Gbx1CCyaweL8xUhtMW4Puq.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/oZmd0fSmGcDsKubkdyOkbonYyAN.png",
+     "art": {
+      "backdrop": "/o7Oy9Gbx1CCyaweL8xUhtMW4Puq.jpg",
+      "logo": "/oZmd0fSmGcDsKubkdyOkbonYyAN.png"
+     },
+     "ids": {
+      "tmdb": 1032863,
+      "imdb": "tt22526100"
+     }
+    },
+    {
+     "id": "05E86CBA987E4729BE32B8B8B937FF09",
+     "ref": "v:05E86CBA987E4729BE32B8B8B937FF09:1",
+     "title": "Hechizo de amor: La magia continúa",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.3,
+     "poster": "https://image.tmdb.org/t/p/w342/xCXznyg1BOAKISMuduRJLtcAgCR.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/oIglj0Jy9duG4LnrRUpH8n001Pk.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/oIglj0Jy9duG4LnrRUpH8n001Pk.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/afXdtUxZ6GLmwB9OFY8itrXRzsC.png",
+     "art": {
+      "backdrop": "/oIglj0Jy9duG4LnrRUpH8n001Pk.jpg",
+      "logo": "/afXdtUxZ6GLmwB9OFY8itrXRzsC.png"
+     },
+     "ids": {
+      "tmdb": 1302904,
+      "imdb": "tt32588798"
+     }
+    },
+    {
+     "id": "96F93609E8994684B54CB615610C5194",
+     "ref": "v:96F93609E8994684B54CB615610C5194:1",
+     "title": "El último mono",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.5,
+     "poster": "https://image.tmdb.org/t/p/w342/603Zy2koCMNoRhmVac95awhMF3J.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/11Byvo89SfRQyu1RsBo44TJmzzO.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/11Byvo89SfRQyu1RsBo44TJmzzO.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/59WnGe0scgHrw71O4rdKy0qEt9X.png",
+     "art": {
+      "backdrop": "/11Byvo89SfRQyu1RsBo44TJmzzO.jpg",
+      "logo": "/59WnGe0scgHrw71O4rdKy0qEt9X.png"
+     },
+     "ids": {
+      "tmdb": 1614289,
+      "imdb": "tt38991398"
+     }
+    },
+    {
+     "id": "02AC408CB54847D0BA6398A2F9631674",
+     "ref": "v:02AC408CB54847D0BA6398A2F9631674:1",
+     "title": "Quiero Tu Sexo",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/elfSneOaK7vJaIr7DgLYJ0Fvj4c.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/34z9eBtEBv6QoroLuUA55cU3e8Q.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/34z9eBtEBv6QoroLuUA55cU3e8Q.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/s6DsNWLvZeHFFS2TfRqEXny4uzn.png",
+     "art": {
+      "backdrop": "/34z9eBtEBv6QoroLuUA55cU3e8Q.jpg",
+      "logo": "/s6DsNWLvZeHFFS2TfRqEXny4uzn.png"
+     },
+     "ids": {
+      "tmdb": 1288059,
+      "imdb": "tt32332915"
+     }
+    },
+    {
+     "id": "262A8F1AB6594A50B145BF82913F45E0",
+     "ref": "v:262A8F1AB6594A50B145BF82913F45E0:1",
+     "title": "Jim Queen",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.6,
+     "poster": "https://image.tmdb.org/t/p/w342/mpF0hbb9Z0SUuYSxLK2PUYImFjJ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/vQw05sfFEVCVpysDAU5C8NU1gMO.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/vQw05sfFEVCVpysDAU5C8NU1gMO.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/sklIBCIYrlLTonOVEttCIMTfHcG.png",
+     "art": {
+      "backdrop": "/vQw05sfFEVCVpysDAU5C8NU1gMO.jpg",
+      "logo": "/sklIBCIYrlLTonOVEttCIMTfHcG.png"
+     },
+     "ids": {
+      "tmdb": 1061798,
+      "imdb": "tt36955518"
+     }
+    },
+    {
+     "id": "EA6F6A39C4E348D0ADC731CAE8D5EFB8",
+     "ref": "v:EA6F6A39C4E348D0ADC731CAE8D5EFB8:1",
+     "title": "Proyecto Fin del mundo",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.3,
+     "poster": "https://image.tmdb.org/t/p/w342/7lwOTxajURKEWO6gI370NTrVdBO.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2I1OFQJ0L9T0dpU6FobKFWV2PxX.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2I1OFQJ0L9T0dpU6FobKFWV2PxX.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/knpfBHokNXzwLNZtxeGbkI8oyF5.png",
+     "art": {
+      "backdrop": "/2I1OFQJ0L9T0dpU6FobKFWV2PxX.jpg",
+      "logo": "/knpfBHokNXzwLNZtxeGbkI8oyF5.png"
+     },
+     "ids": {
+      "tmdb": 687163,
+      "imdb": "tt12042730"
+     }
+    },
+    {
+     "id": "E17DC21034EB4D8E8EC937DA04BFE441",
+     "ref": "v:E17DC21034EB4D8E8EC937DA04BFE441:1",
+     "title": "La última ronda en Venecia",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 7.0,
+     "poster": "https://image.tmdb.org/t/p/w342/bqnOWd5KhGCSsgNNpg7FFmgw7Ys.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/105dMBJGgkM0SzgjV62KzlMDdG8.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/105dMBJGgkM0SzgjV62KzlMDdG8.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/hmK4yHjpHfeKW1MEPYdzCDftAXo.png",
+     "art": {
+      "backdrop": "/105dMBJGgkM0SzgjV62KzlMDdG8.jpg",
+      "logo": "/hmK4yHjpHfeKW1MEPYdzCDftAXo.png"
+     },
+     "ids": {
+      "tmdb": 1462322,
+      "imdb": "tt36491632"
+     }
+    }
+   ]
+  },
+  {
+   "id": "drama",
+   "title": "Drama 2026",
+   "titleEn": "Drama 2026",
+   "ref": "filter:3723:2026:Drama",
+   "items": [
+    {
+     "id": "D1085C936ACD447EB75267306B82077E",
+     "ref": "v:D1085C936ACD447EB75267306B82077E:1",
+     "title": "En nombre de otro",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.6,
+     "poster": "https://image.tmdb.org/t/p/w342/jDvblc6nOYnOY21gOADJwxMJMgj.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/o8lwVSOsDpSrnxPi3C10lx1bPj3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/o8lwVSOsDpSrnxPi3C10lx1bPj3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/9TzYoWg1zQ3LgUQdlB04mN1ufpc.png",
+     "art": {
+      "backdrop": "/o8lwVSOsDpSrnxPi3C10lx1bPj3.jpg",
+      "logo": "/9TzYoWg1zQ3LgUQdlB04mN1ufpc.png"
+     },
+     "ids": {
+      "tmdb": 1623160,
+      "imdb": "tt38973703"
+     }
+    },
+    {
+     "id": "4B8315A1312749A49EC4A2AC02482AA4",
+     "ref": "v:4B8315A1312749A49EC4A2AC02482AA4:1",
+     "title": "Secretos",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/kqqFIBNNj9UCFsyPpDEpqgv33qu.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kIRulLmC9Q4UlQXqs5om4LxS40Y.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kIRulLmC9Q4UlQXqs5om4LxS40Y.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/cBYmX41EykmnYaezY8vUrxcG3vk.png",
+     "art": {
+      "backdrop": "/kIRulLmC9Q4UlQXqs5om4LxS40Y.jpg",
+      "logo": "/cBYmX41EykmnYaezY8vUrxcG3vk.png"
+     },
+     "ids": {
+      "tmdb": 1616675,
+      "imdb": "tt39370903"
+     }
+    },
+    {
+     "id": "0FD623AC562F4D0D97049696850532C7",
+     "ref": "v:0FD623AC562F4D0D97049696850532C7:1",
+     "title": "El niño",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.4,
+     "poster": "https://image.tmdb.org/t/p/w342/eEdONSVZOE4PanWM8QeRGK0tx2A.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kkierrbus8z4QpsexmSg8QSKqak.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kkierrbus8z4QpsexmSg8QSKqak.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/f4AKa9cF8Lr9Cc77gv83uELxRDt.png",
+     "art": {
+      "backdrop": "/kkierrbus8z4QpsexmSg8QSKqak.jpg",
+      "logo": "/f4AKa9cF8Lr9Cc77gv83uELxRDt.png"
+     },
+     "ids": {
+      "tmdb": 1506401,
+      "imdb": "tt36823912"
+     }
+    },
+    {
+     "id": "8E756DAC40C44FFA81016C41ACFA00B3",
+     "ref": "v:8E756DAC40C44FFA81016C41ACFA00B3:1",
+     "title": "Velocidad y Deseo",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/dL0nwYw4CC0164W4kM663Rgi1ZL.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/hbz4aeVsjnKb2HRoFbbr46Egh8y.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/hbz4aeVsjnKb2HRoFbbr46Egh8y.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/rnOjLGAWctuxu7I5lm8uD8USazE.png",
+     "art": {
+      "backdrop": "/hbz4aeVsjnKb2HRoFbbr46Egh8y.jpg",
+      "logo": "/rnOjLGAWctuxu7I5lm8uD8USazE.png"
+     },
+     "ids": {
+      "tmdb": 1596275,
+      "imdb": "tt37180686"
+     }
+    },
+    {
+     "id": "FACB6862934A4EF0B7B6F5A6AE2BF2D6",
+     "ref": "v:FACB6862934A4EF0B7B6F5A6AE2BF2D6:1",
+     "title": "Klara y el sol",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.4,
+     "poster": "https://image.tmdb.org/t/p/w342/3SqUP1VhwQJXMokXn346cR8Wi0a.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/wxggaclXGNdO0U8u8zd8Vn0A5lV.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/wxggaclXGNdO0U8u8zd8Vn0A5lV.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/1WaooOWDNXBmxcFIbzLllhXP7TQ.png",
+     "art": {
+      "backdrop": "/wxggaclXGNdO0U8u8zd8Vn0A5lV.jpg",
+      "logo": "/1WaooOWDNXBmxcFIbzLllhXP7TQ.png"
+     },
+     "ids": {
+      "tmdb": 858035,
+      "imdb": "tt14371256"
+     }
+    },
+    {
+     "id": "AEC10D02B66E4060A072CEA66B6C4BCE",
+     "ref": "v:AEC10D02B66E4060A072CEA66B6C4BCE:1",
+     "title": "La Casa",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.9,
+     "poster": "https://image.tmdb.org/t/p/w342/2E1fgmdvozawFWKcEwTraBQhw1o.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/pq6ig4vtiL2wzXgwWrdcvfA4dEz.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/pq6ig4vtiL2wzXgwWrdcvfA4dEz.jpg",
+     "art": {
+      "backdrop": "/pq6ig4vtiL2wzXgwWrdcvfA4dEz.jpg"
+     },
+     "ids": {
+      "tmdb": 1568759,
+      "imdb": "tt39674284"
+     }
+    },
+    {
+     "id": "F9AFF5DB52B44E8A944C12080B483C52",
+     "ref": "v:F9AFF5DB52B44E8A944C12080B483C52:1",
+     "title": "Pacifico",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/2cyYr8nWZ4CaWhpDttOm82ghr9M.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/u7QQMcfzis1UWEVrT239pJoP0hn.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/u7QQMcfzis1UWEVrT239pJoP0hn.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/gHF3eTbxQXjYd4T2DKlU3IytmXc.png",
+     "art": {
+      "backdrop": "/u7QQMcfzis1UWEVrT239pJoP0hn.jpg",
+      "logo": "/gHF3eTbxQXjYd4T2DKlU3IytmXc.png"
+     },
+     "ids": {
+      "tmdb": 1791526,
+      "imdb": "tt44112113"
+     }
+    },
+    {
+     "id": "BFBC05597DDD4E77B77915BC3F324365",
+     "ref": "v:BFBC05597DDD4E77B77915BC3F324365:1",
+     "title": "Verity: la sombra de un engaño",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/5j1YUuamobLACkzlkzvWfNuzFNg.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/cKetrF2dAnQ0AMV5i4BMOs41I5P.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/cKetrF2dAnQ0AMV5i4BMOs41I5P.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/hsfWhIrjietKp7FOj2xL3yAnWVC.png",
+     "art": {
+      "backdrop": "/cKetrF2dAnQ0AMV5i4BMOs41I5P.jpg",
+      "logo": "/hsfWhIrjietKp7FOj2xL3yAnWVC.png"
+     },
+     "ids": {
+      "tmdb": 1283515,
+      "imdb": "tt32261958"
+     }
+    },
+    {
+     "id": "FBED22C0463F4E2DBE11536E34578C5E",
+     "ref": "v:FBED22C0463F4E2DBE11536E34578C5E:1",
+     "title": "La bola negra",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.2,
+     "poster": "https://image.tmdb.org/t/p/w342/fbMdcemhmAed9jkKTzUKYoSpSnl.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/wM4LLukeBIfhjn7LcVP6VIced4p.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/wM4LLukeBIfhjn7LcVP6VIced4p.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3NLWrdKSkRY9CGkBqQi30txAAPN.png",
+     "art": {
+      "backdrop": "/wM4LLukeBIfhjn7LcVP6VIced4p.jpg",
+      "logo": "/3NLWrdKSkRY9CGkBqQi30txAAPN.png"
+     },
+     "ids": {
+      "tmdb": 1422041,
+      "imdb": "tt35511966"
+     }
+    },
+    {
+     "id": "200B761DD9FF4FF1B385055D0E76CB09",
+     "ref": "v:200B761DD9FF4FF1B385055D0E76CB09:1",
+     "title": "Pecados de verano",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/uFgbJ2MdkYM7efgt8y2rvgoTJHh.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/mvZW4OINNZ3EdIVI99Hy9p9gs4j.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/mvZW4OINNZ3EdIVI99Hy9p9gs4j.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/tCbIP5ptZtjh3TlLI8Z8K4JyeYv.png",
+     "art": {
+      "backdrop": "/mvZW4OINNZ3EdIVI99Hy9p9gs4j.jpg",
+      "logo": "/tCbIP5ptZtjh3TlLI8Z8K4JyeYv.png"
+     },
+     "ids": {
+      "tmdb": 1514835,
+      "imdb": "tt37597339"
+     }
+    },
+    {
+     "id": "29614852C1D14285A8BF4C0ABD1348BD",
+     "ref": "v:29614852C1D14285A8BF4C0ABD1348BD:1",
+     "title": "El día de la revelación",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/dPTa7jSIeaDhie2d9JSZr7qI0Tf.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/1e0KDRYKRPHiVNj8yQKYuU2jVyQ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/1e0KDRYKRPHiVNj8yQKYuU2jVyQ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/4LrAI6KiktRwVXbt0s3wxThYroN.png",
+     "art": {
+      "backdrop": "/1e0KDRYKRPHiVNj8yQKYuU2jVyQ.jpg",
+      "logo": "/4LrAI6KiktRwVXbt0s3wxThYroN.png"
+     },
+     "ids": {
+      "tmdb": 1275779,
+      "imdb": "tt15047880"
+     }
+    },
+    {
+     "id": "CEF389CCE21E41008D5ADF3D01DF78A1",
+     "ref": "v:CEF389CCE21E41008D5ADF3D01DF78A1:1",
+     "title": "Michael",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.7,
+     "poster": "https://image.tmdb.org/t/p/w342/2uK36ujoDXOfNiJ5Yp3raVprB51.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ufSwlnECLoUbBjPrFqEQcWBzHwc.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ufSwlnECLoUbBjPrFqEQcWBzHwc.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/6Q34kuByPGmsocjjbkn1DOaccz4.png",
+     "art": {
+      "backdrop": "/ufSwlnECLoUbBjPrFqEQcWBzHwc.jpg",
+      "logo": "/6Q34kuByPGmsocjjbkn1DOaccz4.png"
+     },
+     "ids": {
+      "tmdb": 936075,
+      "imdb": "tt11378946"
+     }
+    },
+    {
+     "id": "DC16334B3DF446ABA221298B69BAE855",
+     "ref": "v:DC16334B3DF446ABA221298B69BAE855:1",
+     "title": "Calcinación",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.8,
+     "poster": "https://image.tmdb.org/t/p/w342/8EfzHViyJucOI1R7124evenhKC8.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/7eeBN9k5meykV79FnosSvy7th5y.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/7eeBN9k5meykV79FnosSvy7th5y.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/9Y1w11sYM1qoPQe3i8Cl6A4YBeC.png",
+     "art": {
+      "backdrop": "/7eeBN9k5meykV79FnosSvy7th5y.jpg",
+      "logo": "/9Y1w11sYM1qoPQe3i8Cl6A4YBeC.png"
+     },
+     "ids": {
+      "tmdb": 1579471,
+      "imdb": "tt38113480"
+     }
+    },
+    {
+     "id": "0E13368846614178B718FBAD69ADD4AF",
+     "ref": "v:0E13368846614178B718FBAD69ADD4AF:1",
+     "title": "La memoria de las mariposas",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/to8XvlvFanAKVeAhaWlqaw4WJlt.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2MmHNGiB2JzOuJgkDTgPnrBd61o.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2MmHNGiB2JzOuJgkDTgPnrBd61o.jpg",
+     "art": {
+      "backdrop": "/2MmHNGiB2JzOuJgkDTgPnrBd61o.jpg"
+     },
+     "ids": {
+      "tmdb": 1524906,
+      "imdb": "tt32094197"
+     }
+    },
+    {
+     "id": "47550D9272D14CC5BA6B7A30BDC64D8F",
+     "ref": "v:47550D9272D14CC5BA6B7A30BDC64D8F:1",
+     "title": "Cielo",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 7.4,
+     "poster": "https://image.tmdb.org/t/p/w342/dpVncjyW5SuzGCYNpMwRIsbGAHb.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/fHAuCDNI0cAi6rW5guIpnNDWYNx.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/fHAuCDNI0cAi6rW5guIpnNDWYNx.jpg",
+     "art": {
+      "backdrop": "/fHAuCDNI0cAi6rW5guIpnNDWYNx.jpg"
+     },
+     "ids": {
+      "tmdb": 1443869,
+      "imdb": "tt14128708"
+     }
+    }
+   ]
+  },
+  {
+   "id": "suspenso",
+   "title": "Suspenso 2025–2026",
+   "titleEn": "Thriller 2025–2026",
+   "ref": "filter:3723:2026:Thriller",
+   "items": [
+    {
+     "id": "8A80B20250B441969E3E2B87F87EC639",
+     "ref": "v:8A80B20250B441969E3E2B87F87EC639:1",
+     "title": "Las Cinco Calaveras",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/vOSHLHxyS3znDuCJ33zV1ddfXRz.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/v983ulb1N7whpdheCLBPDmXkltD.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/v983ulb1N7whpdheCLBPDmXkltD.jpg",
+     "art": {
+      "backdrop": "/v983ulb1N7whpdheCLBPDmXkltD.jpg"
+     },
+     "ids": {
+      "tmdb": 1857055,
+      "imdb": "tt50828736"
+     }
+    },
+    {
+     "id": "6AFEA9DFB20F40EAB3A25F316FB0018F",
+     "ref": "v:6AFEA9DFB20F40EAB3A25F316FB0018F:1",
+     "title": "Scorpion",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.3,
+     "poster": "https://image.tmdb.org/t/p/w342/lf8LEQi8krRSBeKMIeN9JGzj4Xn.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/4HGguU2fNzhw3GRa1KQ6vGiHLWB.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/4HGguU2fNzhw3GRa1KQ6vGiHLWB.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/w3LgIrGvvHujGTWzTSxWER9S8k4.png",
+     "art": {
+      "backdrop": "/4HGguU2fNzhw3GRa1KQ6vGiHLWB.jpg",
+      "logo": "/w3LgIrGvvHujGTWzTSxWER9S8k4.png"
+     },
+     "ids": {
+      "tmdb": 1767284,
+      "imdb": "tt33473834"
+     }
+    },
+    {
+     "id": "BA1E2C8A63DF4DD58DB1989DB2BDC0F9",
+     "ref": "v:BA1E2C8A63DF4DD58DB1989DB2BDC0F9:1",
+     "title": "El final de la Calle Oak",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/g9DUGw8ufetrwhCIrwq3h1NlpWO.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/w9AiymbmQGt3jdtsm78HdfKkChy.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/w9AiymbmQGt3jdtsm78HdfKkChy.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3v2tqcDJmJRYrsMYJ1dregKCpdo.png",
+     "art": {
+      "backdrop": "/w9AiymbmQGt3jdtsm78HdfKkChy.jpg",
+      "logo": "/3v2tqcDJmJRYrsMYJ1dregKCpdo.png"
+     },
+     "ids": {
+      "tmdb": 1101383,
+      "imdb": "tt27165187"
+     }
+    },
+    {
+     "id": "D72D81EA837041A0B8A2B83EB744CB51",
+     "ref": "v:D72D81EA837041A0B8A2B83EB744CB51:1",
+     "title": "Puñales por la espalda: De entre los muertos",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 7.9,
+     "poster": "https://image.tmdb.org/t/p/w342/trGWfaYTkzkalkosXfxidpLum50.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/fiRDzpcJe7qz3yIR43hdXIE3NHv.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/fiRDzpcJe7qz3yIR43hdXIE3NHv.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5PW5Drq2O07xBt40qts1LJyrnMR.png",
+     "art": {
+      "backdrop": "/fiRDzpcJe7qz3yIR43hdXIE3NHv.jpg",
+      "logo": "/5PW5Drq2O07xBt40qts1LJyrnMR.png"
+     },
+     "ids": {
+      "tmdb": 812583,
+      "imdb": "tt14364480"
+     }
+    },
+    {
+     "id": "5DF2E7CAEB8542969A73FFE4E1CBDCE7",
+     "ref": "v:5DF2E7CAEB8542969A73FFE4E1CBDCE7:1",
+     "title": "Los ilusionistas 3",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 6.2,
+     "poster": "https://image.tmdb.org/t/p/w342/Aspr0HcItNVbgLC8cV0ZAO0EBcc.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ufqytAlziHq5pljKByGJ8IKhtEZ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ufqytAlziHq5pljKByGJ8IKhtEZ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/oqzW9RFVgRpnCUmWzc2baPYdhXR.png",
+     "art": {
+      "backdrop": "/ufqytAlziHq5pljKByGJ8IKhtEZ.jpg",
+      "logo": "/oqzW9RFVgRpnCUmWzc2baPYdhXR.png"
+     },
+     "ids": {
+      "tmdb": 425274,
+      "imdb": "tt4712810"
+     }
+    },
+    {
+     "id": "3DCD984FDEC4472FB7F4DE5EDDB91243",
+     "ref": "v:3DCD984FDEC4472FB7F4DE5EDDB91243:1",
+     "title": "The Running Man",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/5WYxFamHLqroV0TilEw0RqBPzqG.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/8fMOzkMoTB7IR1z50yeOv40NOUU.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/8fMOzkMoTB7IR1z50yeOv40NOUU.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/81qiHzkq7nWSC1TjmcXpBJAcKAm.png",
+     "art": {
+      "backdrop": "/8fMOzkMoTB7IR1z50yeOv40NOUU.jpg",
+      "logo": "/81qiHzkq7nWSC1TjmcXpBJAcKAm.png"
+     },
+     "ids": {
+      "tmdb": 798645,
+      "imdb": "tt14107334"
+     }
+    },
+    {
+     "id": "58199997D39F4785AF6C38E31FF1B791",
+     "ref": "v:58199997D39F4785AF6C38E31FF1B791:1",
+     "title": "Predator: Badlands",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 7.3,
+     "poster": "https://image.tmdb.org/t/p/w342/8nCEJ5hFJt0h8FhXafHGhEhT8d7.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/82lM4GJ9uuNvNDOEpxFy77uv4Ak.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/82lM4GJ9uuNvNDOEpxFy77uv4Ak.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/2zFFSg9CgwwdJApvaMsloJhwvJr.png",
+     "art": {
+      "backdrop": "/82lM4GJ9uuNvNDOEpxFy77uv4Ak.jpg",
+      "logo": "/2zFFSg9CgwwdJApvaMsloJhwvJr.png"
+     },
+     "ids": {
+      "tmdb": 1242898,
+      "imdb": "tt31227572"
+     }
+    },
+    {
+     "id": "823778AE08984DB7A44BBE0238793693",
+     "ref": "v:823778AE08984DB7A44BBE0238793693:1",
+     "title": "Cabeza de ratón",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/ktrjauTFaK10lVu2eWXPIt3AGed.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/r5SsXBnK16V8eGUR9ibSH5VDMH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/r5SsXBnK16V8eGUR9ibSH5VDMH.jpg",
+     "art": {
+      "backdrop": "/r5SsXBnK16V8eGUR9ibSH5VDMH.jpg"
+     },
+     "ids": {
+      "tmdb": 242141,
+      "imdb": "tt33063007"
+     }
+    },
+    {
+     "id": "49660D78DE5548B89E0F53D96E58FD54",
+     "ref": "v:49660D78DE5548B89E0F53D96E58FD54:1",
+     "title": "Chainsaw Man - La película: El arco de Reze",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 8.5,
+     "poster": "https://image.tmdb.org/t/p/w342/fJdnp5OO2wh07tdy6noACNyaqMJ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/pQBjQCtldmru3EhWVH83qKfnvPL.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/pQBjQCtldmru3EhWVH83qKfnvPL.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/rcOyflbOnjLLzhPNyKQSXB4CVKs.png",
+     "art": {
+      "backdrop": "/pQBjQCtldmru3EhWVH83qKfnvPL.jpg",
+      "logo": "/rcOyflbOnjLLzhPNyKQSXB4CVKs.png"
+     },
+     "ids": {
+      "tmdb": 1218925,
+      "imdb": "tt30472557"
+     }
+    },
+    {
+     "id": "76388F34D42D4CC48EA4851D41EBFCC1",
+     "ref": "v:76388F34D42D4CC48EA4851D41EBFCC1:1",
+     "title": "Expediente Warren: El último rito",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 6.4,
+     "poster": "https://image.tmdb.org/t/p/w342/vrfti9ycF4mlA5WuIyfgCf1LJQG.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/i8MupUe4xgmYXoRNAQMYvuoexSU.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/i8MupUe4xgmYXoRNAQMYvuoexSU.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/zb3uyouM8gdEqzuhhGEGvwT8WSf.png",
+     "art": {
+      "backdrop": "/i8MupUe4xgmYXoRNAQMYvuoexSU.jpg",
+      "logo": "/zb3uyouM8gdEqzuhhGEGvwT8WSf.png"
+     },
+     "ids": {
+      "tmdb": 1038392,
+      "imdb": "tt22898462"
+     }
+    },
+    {
+     "id": "567CD947970F4BF19D040A0F723908EB",
+     "ref": "v:567CD947970F4BF19D040A0F723908EB:1",
+     "title": "Bu feng zhui ying",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 7.2,
+     "poster": "https://image.tmdb.org/t/p/w342/ftBCLqEhDvgKRcux0fk5TriVhMD.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/4BtL2vvEufDXDP4u6xQjjQ1Y2aT.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/4BtL2vvEufDXDP4u6xQjjQ1Y2aT.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ydk33NEl57XqGSc0Bo6phCoYkGG.png",
+     "art": {
+      "backdrop": "/4BtL2vvEufDXDP4u6xQjjQ1Y2aT.jpg",
+      "logo": "/ydk33NEl57XqGSc0Bo6phCoYkGG.png"
+     },
+     "ids": {
+      "tmdb": 1419406,
+      "imdb": "tt34610311"
+     }
+    },
+    {
+     "id": "A839BAADC5954663B02A2B449D76B60E",
+     "ref": "v:A839BAADC5954663B02A2B449D76B60E:1",
+     "title": "Demon Slayer: Kimetsu no Yaiba - Castillo infinito",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 8.4,
+     "poster": "https://image.tmdb.org/t/p/w342/lYnhd124Fi3vVYlh6qmItxpGZXd.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/1RgPyOhN4DRs225BGTlHJqCudII.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/1RgPyOhN4DRs225BGTlHJqCudII.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/fuWeqrZWgYM21G0SimOzzgM71HG.png",
+     "art": {
+      "backdrop": "/1RgPyOhN4DRs225BGTlHJqCudII.jpg",
+      "logo": "/fuWeqrZWgYM21G0SimOzzgM71HG.png"
+     },
+     "ids": {
+      "tmdb": 1311031,
+      "imdb": "tt32820897"
+     }
+    },
+    {
+     "id": "AC3576C4025F4A07844A41324F3D35BF",
+     "ref": "v:AC3576C4025F4A07844A41324F3D35BF:1",
+     "title": "Jurassic World: El renacer",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 6.2,
+     "poster": "https://image.tmdb.org/t/p/w342/2sbGd7kDhMicDkT097FR9a2JyGU.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/zNriRTr0kWwyaXPzdg1EIxf0BWk.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/zNriRTr0kWwyaXPzdg1EIxf0BWk.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/aSdhD1eDGbWN0sd6IedxFBEY4cc.png",
+     "art": {
+      "backdrop": "/zNriRTr0kWwyaXPzdg1EIxf0BWk.jpg",
+      "logo": "/aSdhD1eDGbWN0sd6IedxFBEY4cc.png"
+     },
+     "ids": {
+      "tmdb": 1234821,
+      "imdb": "tt31036941"
+     }
+    },
+    {
+     "id": "97E0D84A085B4DAFACB9B404B3557F2F",
+     "ref": "v:97E0D84A085B4DAFACB9B404B3557F2F:1",
+     "title": "Tin Soldier",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 4.0,
+     "poster": "https://image.tmdb.org/t/p/w342/8uO0pWRuW20H7sX6Bj0MS7BOqGY.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/5VY1i8ET5xUeg0zEEwNjFfWYJJF.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/5VY1i8ET5xUeg0zEEwNjFfWYJJF.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/u7NFlcKgrzVobquC4Dx03mQ0a78.png",
+     "art": {
+      "backdrop": "/5VY1i8ET5xUeg0zEEwNjFfWYJJF.jpg",
+      "logo": "/u7NFlcKgrzVobquC4Dx03mQ0a78.png"
+     },
+     "ids": {
+      "tmdb": 977294,
+      "imdb": "tt20258920"
+     }
+    }
+   ]
+  },
+  {
+   "id": "scifi",
+   "title": "Ciencia ficción 2026",
+   "titleEn": "Sci-Fi 2026",
+   "ref": "filter:3723:2026:Sci-Fi",
+   "items": [
+    {
+     "id": "82AFCBC28A1441B8AE1B24A73E0A863E",
+     "ref": "v:82AFCBC28A1441B8AE1B24A73E0A863E:1",
+     "title": "Allen",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/alhhrpj1PSAn5bfz4Os1k7Bweoj.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/51fGmBW7WjyJouP9TjIcxRpCUNk.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/51fGmBW7WjyJouP9TjIcxRpCUNk.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/nc5MVDGX2TOBRSYNYNhxUeULrQv.png",
+     "art": {
+      "backdrop": "/51fGmBW7WjyJouP9TjIcxRpCUNk.jpg",
+      "logo": "/nc5MVDGX2TOBRSYNYNhxUeULrQv.png"
+     },
+     "ids": {
+      "tmdb": 1518204,
+      "imdb": "tt37675123"
+     }
+    },
+    {
+     "id": "1273731AB15F4AF084D8B0ECE9A201E9",
+     "ref": "v:1273731AB15F4AF084D8B0ECE9A201E9:1",
+     "title": "Spidey y Los Vengadores: Halloween en equipo",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.8,
+     "poster": "https://image.tmdb.org/t/p/w342/nLhj8GhpL7njlalnIW4DIZyXyaa.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/aIiCdNCo889J2QaaOd8TXaGXoO2.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/aIiCdNCo889J2QaaOd8TXaGXoO2.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/ovhPL8GTM7Xhw3Ejg6m7OgHwj0i.png",
+     "art": {
+      "backdrop": "/aIiCdNCo889J2QaaOd8TXaGXoO2.jpg",
+      "logo": "/ovhPL8GTM7Xhw3Ejg6m7OgHwj0i.png"
+     },
+     "ids": {
+      "tmdb": 1750432,
+      "imdb": "tt37850679"
+     }
+    },
+    {
+     "id": "5888F02642CC4F94A60B72449B48BB9C",
+     "ref": "v:5888F02642CC4F94A60B72449B48BB9C:1",
+     "title": "La Furia de los Thundermans",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.7,
+     "poster": "https://image.tmdb.org/t/p/w342/7zgvtsSPFH4rnV4UEXt9aqNKzIB.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/hDwl0YMxwGhNe7u8wgHHk2Hyw3W.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/hDwl0YMxwGhNe7u8wgHHk2Hyw3W.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/vK0HJA8iXg3hLAcq3brLSMRGK6g.png",
+     "art": {
+      "backdrop": "/hDwl0YMxwGhNe7u8wgHHk2Hyw3W.jpg",
+      "logo": "/vK0HJA8iXg3hLAcq3brLSMRGK6g.png"
+     },
+     "ids": {
+      "tmdb": 1506560,
+      "imdb": "tt37752275"
+     }
+    },
+    {
+     "id": "BE57D9692C5B4E98966A2F22F04BAEED",
+     "ref": "v:BE57D9692C5B4E98966A2F22F04BAEED:1",
+     "title": "La Leyenda del Dragón Blanco",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.2,
+     "poster": "https://image.tmdb.org/t/p/w342/zCV1Uq4XiBWbKVwmxnSRLya8CZV.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/iBfpVJCn2nKSkuWjv1Wp4GTiqoG.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/iBfpVJCn2nKSkuWjv1Wp4GTiqoG.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/hvnZsOB6pEifIXLR9x2q859mzPa.png",
+     "art": {
+      "backdrop": "/iBfpVJCn2nKSkuWjv1Wp4GTiqoG.jpg",
+      "logo": "/hvnZsOB6pEifIXLR9x2q859mzPa.png"
+     },
+     "ids": {
+      "tmdb": 843352,
+      "imdb": "tt12446086"
+     }
+    },
+    {
+     "id": "B8C5AE12E5E44040B98922B3F7200787",
+     "ref": "v:B8C5AE12E5E44040B98922B3F7200787:1",
+     "title": "La ultima Casa",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/CIGQ7ONbNaSDK3KGkXjBILcj1d.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/1RhfevWmWCVHtEqxWBEjPOC5KG1.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/1RhfevWmWCVHtEqxWBEjPOC5KG1.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/90QSfS49sDbpXKwQOsCksxSDuun.png",
+     "art": {
+      "backdrop": "/1RhfevWmWCVHtEqxWBEjPOC5KG1.jpg",
+      "logo": "/90QSfS49sDbpXKwQOsCksxSDuun.png"
+     },
+     "ids": {
+      "tmdb": 1284041,
+      "imdb": "tt32268156"
+     }
+    },
+    {
+     "id": "50736B0237CF4A119F23C49C53A6437C",
+     "ref": "v:50736B0237CF4A119F23C49C53A6437C:1",
+     "title": "Descendientes: Un Malvado País de las Maravillas",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.6,
+     "poster": "https://image.tmdb.org/t/p/w342/pBY8LeKTcgqeWKztgclJvRs8z1T.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/qlfqDJ9Piv5ufzYA8j2319mwKZU.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/qlfqDJ9Piv5ufzYA8j2319mwKZU.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/vk1Gz0gyAIkvH90rDVWalDj4ZkS.png",
+     "art": {
+      "backdrop": "/qlfqDJ9Piv5ufzYA8j2319mwKZU.jpg",
+      "logo": "/vk1Gz0gyAIkvH90rDVWalDj4ZkS.png"
+     },
+     "ids": {
+      "tmdb": 1318621,
+      "imdb": "tt34477910"
+     }
+    },
+    {
+     "id": "231D8794D378449BAA742D0CEFB25D4A",
+     "ref": "v:231D8794D378449BAA742D0CEFB25D4A:1",
+     "title": "Supergirl",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.1,
+     "poster": "https://image.tmdb.org/t/p/w342/Ao9ucdnMaBhNt528Z5S4Wxovgnf.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/54KIfdTEzOliHDKx0OkzYGqAICx.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/54KIfdTEzOliHDKx0OkzYGqAICx.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/y5IQmJgJvqUDl5WIYW7GUvVyiMx.png",
+     "art": {
+      "backdrop": "/54KIfdTEzOliHDKx0OkzYGqAICx.jpg",
+      "logo": "/y5IQmJgJvqUDl5WIYW7GUvVyiMx.png"
+     },
+     "ids": {
+      "tmdb": 1081003,
+      "imdb": "tt8814476"
+     }
+    },
+    {
+     "id": "13D4AA0F105C430E932FF8A3555E579A",
+     "ref": "v:13D4AA0F105C430E932FF8A3555E579A:1",
+     "title": "Leviticus - Ritual de sangre",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.5,
+     "poster": "https://image.tmdb.org/t/p/w342/q4C2Kbc1eGOTCUdMetsjvhxUhMV.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ekFr4AyEpwyIHK1R3VOYDXN2PqL.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ekFr4AyEpwyIHK1R3VOYDXN2PqL.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3xd93dAQSYSFQmTLEfKBWXNQ9ol.png",
+     "art": {
+      "backdrop": "/ekFr4AyEpwyIHK1R3VOYDXN2PqL.jpg",
+      "logo": "/3xd93dAQSYSFQmTLEfKBWXNQ9ol.png"
+     },
+     "ids": {
+      "tmdb": 1564614,
+      "imdb": "tt39143902"
+     }
+    },
+    {
+     "id": "B072EA589E634DD4985A21BFF1BD1342",
+     "ref": "v:B072EA589E634DD4985A21BFF1BD1342:1",
+     "title": "The Amazing Digital Circus: El Último Acto",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.7,
+     "poster": "https://image.tmdb.org/t/p/w342/sKm720uPqkh0WEZEuMmgc5dLo5S.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/uETSwIud6TRC7XFW3hLQK5meMg3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/uETSwIud6TRC7XFW3hLQK5meMg3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/uGABJpMcRXJuGtTrMU3etF2J1Wq.png",
+     "art": {
+      "backdrop": "/uETSwIud6TRC7XFW3hLQK5meMg3.jpg",
+      "logo": "/uGABJpMcRXJuGtTrMU3etF2J1Wq.png"
+     },
+     "ids": {
+      "tmdb": 1667198,
+      "imdb": "tt41635245"
+     }
+    },
+    {
+     "id": "F25C56D97191469CB4EB3E94D0CDB807",
+     "ref": "v:F25C56D97191469CB4EB3E94D0CDB807:1",
+     "title": "Kakeru",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.9,
+     "poster": "https://image.tmdb.org/t/p/w342/cIgDMGoI8TW2M4jlhO5RIr5evgE.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/amb1K8scReOvlUjRAyntKoZ7MLJ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/amb1K8scReOvlUjRAyntKoZ7MLJ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/yLZ4M8cToOXU8g4VtdFXRka8Zag.png",
+     "art": {
+      "backdrop": "/amb1K8scReOvlUjRAyntKoZ7MLJ.jpg",
+      "logo": "/yLZ4M8cToOXU8g4VtdFXRka8Zag.png"
+     },
+     "ids": {
+      "tmdb": 1553969,
+      "imdb": "tt38551209"
+     }
+    },
+    {
+     "id": "11A43548F9CC4E39A342CABD7D673AD9",
+     "ref": "v:11A43548F9CC4E39A342CABD7D673AD9:1",
+     "title": "Star Wars: The Mandalorian and Grogu",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.9,
+     "poster": "https://image.tmdb.org/t/p/w342/sWitU9IjgFwf6y1OrI0zUaL3GNa.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ysLlsAxwgNSxBWHCgTKJrmjxpRQ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ysLlsAxwgNSxBWHCgTKJrmjxpRQ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/eKidr499bFyOOB5Z3dQcsXzaCnE.png",
+     "art": {
+      "backdrop": "/ysLlsAxwgNSxBWHCgTKJrmjxpRQ.jpg",
+      "logo": "/eKidr499bFyOOB5Z3dQcsXzaCnE.png"
+     },
+     "ids": {
+      "tmdb": 1228710,
+      "imdb": "tt30825738"
+     }
+    },
+    {
+     "id": "24B246D519B04E8E80CBFEF868A18955",
+     "ref": "v:24B246D519B04E8E80CBFEF868A18955:1",
+     "title": "Mortal Kombat II",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.6,
+     "poster": "https://image.tmdb.org/t/p/w342/ivVKHht5jutNGnObn1y5sSDrAXn.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/kKffDryQNDBNvj1tllxKDrAUZ3w.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/kKffDryQNDBNvj1tllxKDrAUZ3w.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/tOg7Lyj0VAs5S5auXOziN49Fs2y.png",
+     "art": {
+      "backdrop": "/kKffDryQNDBNvj1tllxKDrAUZ3w.jpg",
+      "logo": "/tOg7Lyj0VAs5S5auXOziN49Fs2y.png"
+     },
+     "ids": {
+      "tmdb": 931285,
+      "imdb": "tt17490712"
+     }
+    },
+    {
+     "id": "54DB8571496244BE9233B1D46C5048CF",
+     "ref": "v:54DB8571496244BE9233B1D46C5048CF:1",
+     "title": "Hoppers: Operación castor",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.4,
+     "poster": "https://image.tmdb.org/t/p/w342/hJRMZZv1WUKWMYQ73VB8hdFq8tq.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/u53UYu5XG2hNgWGvs3xGhAVzypl.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/u53UYu5XG2hNgWGvs3xGhAVzypl.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/gsD5xIliP0YFfjXETFInVvNuIVL.png",
+     "art": {
+      "backdrop": "/u53UYu5XG2hNgWGvs3xGhAVzypl.jpg",
+      "logo": "/gsD5xIliP0YFfjXETFInVvNuIVL.png"
+     },
+     "ids": {
+      "tmdb": 1327819,
+      "imdb": "tt26443616"
+     }
+    },
+    {
+     "id": "8C928126DB2F486986D6C52FC5205597",
+     "ref": "v:8C928126DB2F486986D6C52FC5205597:1",
+     "title": "El Día Del Fin Del Mundo: Migración",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.7,
+     "poster": "https://image.tmdb.org/t/p/w342/vPftEQkiMXzOEYfz1VjmERPcCa0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/cLFbDVfhllIMybpo2fkGNzehiQG.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/cLFbDVfhllIMybpo2fkGNzehiQG.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/t3HNUHHAMK2GTNWfqjgxKR38Tjh.png",
+     "art": {
+      "backdrop": "/cLFbDVfhllIMybpo2fkGNzehiQG.jpg",
+      "logo": "/t3HNUHHAMK2GTNWfqjgxKR38Tjh.png"
+     },
+     "ids": {
+      "tmdb": 840464,
+      "imdb": "tt14850054"
+     }
+    },
+    {
+     "id": "5B43590ACA574E08A8BFE0317398CDE1",
+     "ref": "v:5B43590ACA574E08A8BFE0317398CDE1:1",
+     "title": "Idilia",
+     "kind": "movie",
+     "year": "2025",
+     "overview": "",
+     "score": 8.5,
+     "poster": "https://image.tmdb.org/t/p/w342/yKwefHfqHU9IQ6GMVlSX6UfE7aE.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/6X0Dfa1r7WgH1N8FhKn9BFkgf9r.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/6X0Dfa1r7WgH1N8FhKn9BFkgf9r.jpg",
+     "art": {
+      "backdrop": "/6X0Dfa1r7WgH1N8FhKn9BFkgf9r.jpg"
+     },
+     "ids": {
+      "tmdb": 1465537,
+      "imdb": "tt36579834"
+     }
+    }
+   ]
+  },
+  {
+   "id": "romance",
+   "title": "Romance 2026",
+   "titleEn": "Romance 2026",
+   "ref": "filter:3723:2026:Romance",
+   "items": [
+    {
+     "id": "39379BC4081C446BB3E8C138F9D76AA8",
+     "ref": "v:39379BC4081C446BB3E8C138F9D76AA8:1",
+     "title": "Las locuras de mi novia feminista",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/5VLYSm8Hsi3aT37YfCgD68vofeF.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/pdMyjet825NClkQFC5b6GSp3og5.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/pdMyjet825NClkQFC5b6GSp3og5.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/pWfZ2I3hu40NMZ4TNPbck51ELOX.png",
+     "art": {
+      "backdrop": "/pdMyjet825NClkQFC5b6GSp3og5.jpg",
+      "logo": "/pWfZ2I3hu40NMZ4TNPbck51ELOX.png"
+     },
+     "ids": {
+      "tmdb": 1591961,
+      "imdb": "tt39107065"
+     }
+    },
+    {
+     "id": "8609F9B0B9C2403BA350B7E8DF5A91AB",
+     "ref": "v:8609F9B0B9C2403BA350B7E8DF5A91AB:1",
+     "title": "Love of Your Life",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.7,
+     "poster": "https://image.tmdb.org/t/p/w342/nqeDR6qGU8mqguQHRkAUg2ySBZv.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/4hneB0UFKOZAGJHqJ3VhDcG72uH.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/4hneB0UFKOZAGJHqJ3VhDcG72uH.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/5bYU2SrOmhLlcuRd0GZg4HFq4GW.png",
+     "art": {
+      "backdrop": "/4hneB0UFKOZAGJHqJ3VhDcG72uH.jpg",
+      "logo": "/5bYU2SrOmhLlcuRd0GZg4HFq4GW.png"
+     },
+     "ids": {
+      "tmdb": 1381078,
+      "imdb": "tt34384900"
+     }
+    },
+    {
+     "id": "323343C01A09421CAEF4AA1BAAD2CE5B",
+     "ref": "v:323343C01A09421CAEF4AA1BAAD2CE5B:1",
+     "title": "Tú+Yo - Los dos contra todos",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/hYc8OYgkzAp9k1h43T7FqRuAxoM.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/nkEhDomjmPHJSA4Tx8pxv0NlKEy.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/nkEhDomjmPHJSA4Tx8pxv0NlKEy.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/rXzkqnCSfTRsF4QiP9THwAvRzAG.png",
+     "art": {
+      "backdrop": "/nkEhDomjmPHJSA4Tx8pxv0NlKEy.jpg",
+      "logo": "/rXzkqnCSfTRsF4QiP9THwAvRzAG.png"
+     },
+     "ids": {
+      "tmdb": 1641629,
+      "imdb": "tt43617372"
+     }
+    },
+    {
+     "id": "31519A9D00F74C2FB40DF68CE83A5390",
+     "ref": "v:31519A9D00F74C2FB40DF68CE83A5390:1",
+     "title": "Había una vez mi 1ª vez",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.4,
+     "poster": "https://image.tmdb.org/t/p/w342/6byulzTctYTBIvJGS4bsNSnmBof.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/n2gLZAl4sjCOhdYn8hmRLMEPZxS.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/n2gLZAl4sjCOhdYn8hmRLMEPZxS.jpg",
+     "art": {
+      "backdrop": "/n2gLZAl4sjCOhdYn8hmRLMEPZxS.jpg"
+     },
+     "ids": {
+      "tmdb": 1400119,
+      "imdb": "tt39796908"
+     }
+    },
+    {
+     "id": "BF2D7B40BD49495F8FD687A67F6301F9",
+     "ref": "v:BF2D7B40BD49495F8FD687A67F6301F9:1",
+     "title": "Enfrentados: Marfil",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/umlft1ztFbUcnHf960pXJocjpdv.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/i65y7cMae36K0giN0GRaMjAHUru.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/i65y7cMae36K0giN0GRaMjAHUru.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/72ZDrRIyR6uMCUx22gyD3hnwf2u.png",
+     "art": {
+      "backdrop": "/i65y7cMae36K0giN0GRaMjAHUru.jpg",
+      "logo": "/72ZDrRIyR6uMCUx22gyD3hnwf2u.png"
+     },
+     "ids": {
+      "tmdb": 1440098,
+      "imdb": "tt36073210"
+     }
+    },
+    {
+     "id": "3944859A626A4F7EA2AFF9148611429A",
+     "ref": "v:3944859A626A4F7EA2AFF9148611429A:1",
+     "title": "Sunrise el Ultimo Amanecer",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/xf85WDNB5ICqlOqRAHxIdMi3jdZ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/zFCWfU2ViMIm38G1W8UsnSpqmWn.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/zFCWfU2ViMIm38G1W8UsnSpqmWn.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/AtWebMQXtIytO1ccEZP4WdKtZqP.png",
+     "art": {
+      "backdrop": "/zFCWfU2ViMIm38G1W8UsnSpqmWn.jpg",
+      "logo": "/AtWebMQXtIytO1ccEZP4WdKtZqP.png"
+     },
+     "ids": {
+      "tmdb": 1516698,
+      "imdb": "tt37654096"
+     }
+    },
+    {
+     "id": "A25520D47543470E8064D72946F84B05",
+     "ref": "v:A25520D47543470E8064D72946F84B05:1",
+     "title": "Sólo por una noche",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.3,
+     "poster": "https://image.tmdb.org/t/p/w342/85Fvq0lZ4hHTOj0KwAWfPlv8cFe.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/bpll0oy6gHwLvypfFNfT2QI4VkT.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/bpll0oy6gHwLvypfFNfT2QI4VkT.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/n4rXc1BHlNihfIdrVidQmaXNJLL.png",
+     "art": {
+      "backdrop": "/bpll0oy6gHwLvypfFNfT2QI4VkT.jpg",
+      "logo": "/n4rXc1BHlNihfIdrVidQmaXNJLL.png"
+     },
+     "ids": {
+      "tmdb": 1433367,
+      "imdb": "tt37853455"
+     }
+    },
+    {
+     "id": "60BAE5624D914C8494BD94D6689A415E",
+     "ref": "v:60BAE5624D914C8494BD94D6689A415E:1",
+     "title": "Mensajes de voz para Isabelle",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/ohIYxdaO7WV1zsSPFZVddWNEWkk.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/2WU6Y6aonzD6uAaCmNnEFlesxxJ.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/2WU6Y6aonzD6uAaCmNnEFlesxxJ.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/si6SfI5bMTjz6k1dGJEabUfISVb.png",
+     "art": {
+      "backdrop": "/2WU6Y6aonzD6uAaCmNnEFlesxxJ.jpg",
+      "logo": "/si6SfI5bMTjz6k1dGJEabUfISVb.png"
+     },
+     "ids": {
+      "tmdb": 614945,
+      "imdb": "tt10375624"
+     }
+    },
+    {
+     "id": "AD5D48B04C4842EB836253C58D718C21",
+     "ref": "v:AD5D48B04C4842EB836253C58D718C21:1",
+     "title": "Antes del amor",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 8.8,
+     "poster": "https://image.tmdb.org/t/p/w342/738JbQKeOPTTWk4DPCry8wvHdJz.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/z26J6V208jBrxTigVwqrXvAQ0yR.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/z26J6V208jBrxTigVwqrXvAQ0yR.jpg",
+     "art": {
+      "backdrop": "/z26J6V208jBrxTigVwqrXvAQ0yR.jpg"
+     },
+     "ids": {
+      "tmdb": 1719580,
+      "imdb": "tt40000626"
+     }
+    },
+    {
+     "id": "7F13E6F737344684BC8833753B3FA326",
+     "ref": "v:7F13E6F737344684BC8833753B3FA326:1",
+     "title": "Culpa Tuya Londres",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/oeOmayFaiGz6km5vShPpDBQnZf1.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/wQOhbCP6H8bO5ddlXDZT207orew.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/wQOhbCP6H8bO5ddlXDZT207orew.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/6M6muG0CH9Y5BGhTCrtN5z1ffCq.png",
+     "art": {
+      "backdrop": "/wQOhbCP6H8bO5ddlXDZT207orew.jpg",
+      "logo": "/6M6muG0CH9Y5BGhTCrtN5z1ffCq.png"
+     },
+     "ids": {
+      "tmdb": 1477317,
+      "imdb": "tt36958376"
+     }
+    },
+    {
+     "id": "381A81B5F9964BADACF93556ED47ED12",
+     "ref": "v:381A81B5F9964BADACF93556ED47ED12:1",
+     "title": "Carolina Caroline",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 6.6,
+     "poster": "https://image.tmdb.org/t/p/w342/9Jkylw7Y5NQyi7C8IwXLBvVSrH2.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/5dE3rixgMUTXOQLuO3zya4zSFav.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/5dE3rixgMUTXOQLuO3zya4zSFav.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/o8mAdF9zI3QfbSTVBGOtxs8UAUe.png",
+     "art": {
+      "backdrop": "/5dE3rixgMUTXOQLuO3zya4zSFav.jpg",
+      "logo": "/o8mAdF9zI3QfbSTVBGOtxs8UAUe.png"
+     },
+     "ids": {
+      "tmdb": 1329471,
+      "imdb": "tt33365126"
+     }
+    },
+    {
+     "id": "92CA45105F6647798682CABB10886BFD",
+     "ref": "v:92CA45105F6647798682CABB10886BFD:1",
+     "title": "El Drama",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 7.3,
+     "poster": "https://image.tmdb.org/t/p/w342/zgfBYGYCNcOZ51JDbr6tm45H8y0.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/1oKLEA9JOhvaBwLpqjROisvWMy7.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/1oKLEA9JOhvaBwLpqjROisvWMy7.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/3fiYjPPJFtfBSdrwg25Mr9MXWUT.png",
+     "art": {
+      "backdrop": "/1oKLEA9JOhvaBwLpqjROisvWMy7.jpg",
+      "logo": "/3fiYjPPJFtfBSdrwg25Mr9MXWUT.png"
+     },
+     "ids": {
+      "tmdb": 1325734,
+      "imdb": "tt33071426"
+     }
+    },
+    {
+     "id": "F0047A0862D84D4C8C78CADC9CD0FC13",
+     "ref": "v:F0047A0862D84D4C8C78CADC9CD0FC13:1",
+     "title": "Tu Corazón Será Destrozado",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 4.9,
+     "poster": "https://image.tmdb.org/t/p/w342/siSnG1h8JKkuHgM0RuOWLcNxSbz.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/fRjy6zDeNjfzmjpKz8mElA9Aa6l.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/fRjy6zDeNjfzmjpKz8mElA9Aa6l.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/awBdomV3a5iTcXmvmTQFDqkosYE.png",
+     "art": {
+      "backdrop": "/fRjy6zDeNjfzmjpKz8mElA9Aa6l.jpg",
+      "logo": "/awBdomV3a5iTcXmvmTQFDqkosYE.png"
+     },
+     "ids": {
+      "tmdb": 1523145,
+      "imdb": "tt38190257"
+     }
+    },
+    {
+     "id": "4E42DBF9E1C04C6C9022D9644562B94E",
+     "ref": "v:4E42DBF9E1C04C6C9022D9644562B94E:1",
+     "title": "Love Me, Love Me",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 5.0,
+     "poster": "https://image.tmdb.org/t/p/w342/jfwHKRHRE2X4NTexdzblaioHH51.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ohUhHOqW8cM59Ay5UjqplLzJbH3.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ohUhHOqW8cM59Ay5UjqplLzJbH3.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/cn6DZaISoL4fAuhrO10nuD27rg0.png",
+     "art": {
+      "backdrop": "/ohUhHOqW8cM59Ay5UjqplLzJbH3.jpg",
+      "logo": "/cn6DZaISoL4fAuhrO10nuD27rg0.png"
+     },
+     "ids": {
+      "tmdb": 1317672,
+      "imdb": "tt36331860"
+     }
+    },
+    {
+     "id": "76DFB14427BD4D38B078B6FBEE584664",
+     "ref": "v:76DFB14427BD4D38B078B6FBEE584664:1",
+     "title": "Todos Los Tonos del Placer",
+     "kind": "movie",
+     "year": "2026",
+     "overview": "",
+     "score": 3.7,
+     "poster": "https://image.tmdb.org/t/p/w342/77vG9hXwoKhsG09Wq8KcXSv8qRZ.jpg",
+     "backdrop": "https://image.tmdb.org/t/p/w780/ZltKvK15wCfzXQevaiOLzWjdcN.jpg",
+     "backdropLarge": "https://image.tmdb.org/t/p/w1280/ZltKvK15wCfzXQevaiOLzWjdcN.jpg",
+     "logo": "https://image.tmdb.org/t/p/w500/1KAMyHeArLW3EzWacT3uPMMmjTD.png",
+     "art": {
+      "backdrop": "/ZltKvK15wCfzXQevaiOLzWjdcN.jpg",
+      "logo": "/1KAMyHeArLW3EzWacT3uPMMmjTD.png"
+     },
+     "ids": {
+      "tmdb": 1527004,
+      "imdb": "tt38533212"
+     }
+    }
+   ]
+  }
+ ]
+}
