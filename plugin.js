@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.13.13";
+var PLUGIN_VERSION = "0.13.14";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -7541,10 +7541,22 @@ function mapResource(r) {
     ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
   };
 }
-function rawList(ans) {
-  const rr = ans?.data?.resourceResult;
-  const list = rr?.list || rr?.resourceList;
+function bucketList(b) {
+  const list = b?.list || b?.assetList || b?.resourceList;
   return Array.isArray(list) ? list : [];
+}
+function rawList(ans) {
+  return bucketList(ans?.data?.resourceResult);
+}
+function searchList(ans) {
+  const d = ans?.data || {};
+  const seen = /* @__PURE__ */ new Set();
+  return ["resourceResult", "programResult", "seriesResult"].flatMap((k) => bucketList(d[k])).filter((x2) => {
+    const id = x2 && (x2.contentId ?? x2.id);
+    if (id == null || seen.has(String(id))) return id == null;
+    seen.add(String(id));
+    return true;
+  });
 }
 function extractList(list) {
   const items = list.map(mapResource).filter((i2) => i2.id);
@@ -7563,7 +7575,7 @@ async function searchPage(value, page2, fetchImpl) {
     { fetchImpl }
   );
   const list = rawList(ans);
-  return { items: extractList(list), full: list.length === PAGE_SIZE3 };
+  return { items: extractList(page2 === 1 ? searchList(ans) : list), full: list.length === PAGE_SIZE3 };
 }
 async function search(query, { fetchImpl } = {}) {
   if (inRelay()) return withCachedArt(await relaySearch(query));

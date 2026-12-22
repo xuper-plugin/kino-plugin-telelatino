@@ -139,6 +139,22 @@ test("search devuelve Items", async () => {
   assert.equal(items[1].kind, "series");
 });
 
+test("search incluye los programas y series que el portal manda fuera de resourceResult, sin repetir", async () => {
+  const f = fakeFetch({
+    searchResourceOrPerson: {
+      returnCode: "0",
+      data: {
+        resourceResult: { list: [{ contentId: "C1", name: "A", seriesFlag: 0 }] },
+        programResult: { list: [{ contentId: "P9", name: "Dr. Pol", seriesFlag: 1 }, { contentId: "C1", name: "A", seriesFlag: 0 }] },
+        seriesResult: { list: [{ contentId: "S3", name: "B", seriesFlag: 1 }] },
+        personResult: { list: [{ contentId: "X", name: "Persona" }] },
+      },
+    },
+  });
+  const items = await search("pol", { fetchImpl: f });
+  assert.deepEqual(items.map((i) => i.id), ["C1", "P9", "S3"]);
+});
+
 test("search sin resultados -> []", async () => {
   const f = fakeFetch({ searchResourceOrPerson: { returnCode: "0", data: {} } });
   assert.deepEqual(await search("x", { fetchImpl: f }), []);

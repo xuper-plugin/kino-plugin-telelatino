@@ -123,10 +123,26 @@ export function mapResource(r) {
   };
 }
 
-function rawList(ans) {
-  const rr = ans?.data?.resourceResult;
-  const list = rr?.list || rr?.resourceList;
+function bucketList(b) {
+  const list = b?.list || b?.assetList || b?.resourceList;
   return Array.isArray(list) ? list : [];
+}
+
+function rawList(ans) {
+  return bucketList(ans?.data?.resourceResult);
+}
+
+// The portal answers a search in buckets: programs and series come outside resourceResult.
+// Read the same three as the relay and Xuper do, resourceResult first, one card per id.
+function searchList(ans) {
+  const d = ans?.data || {};
+  const seen = new Set();
+  return ["resourceResult", "programResult", "seriesResult"].flatMap((k) => bucketList(d[k])).filter((x) => {
+    const id = x && (x.contentId ?? x.id);
+    if (id == null || seen.has(String(id))) return id == null;
+    seen.add(String(id));
+    return true;
+  });
 }
 
 function extractList(list) {
@@ -150,7 +166,8 @@ async function searchPage(value, page, fetchImpl) {
     { fetchImpl },
   );
   const list = rawList(ans);
-  return { items: extractList(list), full: list.length === PAGE_SIZE };
+  // Page 1 adds the program and series buckets; paging (the browse fallback) follows resourceResult alone.
+  return { items: extractList(page === 1 ? searchList(ans) : list), full: list.length === PAGE_SIZE };
 }
 
 export async function search(query, { fetchImpl } = {}) {
