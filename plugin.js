@@ -6686,7 +6686,7 @@ function smallMatch(m, i2) {
   const key = `m-${m.id}-${i2}`, at_ = m.state === "pre" ? when(m.start) : null;
   const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : m.state === "in" ? ["EN VIVO", "LIVE"].map((s) => m.score ? s + " \xB7 " + score(m) : s) : [versus(m), versus(m)];
   const under = at_ || m.state === "in" ? versus(m) : m.league;
-  return { type: "Stack", key, onTap: playLive(m), children: [
+  return { type: "Stack", key, radius: "large", onTap: playLive(m), children: [
     img(CHIP, "176:64", { h: 64, radius: "large" }),
     { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
       t2(top[0], top[1], { style: "label", bold: true, maxLines: 1 }),
@@ -6696,7 +6696,7 @@ function smallMatch(m, i2) {
 }
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
-var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
+var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, radius: wide ? "large" : "medium", w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
   img(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
   ...titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : []
 ] });
@@ -6752,9 +6752,7 @@ function telePage({ data, matches, country, en, header, pin, bottom, adults, goT
   const rows = data.rows.map((r) => [heading2("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle2)]);
   let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4;
   while (used > NODE_BUDGET && rows.length) used -= count(rows.pop());
-  return { type: "SingleChildScrollView", key: "teleScroll", children: [
-    { type: "Column", key: "telePage", padding: { bottom }, children: [...head, ...rows.flat()] }
-  ] };
+  return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }
 
 // src/screen.js

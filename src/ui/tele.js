@@ -118,7 +118,7 @@ function smallMatch(m, i) {
   const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l])
     : m.state === "in" ? ["EN VIVO", "LIVE"].map((s) => (m.score ? s + " · " + score(m) : s)) : [versus(m), versus(m)];
   const under = at_ || m.state === "in" ? versus(m) : m.league;
-  return { type: "Stack", key, onTap: playLive(m), children: [
+  return { type: "Stack", key, radius: "large", onTap: playLive(m), children: [
     img(CHIP, "176:64", { h: 64, radius: "large" }),
     { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
       t(top[0], top[1], { style: "label", bold: true, maxLines: 1 }),
@@ -129,7 +129,7 @@ const across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", 
 const heading = (key, es, en) => t(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
 
 // 236x134 (w 240 menos 4 de padding) y 108x162 (w 120 menos 12): Kino no admite 236 ni 108 como tamaño.
-const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
+const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, radius: wide ? "large" : "medium", w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
   img((wide && c.backdrop) || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
   ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
 const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });
@@ -173,8 +173,8 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
     menu(adults),
   ];
   const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle)]);
-  let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4; // 4: Scaffold, barra, scroll y columna
+  let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4; // 4: Scaffold, barra, lista y el espacio del final
   while (used > NODE_BUDGET && rows.length) used -= count(rows.pop());
-  return { type: "SingleChildScrollView", key: "teleScroll", children: [
-    { type: "Column", key: "telePage", padding: { bottom }, children: [...head, ...rows.flat()] }] };
+  // una lista: Kino solo dibuja lo que se ve y baja 4 imágenes a la vez, así la tele no espera detrás de todos los afiches
+  return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }

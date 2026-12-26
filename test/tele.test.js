@@ -35,7 +35,7 @@ const state = (extra, n = 3) => ({ ready: true, welcomed: true, account: { email
 const draw = (st, caps = ["immersive", "searchHere"], device = "phone", route = "main") => screen({ state: st, route: { name: route }, caps, insets: { top: 37, bottom: 0 }, device });
 const nodes = (t, out = []) => { if (t && typeof t === "object") { if (typeof t.type === "string") out.push(t); for (const v of Object.values(t)) nodes(v, out); } return out; };
 const byKey = (t, k) => nodes(t).find((n) => n.key === k);
-const page = (t) => byKey(t, "telePage").children.map((n) => n.key);
+const page = (t) => byKey(t, "teleScroll").items.map((n) => n.key).filter((k) => k !== "teleEnd");
 const load = async (f = file()) => { net = (u) => (u === TELE_RAW_URL ? f : null); assert.equal(await refreshTele(), true); calls = []; return f; };
 
 beforeEach(() => { store.clear(); store.set("pin1", "1"); resetTele(); calls = []; net = () => null; });
@@ -152,9 +152,19 @@ test("menú Géneros: los géneros, el Top 10 y Para ver hoy del Inicio de antes
   for (const k of ['"genre-A"', '"genre-en-vivo-ahora"', '"top10"', '"picks"']) assert.ok(s.includes(k), k);
 });
 
+test("toda tarjeta abre al tocarla: ninguna Image con onTap, cada parada es una caja con radio y clave propia; la página es un ListView", async () => {
+  await load();
+  const tree = await draw(state());
+  assert.equal(byKey(tree, "teleScroll").type, "ListView");
+  assert.deepEqual(nodes(tree).filter((n) => n.type === "Image" && n.onTap).map((n) => n.key), []);
+  const stops = nodes(tree).filter((n) => n.onTap && n.key);
+  assert.equal(new Set(stops.map((n) => n.key)).size, stops.length);
+  for (const n of stops) assert.ok(["Stack", "Row", "Column"].includes(n.type) && n.radius, n.key);
+});
+
 test("sin tele.json: la pantalla de hoy, y el tic lo pide una vez", async () => {
   const before = await draw(state());
-  assert.equal(byKey(before, "telePage"), undefined);
+  assert.equal(byKey(before, "teleScroll"), undefined);
   assert.ok(JSON.stringify(before).includes('"genres"'));
   const pend = await draw(state({ telePending: true }));
   assert.deepEqual(pend.every, { ms: 1500, event: "teleLoad" });
