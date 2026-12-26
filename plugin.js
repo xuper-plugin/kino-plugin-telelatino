@@ -5169,8 +5169,8 @@ async function getSlbInfo(sess, { fetchImpl } = {}) {
 }
 var QUALITY = { "1080p": 0, "720p": 1, "480p": 2 };
 function rankVariants(variants) {
-  const score = (v) => (QUALITY[String(v.quality || "").toLowerCase()] ?? 3) * 10 + (String(v.encodeFormat).toLowerCase() === "h265" ? 2 : 0) + (v.videoFormat && String(v.videoFormat).toLowerCase() !== "mp4" ? 1 : 0);
-  return variants.map((v, i2) => ({ v, i: i2, s: score(v) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x2) => x2.v);
+  const score2 = (v) => (QUALITY[String(v.quality || "").toLowerCase()] ?? 3) * 10 + (String(v.encodeFormat).toLowerCase() === "h265" ? 2 : 0) + (v.videoFormat && String(v.videoFormat).toLowerCase() !== "mp4" ? 1 : 0);
+  return variants.map((v, i2) => ({ v, i: i2, s: score2(v) })).sort((a, b) => a.s - b.s || a.i - b.i).map((x2) => x2.v);
 }
 var MAX_ALTERNATIVES = 8;
 var AUTH_MARGIN_S = 300;
@@ -5736,14 +5736,21 @@ async function resolve2(ref, { fetchImpl } = {}) {
     throw new Error("getSlbInfo sin CDN live firmable (cfl)");
   }, { fetchImpl });
 }
-async function epgItems(sess, { fetchImpl } = {}) {
+function startOf(gameTime) {
+  const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(:\d{2})?$/.exec(String(gameTime || ""));
+  const d = m && /* @__PURE__ */ new Date(`${m[1]}T${m[2]}${m[3] || ":00"}Z`);
+  return d && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(`${m[1]}T${m[2]}`) ? d.toISOString() : void 0;
+}
+async function epgItems(sess, { fetchImpl, all = false } = {}) {
   const q = "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en";
   const list = (await callGet(sess, q, { fetchImpl })).data?.teamList;
   const games = Array.isArray(list) ? list : [];
   const live = games.filter((g) => g && g.gameState === "in");
   const seen = /* @__PURE__ */ new Set();
   const items = [];
-  const shown = live.length ? live : games.filter((g) => g && g.gameState === "pre");
+  const pre = games.filter((g) => g && g.gameState === "pre");
+  const at2 = (g) => startOf(g.gameTime) || "9";
+  const shown = all ? [...live, ...pre.sort((a, b) => at2(a) < at2(b) ? -1 : at2(a) > at2(b) ? 1 : 0)] : live.length ? live : pre;
   const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
   let bg = {};
   try {
@@ -5754,8 +5761,9 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
     const code = String(ch && ch.channelCode || "");
     const title = String(g.gameName || ch && ch.channelName || "");
-    if (!ID_RE.test(code) || !title || seen.has(code)) continue;
-    seen.add(code);
+    const key = all ? `${code}|${title}` : code;
+    if (!ID_RE.test(code) || !title || seen.has(key)) continue;
+    seen.add(key);
     const nameA = String(g.team_a && g.team_a.teamName || ""), nameB = String(g.team_b && g.team_b.teamName || "");
     const crestA = https(bg[nameA] || g.team_a && g.team_a.teamLogo || "");
     const crestB = https(bg[nameB] || g.team_b && g.team_b.teamLogo || "");
@@ -5767,15 +5775,17 @@ async function epgItems(sess, { fetchImpl } = {}) {
     if (crestA) teams.crestA = crestA;
     if (crestB) teams.crestB = crestB;
     if (g.matchName) teams.league = String(g.matchName);
-    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
+    const start = all ? startOf(g.gameTime) : void 0;
+    const when2 = all ? { state: g.gameState, ...g.gameState === "in" && /^\d+-\d+$/.test(g.score) ? { score: g.score } : {}, ...start ? { start } : {} } : {};
+    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams, ...when2 });
   }
   return items;
 }
 async function epgNow({ fetchImpl } = {}) {
   return withAuth(async (sess) => ({ items: await epgItems(sess, { fetchImpl }) }), { fetchImpl });
 }
-function liveNow({ fetchImpl } = {}) {
-  return withAuth((sess) => epgItems(sess, { fetchImpl }), { fetchImpl });
+function liveNow({ fetchImpl, all } = {}) {
+  return withAuth((sess) => epgItems(sess, { fetchImpl, all }), { fetchImpl });
 }
 
 // src/artCache.js
@@ -5913,6 +5923,12 @@ async function homeFrom(f, url, opts) {
     return null;
   }
 }
+function oneGroup(items) {
+  if (!items.some((i2) => i2.state)) return items;
+  const live = items.filter((i2) => i2.state === "in"), seen = /* @__PURE__ */ new Set();
+  return (live.length ? live : items.filter((i2) => i2.state === "pre")).filter((i2) => !seen.has(i2.id) && seen.add(i2.id)).map(({ state, score: score2, start, ...i2 }) => i2);
+}
+var oneGroupRows = (rows) => rows.map((r) => r?.items?.[0]?.kind === "live" ? { ...r, items: oneGroup(r.items) } : r);
 function liveRow(live) {
   const items = (Array.isArray(live) ? live : []).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
   return items.length ? { id: "en-vivo-ahora", title: "\u26BD En vivo ahora", titleEn: "\u26BD Live now", items } : null;
@@ -6619,7 +6635,19 @@ var card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-car
 ] }], { top: 16, ...PAD });
 var at = (x2, y, w) => ({ left: pct(x2 / CW), top: pct(y / CH), ...w ? { width: pct(w / CW) } : {} });
 var playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
+var DAYS = [["Domingo", "Sunday"], ["Lunes", "Monday"], ["Martes", "Tuesday"], ["Mi\xE9rcoles", "Wednesday"], ["Jueves", "Thursday"], ["Viernes", "Friday"], ["S\xE1bado", "Saturday"]];
+function when(start) {
+  const d = new Date(start || NaN);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = /* @__PURE__ */ new Date(), midnight = (x2) => new Date(x2.getFullYear(), x2.getMonth(), x2.getDate()).getTime();
+  const days = Math.round((midnight(d) - midnight(now)) / 864e5);
+  const hm = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`, pm = d.getHours() >= 12;
+  return { day: days === 0 ? null : days === 1 ? ["Ma\xF1ana", "Tomorrow"] : DAYS[d.getDay()], time: [`${hm} ${pm ? "p. m." : "a. m."}`, `${hm} ${pm ? "PM" : "AM"}`] };
+}
+var score = (m) => m.score ? m.score.replace("-", " \u2013 ") : "vs";
+var versus = (m, mid = "vs") => m.teamA && m.teamB ? `${m.teamA} ${mid} ${m.teamB}` : m.title;
 function matchCard(m) {
+  const on = m.state === "in", at_ = on ? null : when(m.start);
   const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("\u26BD", { style: "h3" })] };
   const crest = (url, name2, x2) => img(
     String(url || "").startsWith("https://") ? url : CLEAR,
@@ -6627,21 +6655,20 @@ function matchCard(m) {
     { fit: "contain", alt: name2 || "", altEn: name2 || "", fallback: ball, positioned: place(x2 + 26, 40, 44, 44, CW, CH) }
   );
   const name = (s, x2) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x2, 92, 120) });
-  const head = m.league ? " \xB7 " + m.league : "";
+  const league = m.league ? " \xB7 " + m.league : "";
+  const center = (es, en, y, style, key) => t2(es, en, { key, style, bold: true, textAlign: "center", maxLines: 1, positioned: at(115, y, 150) });
+  const middle = on ? [center(score(m), score(m), 52, "h1", "match-mid")] : !at_ ? [center("vs", "vs", 52, "h1", "match-mid")] : [...at_.day ? [center(at_.day[0], at_.day[1], 38, "p", "match-day")] : [], center(at_.time[0], at_.time[1], 56, "h2", "match-mid")];
+  const go = ["match-go", ...on ? ["Ver el partido", "Watch the match"] : ["Ver el canal", "Watch the channel"], playLive(m)];
   return card("match", playLive(m), [
     img(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL2 }),
-    img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) }),
-    t2("EN VIVO" + head, "LIVE" + head, { style: "p", bold: true, maxLines: 1, positioned: at(33, 13, 329) }),
-    ...m.teamA && m.teamB ? [
-      crest(m.crestA, m.teamA, 12),
-      crest(m.crestB, m.teamB, 272),
-      name(m.teamA, 0),
-      name(m.teamB, 260),
-      same("vs", { style: "h1", bold: true, textAlign: "center", maxLines: 1, positioned: at(130, 52, 120) })
-    ] : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })],
-    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [
-      orange("match-go", "Ver el partido", "Watch the match", playLive(m))
-    ] }
+    ...on ? [img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) })] : [],
+    t2(
+      (on ? "EN VIVO" : "PR\xD3XIMO PARTIDO") + league,
+      (on ? "LIVE" : "NEXT MATCH") + league,
+      { key: "match-head", style: "p", bold: true, maxLines: 1, positioned: at(on ? 33 : 18, 13, on ? 329 : 344) }
+    ),
+    ...m.teamA && m.teamB ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260), ...middle] : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })],
+    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [orange(...go)] }
   ]);
 }
 function novelaCard(n, goTitle2) {
@@ -6655,13 +6682,18 @@ function novelaCard(n, goTitle2) {
     ] }
   ]);
 }
-var smallMatch = (m) => ({ type: "Stack", key: "m-" + m.id, onTap: playLive(m), children: [
-  img(CHIP, "176:64", { h: 64, radius: "large" }),
-  { type: "Column", key: "m-t-" + m.id, positioned: { left: 12, right: 12, top: 12 }, children: [
-    same(m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : m.title, { style: "label", bold: true, maxLines: 1 }),
-    ...m.league ? [same(m.league, { style: "caption", maxLines: 1, opacity: 0.75 })] : []
-  ] }
-] });
+function smallMatch(m, i2) {
+  const key = `m-${m.id}-${i2}`, at_ = m.state === "pre" ? when(m.start) : null;
+  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : [versus(m, score(m)), versus(m, score(m))];
+  const under = at_ ? versus(m) : m.league;
+  return { type: "Stack", key, onTap: playLive(m), children: [
+    img(CHIP, "176:64", { h: 64, radius: "large" }),
+    { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
+      t2(top[0], top[1], { style: "label", bold: true, maxLines: 1 }),
+      ...under ? [same(under, { style: "caption", maxLines: 1, opacity: 0.75 })] : []
+    ] }
+  ] };
+}
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
 var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
@@ -6707,7 +6739,8 @@ var pinRow = (logo) => ({
 var NODE_BUDGET = 560;
 var count = (n) => Array.isArray(n) ? n.reduce((a, x2) => a + count(x2), 0) : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x2) => a + count(x2), 0) : 0;
 function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle: goTitle2 }) {
-  const [first, ...others] = matches;
+  const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
+  const others = rest.slice(0, 10);
   const head = [
     ...header,
     television(data.hero, en, goTitle2),
@@ -6857,7 +6890,7 @@ var pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVa
     { type: "Button", variant: "primary", key: "home-pin-yes", icon: "add", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } }
   ] }
 ] });
-function homePage(state, caps2 = [], insets = {}, device) {
+function homePage(state, caps2 = [], insets = {}, device, agenda = state.home) {
   const immersive = caps2.includes("immersive");
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
@@ -6871,7 +6904,7 @@ function homePage(state, caps2 = [], insets = {}, device) {
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
   const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
-  if (tele) return teleHome(state, tele, { immersive, insets, device, search: search3 });
+  if (tele) return teleHome({ ...state, home: agenda }, tele, { immersive, insets, device, search: search3 });
   const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured2.map((f) => ({
     type: "heroCard",
@@ -7043,7 +7076,7 @@ function slimHome(rows) {
         ...lgField(i2),
         ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
         // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
-        ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB, ...i2.league ? { league: i2.league } : {} } : {}
+        ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB, ...i2.league ? { league: i2.league } : {}, state: i2.state, score: i2.score, start: i2.start } : {}
       })).map(packItem)
     }))
   };
@@ -7365,7 +7398,8 @@ async function screen(args) {
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
   return tree;
 }
-async function screenTree({ state, route, caps: caps2, insets, device }) {
+async function screenTree({ state: full, route, caps: caps2, insets, device }) {
+  const state = Array.isArray(full?.home) ? { ...full, home: oneGroupRows(full.home) } : full;
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
   if (route && route.name === "filterPick" && state.account) {
@@ -7408,7 +7442,7 @@ async function screenTree({ state, route, caps: caps2, insets, device }) {
   }
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   const capList = Array.isArray(caps2) ? caps2 : [];
-  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage }) : homePage(state, capList, insets || {}, device);
+  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage }) : homePage(state, capList, insets || {}, device, full.home);
   if (tree.every) {
   } else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
@@ -7510,11 +7544,12 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
-async function enrichTick(state = {}) {
+async function enrichTick(state = {}, device) {
   const r = await loadHome(Date.now() + 15e3, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r);
-  return { state: { ...r, enrichPending: false } };
+  const agenda = device === "tv" ? null : (await liveTick({ home: r.home }, device)).state;
+  return { state: { ...r, ...agenda, enrichPending: false } };
 }
 async function homeRefreshTick(state = {}) {
   const off = { homeRefreshPending: false };
@@ -7529,18 +7564,19 @@ async function homeRefreshTick(state = {}) {
   }
 }
 var LIVE_SHOW_MS = 15 * 60 * 1e3;
-function withCachedLive(st) {
+function withCachedLive(st, device) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
-  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
+  const cached = readLiveCache(LIVE_SHOW_MS);
+  const row = liveRow(device === "tv" ? oneGroup(cached) : cached);
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
-async function liveTick(state) {
+async function liveTick(state, device) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null);
     const t1 = Date.now();
-    const live = (await liveNow()).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: device !== "tv" })).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
     try {
       kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`);
     } catch (_) {
@@ -7574,8 +7610,8 @@ async function screenEvent(ev) {
   noteAdults(ev);
   return fitHome(ev.state || {}, await screenEventRaw(ev));
 }
-async function screenEventRaw({ name, value, arg, state = {}, route }) {
-  if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route });
+async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
+  if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route, device });
   const nav = navSection(name);
   if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });
   switch (name) {
@@ -7594,7 +7630,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       const welcomed = isWelcomed();
       const done = (out2) => {
         const w = isWelcomed();
-        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out2, state: { ...withCachedLive(out2.state, device), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       let lazy = null;
@@ -7632,7 +7668,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
-      return enrichTick(state);
+      return enrichTick(state, device);
     case "homeRefresh":
       return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
     case "pwEnter":
@@ -7649,7 +7685,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
-      return liveTick(state);
+      return liveTick(state, device);
     case "teleLoad":
       await refreshTele();
       return { state: { telePending: false } };
@@ -7851,7 +7887,7 @@ function mapResource(r) {
   const isSeries = sf !== void 0 && sf !== null && sf !== 0 && sf !== "0" && sf !== false && sf !== "false" && sf !== "" || String(x2.type) === "0" || x2.programType === "series";
   const kind = isSeries ? "series" : "movie";
   const stage2 = Array.isArray(x2.posterList) && x2.posterList.find((p) => p && p.fileType === "stage" && p.fileUrl);
-  const score = Number(x2.score);
+  const score2 = Number(x2.score);
   return {
     id: id == null ? id : String(id),
     ref: itemRef(id, kind === "series" ? "0" : "1"),
@@ -7862,7 +7898,7 @@ function mapResource(r) {
     overview: x2.description || x2.intro || "",
     backdrop: stage2 ? https(stage2.fileUrl) : "",
     ...IMDB_ID2.test(String(x2.keyWords || "").trim()) ? { ids: { imdb: String(x2.keyWords).trim() } } : {},
-    ...Number.isFinite(score) && score > 0 && score <= 10 ? { score } : {}
+    ...Number.isFinite(score2) && score2 > 0 && score2 <= 10 ? { score: score2 } : {}
   };
 }
 function bucketList(b) {
@@ -8001,7 +8037,7 @@ async function home({ fetchImpl, enrich: enrich2 = false } = {}) {
   if (inRelay() || hasSession()) {
     const cached = await fetchHomeCache({ fetchImpl });
     if (cached) {
-      const lr2 = liveRow(readLiveCache());
+      const lr2 = liveRow(oneGroup(readLiveCache()));
       return lr2 ? [lr2, ...cached.rows] : cached.rows;
     }
   }
@@ -8422,7 +8458,7 @@ var T2 = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != nu
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
   const [es, en, col] = STATE[m.state] || ["", "", "muted"];
-  const score = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
+  const score2 = (m.score || "vs").replace(/\s*-\s*/, "  -  ");
   const teamCol = (team2) => ({ type: "Column", weight: 5, align: "center", gap: 6, children: [
     logoNode(bg[team2.name] || team2.logo, team2.name),
     T2(tname(team2), null, { bold: true, maxLines: 2, textAlign: "center" })
@@ -8434,7 +8470,7 @@ function headerNode(m, bg = {}) {
     ] },
     { type: "Row", align: "center", children: [
       teamCol(m.teamA),
-      { type: "Column", weight: 4, align: "center", children: [T2(score, null, { style: "h4", bold: true, color: "primary" })] },
+      { type: "Column", weight: 4, align: "center", children: [T2(score2, null, { style: "h4", bold: true, color: "primary" })] },
       teamCol(m.teamB)
     ] }
   ] };

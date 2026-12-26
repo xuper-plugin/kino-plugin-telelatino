@@ -9,7 +9,7 @@ import { collapseSeasons, displaySeriesTitle } from "./titleClean.js";
 import { liveNow } from "./live.js";
 import { cachedArt } from "./artCache.js";
 import { makeTmdb, esTitle } from "./tmdb.js";
-import { fetchHomeCache, liveRow, readLiveCache } from "./homeCache.js";
+import { fetchHomeCache, liveRow, readLiveCache, oneGroup } from "./homeCache.js";
 import { enrichArt } from "./screen.js";
 
 // Imagen TMDB ya conocida (cache, sin llamadas) encima de la del portal; lo no cacheado lo completa enrichArt en segundo plano.
@@ -263,7 +263,7 @@ async function section(columnCode, { fetchImpl } = {}) {
 export async function home({ fetchImpl, enrich = false } = {}) {
   if (inRelay() || hasSession()) { // home pre-generado: cero portal; el live sale del cache de storage, sin red
     const cached = await fetchHomeCache({ fetchImpl });
-    if (cached) { const lr = liveRow(readLiveCache()); return lr ? [lr, ...cached.rows] : cached.rows; }
+    if (cached) { const lr = liveRow(oneGroup(readLiveCache())); return lr ? [lr, ...cached.rows] : cached.rows; }
   }
   const deadline = Date.now() + 17000; // Kino corta home a los 20 s
   // Sin home pre-generado: lo cacheado ya, y TMDB para 8 títulos más (el resto en las próximas cargas).

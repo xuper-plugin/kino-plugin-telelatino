@@ -61,6 +61,18 @@ test("liveChannels epg-now: partidos en juego, un canal por partido, sin duplica
   assert.deepEqual((await liveChannels({ categoryId: "epg-now" })).items.map((i) => i.ref), ["live:CH2"]); // sin "in": los "pre"
 });
 
+test("liveNow all: en juego y luego los próximos por hora, con state, score y start; sin all, lo de siempre", async () => {
+  const { liveNow } = await import("../src/live.js");
+  const g = (gameName, gameState, gameTime, score, code) => ({ gameName, gameState, gameTime, score, channelInfoList: [{ channelCode: code }] });
+  games = [g("E vs F", "pre", "2026-12-26 20:00", "0-0", "CH1"), g("C vs D", "pre", "2026-12-26 18:30", "0-0", "CH2"),
+    g("A vs B", "in", "2026-12-26 15:00", "0-1", "CH1"), g("G vs H", "in", "mal", "x", "CH3"), g("I vs J", "pre", "2026-13-40 10:00", "0-0", "CH4")];
+  const all = await liveNow({ all: true });
+  assert.deepEqual(all.map((i) => [i.title, i.state, i.score, i.start]), [
+    ["A vs B", "in", "0-1", "2026-12-26T15:00:00.000Z"], ["G vs H", "in", undefined, undefined],
+    ["C vs D", "pre", undefined, "2026-12-26T18:30:00.000Z"], ["E vs F", "pre", undefined, "2026-12-26T20:00:00.000Z"], ["I vs J", "pre", undefined, undefined]]);
+  assert.deepEqual(await liveNow(), [{ id: "CH1", title: "A vs B", ref: "live:CH1" }, { id: "CH3", title: "G vs H", ref: "live:CH3" }]);
+});
+
 test("sin sesión epg-now devuelve vacío sin red", async () => {
   resetSession();
   seen = [];

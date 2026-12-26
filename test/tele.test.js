@@ -26,7 +26,9 @@ const file = (per = 8) => ({ v: 1, generatedAt: new Date().toISOString(),
   rows: ROWS.map(([id, title]) => ({ id, title, titleEn: title, ...(id === "familia" ? { wide: true } : {}), items: many(per) })) });
 
 const movie = (i) => ({ id: "C" + i, ref: "v:C" + i + ":1", title: "Peli " + i, kind: "movie", poster: "https://img.test/" + i + ".jpg" });
-const match = (i) => ({ id: "ch" + i, ref: "live:ch" + i, title: "Alfa vs Beta", kind: "live", teamA: "Alfa", teamB: "Beta", crestA: "https://c/a.png", crestB: "https://c/b.png", league: "Liga X" });
+const match = (i) => ({ id: "ch" + i, ref: "live:ch" + i, title: "Alfa vs Beta", kind: "live", teamA: "Alfa", teamB: "Beta", crestA: "https://c/a.png", crestB: "https://c/b.png", league: "Liga X", state: "in" });
+const soon = (i, days, h, extra) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return { ...match(i), state: "pre", start: d.toISOString(), ...extra }; };
+const agenda = (items) => state({ home: [{ ...live(1), items }] }, 0);
 const live = (n) => ({ id: "en-vivo-ahora", title: "En vivo", ref: "", items: Array.from({ length: n }, (_, i) => match(i)) });
 const state = (extra, n = 3) => ({ ready: true, welcomed: true, account: { email: "a@b.co" }, home: [...(n ? [live(n)] : []), { id: "A", title: "Acción", ref: "g:A", items: [movie(1)] }],
   featured: [], top10: [1, 2, 3].map(movie), picks: [{ ...movie(9), backdrop: "https://img.test/b.jpg" }], ...extra });
@@ -93,6 +95,35 @@ test("orden con partidos: marca, tele, partido, demás partidos, agregar a inici
   assert.deepEqual(byKey(tree, "teleMenu").items.map((i) => i.label), ["Géneros", "Filtrar", "+18", "Ajustes"]);
   assert.deepEqual(nodes(tree).filter((n) => n.type === "Image" && !n.aspect && !n.h).map((n) => n.key), []);
   assert.deepEqual(calls, []);
+});
+
+test("en juego primero con su marcador; las chicas: marcador y liga, o la hora local y los equipos; máximo 10", async () => {
+  await load();
+  const items = [{ ...match(0), score: "2-1" }, { ...match(1), score: "0-1" }, soon(2, 0, 16), soon(3, 1, 16), ...Array.from({ length: 12 }, (_, i) => soon(4 + i, 2, 9))];
+  const tree = await draw(agenda(items));
+  assert.equal(byKey(tree, "match-mid").text, "2 – 1");
+  const cards = byKey(tree, "matches").children.map((c) => nodes(c).filter((n) => n.type === "Text").map((n) => n.text));
+  assert.equal(cards.length, 10);
+  assert.deepEqual(cards.slice(0, 2), [["Alfa 0 – 1 Beta", "Liga X"], ["4:00 p. m.", "Alfa vs Beta"]]);
+  assert.equal(cards[2][0], "Mañana 4:00 p. m.");
+  assert.match(cards[3][0], /^(Domingo|Lunes|Martes|Miércoles|Jueves|Viernes|Sábado) 9:00 a\. m\.$/);
+  const en = nodes(byKey(tree, "matches").children[1]).find((n) => n.type === "Text");
+  assert.equal(en.textEn, "4:00 PM");
+});
+
+test("sin ninguno en juego: el próximo partido, sin EN VIVO ni punto rojo, y la novela no sale", async () => {
+  await load();
+  const tree = await draw(agenda([soon(0, 0, 15), soon(1, 0, 18)]));
+  const card = JSON.stringify(byKey(tree, "match"));
+  assert.ok(card.includes('"PRÓXIMO PARTIDO · Liga X"') && card.includes("Ver el canal") && !card.includes("EN VIVO"));
+  assert.equal(byKey(tree, "match-mid").text, "3:00 p. m.");
+  assert.equal(nodes(byKey(tree, "match")).filter((n) => n.type === "Image").length, 4); // tamaño, fondo y dos escudos
+  assert.equal(byKey(tree, "novela"), undefined);
+});
+
+test("la agenda es solo del Inicio nuevo del teléfono: la TV y la pantalla de antes ven un solo grupo, igual que antes", async () => {
+  const both = [match(0), soon(1, 0, 18)], only = [{ ...match(0), state: undefined }];
+  for (const device of ["tv", "phone"]) assert.deepEqual(await draw(agenda(both), [], device), await draw(agenda(only), [], device), device);
 });
 
 test("sin partidos: la novela de hoy en el lugar del partido", async () => {

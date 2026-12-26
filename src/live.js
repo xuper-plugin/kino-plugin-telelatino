@@ -179,14 +179,24 @@ export async function resolve(ref, { fetchImpl } = {}) {
 }
 
 // Partidos en juego (EPG): GET epg/v4/getNearestMatch; un canal por partido ("in", o "pre" si no hay ninguno en juego).
-async function epgItems(sess, { fetchImpl } = {}) {
+// "2026-12-26 15:00" (UTC) -> ISO, o undefined si no es una fecha real.
+function startOf(gameTime) {
+  const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(:\d{2})?$/.exec(String(gameTime || ""));
+  const d = m && new Date(`${m[1]}T${m[2]}${m[3] || ":00"}Z`);
+  return d && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(`${m[1]}T${m[2]}`) ? d.toISOString() : undefined;
+}
+
+// `all` (solo el Inicio del teléfono): los "in" y luego los "pre" por hora, cada uno con state, score y start.
+async function epgItems(sess, { fetchImpl, all = false } = {}) {
   const q = "epg/v4/getNearestMatch?appId=" + needConsts().apk + "&pageSize=30&appLanguage=en";
   const list = (await callGet(sess, q, { fetchImpl })).data?.teamList;
   const games = Array.isArray(list) ? list : [];
   const live = games.filter((g) => g && g.gameState === "in");
   const seen = new Set();
   const items = [];
-  const shown = live.length ? live : games.filter((g) => g && g.gameState === "pre");
+  const pre = games.filter((g) => g && g.gameState === "pre");
+  const at = (g) => startOf(g.gameTime) || "9"; // sin hora: al final
+  const shown = all ? [...live, ...pre.sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0))] : live.length ? live : pre;
   const names = shown.flatMap((g) => [g.team_a?.teamName, g.team_b?.teamName]).filter(Boolean);
   let bg = {};
   try { bg = badgesFor(names); } catch (_) {} // mapa+caché, sin red
@@ -194,8 +204,9 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const ch = Array.isArray(g.channelInfoList) ? g.channelInfoList[0] : null;
     const code = String((ch && ch.channelCode) || "");
     const title = String(g.gameName || (ch && ch.channelName) || "");
-    if (!ID_RE.test(code) || !title || seen.has(code)) continue;
-    seen.add(code);
+    const key = all ? `${code}|${title}` : code; // en la agenda un mismo canal da varios partidos
+    if (!ID_RE.test(code) || !title || seen.has(key)) continue;
+    seen.add(key);
     // El Home usa "poster" y la pestaña En Vivo usa "logo". http→https.
     // shortcut: el CDN de matchLogo suele estar caído (NXDOMAIN ~13/14 partidos) y no podemos testear el host desde el sandbox;
     // preferimos el escudo de equipo (más fresco, team_b el que más resuelve) y dejamos matchLogo de último. Revisar si el portal estabiliza su CDN.
@@ -210,7 +221,9 @@ async function epgItems(sess, { fetchImpl } = {}) {
     if (crestA) teams.crestA = crestA;
     if (crestB) teams.crestB = crestB;
     if (g.matchName) teams.league = String(g.matchName);
-    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams });
+    const start = all ? startOf(g.gameTime) : undefined;
+    const when = all ? { state: g.gameState, ...(g.gameState === "in" && /^\d+-\d+$/.test(g.score) ? { score: g.score } : {}), ...(start ? { start } : {}) } : {};
+    items.push({ id: code, title, ref: liveRef(code), ...art, ...teams, ...when });
   }
   return items;
 }
@@ -220,6 +233,6 @@ async function epgNow({ fetchImpl } = {}) {
 }
 
 // Partidos en vivo ahora, para la fila "En vivo ahora" del home() (catalog.js los marca kind:"live").
-export function liveNow({ fetchImpl } = {}) {
-  return withAuth((sess) => epgItems(sess, { fetchImpl }), { fetchImpl });
+export function liveNow({ fetchImpl, all } = {}) {
+  return withAuth((sess) => epgItems(sess, { fetchImpl, all }), { fetchImpl });
 }

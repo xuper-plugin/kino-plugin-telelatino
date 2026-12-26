@@ -16,7 +16,7 @@ import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO, paywallView, isWelcomed, markWelcomed } from "./paywall.js";
 import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
-import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache } from "./homeCache.js";
+import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroup, oneGroupRows } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
@@ -141,7 +141,7 @@ const pinInvite = () => ({ type: "Column", key: "home-pin", background: "surface
   ] },
 ] });
 
-function homePage(state, caps = [], insets = {}, device) {
+function homePage(state, caps = [], insets = {}, device, agenda = state.home) {
   const immersive = caps.includes("immersive");
   const top = Number(insets.top) || 0;
   const rows = Array.isArray(state.home) ? state.home : null;
@@ -152,7 +152,7 @@ function homePage(state, caps = [], insets = {}, device) {
 
   // Con tele.json (solo teléfono): el Inicio "la tele en vivo"; sin él, todo lo de abajo sigue igual.
   const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
-  if (tele) return teleHome(state, tele, { immersive, insets, device, search });
+  if (tele) return teleHome({ ...state, home: agenda }, tele, { immersive, insets, device, search });
 
   const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured.map((f) => ({
@@ -288,7 +288,7 @@ export function slimHome(rows) {
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
         ...lgField(i),
         ...(bdOf(i.backdrop) ? { bd: bdOf(i.backdrop) } : {}), // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
-        ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB, ...(i.league ? { league: i.league } : {}) } : {}) })).map(packItem),
+        ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB, ...(i.league ? { league: i.league } : {}), state: i.state, score: i.score, start: i.start } : {}) })).map(packItem),
     })),
   };
 }
@@ -574,7 +574,9 @@ export async function screen(args) {
   return tree;
 }
 
-async function screenTree({ state, route, caps, insets, device }) {
+async function screenTree({ state: full, route, caps, insets, device }) {
+  // La agenda completa (en juego + próximos) es solo del Inicio "la tele en vivo"; lo demás ve la fila en vivo de siempre.
+  const state = Array.isArray(full?.home) ? { ...full, home: oneGroupRows(full.home) } : full;
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
   if (route && route.name === "filterPick" && state.account) {
@@ -617,7 +619,7 @@ async function screenTree({ state, route, caps, insets, device }) {
   const capList = Array.isArray(caps) ? caps : [];
   const tree = device === "tv"
     ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage })
-    : homePage(state, capList, insets || {}, device);
+    : homePage(state, capList, insets || {}, device, full.home);
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
@@ -730,11 +732,13 @@ async function load(hint, { snap = false, direct = false } = {}) {
 }
 
 // Tic de fondo (una vez): re-carga el home CON enriquecido TMDB y reemplaza el estado por imágenes livianas, sin bloquear el primer dibujado.
-async function enrichTick(state = {}) {
+async function enrichTick(state = {}, device) {
   const r = await loadHome(Date.now() + 15000, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r); // el snapshot guarda el home ya con pósters TMDB: la próxima apertura sale enriquecida
-  return { state: { ...r, enrichPending: false } };
+  // sin home.json la fila en vivo sale del portal sin state: el teléfono pide aquí su agenda
+  const agenda = device === "tv" ? null : (await liveTick({ home: r.home }, device)).state;
+  return { state: { ...r, ...agenda, enrichPending: false } };
 }
 
 // Tic de fondo (una vez): el snapshot que se pintó tenía >= 2 h; baja el home fresco y lo reemplaza (conserva la fila en vivo y no toca navegación).
@@ -753,19 +757,20 @@ async function homeRefreshTick(state = {}) {
 // Al abrir: la última fila "En vivo" guardada, si tiene < 15 min (más vieja podría mostrar partidos ya terminados), se pinta
 // ya con el home; el tic liveLoad la reemplaza con la fresca.
 const LIVE_SHOW_MS = 15 * 60 * 1000;
-function withCachedLive(st) {
+function withCachedLive(st, device) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
-  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
+  const cached = readLiveCache(LIVE_SHOW_MS);
+  const row = liveRow(device === "tv" ? oneGroup(cached) : cached);
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
 
-async function liveTick(state) {
+async function liveTick(state, device) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null); // medido aparte: la sesión (heartbeat/cookies) vs. la programación
     const t1 = Date.now();
-    const live = (await liveNow()).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: device !== "tv" })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
     try { kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`); } catch (_) { /* sin log */ }
     writeLiveCache(live);
     const row = liveRow(live);
@@ -799,8 +804,8 @@ export async function screenEvent(ev) {
   return fitHome(ev.state || {}, await screenEventRaw(ev));
 }
 
-async function screenEventRaw({ name, value, arg, state = {}, route }) {
-  if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route }); // the TV's tabs
+async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
+  if (name === "nav" && typeof value === "string") return screenEvent({ name: "nav." + value, value, arg, state, route, device }); // the TV's tabs
   const nav = navSection(name); // TV: "nav.<section>"
   if (nav) return navEvent(nav, state, { explore: () => screenEvent({ name: "toFilter", state }), errorText });
   switch (name) {
@@ -812,7 +817,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state, device), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
@@ -841,7 +846,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
-      return enrichTick(state);
+      return enrichTick(state, device);
     case "homeRefresh":
       return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
     case "pwEnter":
@@ -854,7 +859,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
-      return liveTick(state);
+      return liveTick(state, device);
     case "teleLoad": // tic: tele.json de fondo
       await refreshTele();
       return { state: { telePending: false } };

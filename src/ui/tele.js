@@ -62,23 +62,41 @@ const at = (x, y, w) => ({ left: pct(x / CW), top: pct(y / CH), ...(w ? { width:
 
 const playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
 
-// Los partidos que llegan no traen marcador ni hora: "vs" y la liga.
+const DAYS = [["Domingo", "Sunday"], ["Lunes", "Monday"], ["Martes", "Tuesday"], ["Miércoles", "Wednesday"], ["Jueves", "Thursday"], ["Viernes", "Friday"], ["Sábado", "Saturday"]];
+/** La hora local del teléfono de un `start` ISO: { day: [es, en] | null (hoy), time: [es, en] }, o null. Sin Intl: QuickJS no lo trae. */
+function when(start) {
+  const d = new Date(start || NaN);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date(), midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((midnight(d) - midnight(now)) / 86400000);
+  const hm = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`, pm = d.getHours() >= 12;
+  return { day: days === 0 ? null : days === 1 ? ["Mañana", "Tomorrow"] : DAYS[d.getDay()], time: [`${hm} ${pm ? "p. m." : "a. m."}`, `${hm} ${pm ? "PM" : "AM"}`] };
+}
+const score = (m) => (m.score ? m.score.replace("-", " – ") : "vs");
+const versus = (m, mid = "vs") => (m.teamA && m.teamB ? `${m.teamA} ${mid} ${m.teamB}` : m.title);
+
+// La tarjeta grande: el partido en juego (marcador o "vs") o, si no hay ninguno, el próximo (su hora, sin punto rojo).
 function matchCard(m) {
+  const on = m.state === "in", at_ = on ? null : when(m.start);
   const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("⚽", { style: "h3" })] };
   const crest = (url, name, x) => img(String(url || "").startsWith("https://") ? url : CLEAR, "1:1",
     { fit: "contain", alt: name || "", altEn: name || "", fallback: ball, positioned: place(x + 26, 40, 44, 44, CW, CH) });
   const name = (s, x) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x, 92, 120) });
-  const head = m.league ? " · " + m.league : "";
+  const league = m.league ? " · " + m.league : "";
+  const center = (es, en, y, style, key) => t(es, en, { key, style, bold: true, textAlign: "center", maxLines: 1, positioned: at(115, y, 150) });
+  const middle = on ? [center(score(m), score(m), 52, "h1", "match-mid")]
+    : !at_ ? [center("vs", "vs", 52, "h1", "match-mid")]
+    : [...(at_.day ? [center(at_.day[0], at_.day[1], 38, "p", "match-day")] : []), center(at_.time[0], at_.time[1], 56, "h2", "match-mid")];
+  const go = ["match-go", ...(on ? ["Ver el partido", "Watch the match"] : ["Ver el canal", "Watch the channel"]), playLive(m)];
   return card("match", playLive(m), [
     img(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL }),
-    img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) }),
-    t("EN VIVO" + head, "LIVE" + head, { style: "p", bold: true, maxLines: 1, positioned: at(33, 13, 329) }),
+    ...(on ? [img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) })] : []),
+    t((on ? "EN VIVO" : "PRÓXIMO PARTIDO") + league, (on ? "LIVE" : "NEXT MATCH") + league,
+      { key: "match-head", style: "p", bold: true, maxLines: 1, positioned: at(on ? 33 : 18, 13, on ? 329 : 344) }),
     ...(m.teamA && m.teamB
-      ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260),
-        same("vs", { style: "h1", bold: true, textAlign: "center", maxLines: 1, positioned: at(130, 52, 120) })]
+      ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260), ...middle]
       : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })]),
-    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [
-      orange("match-go", "Ver el partido", "Watch the match", playLive(m))] },
+    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [orange(...go)] },
   ]);
 }
 
@@ -93,12 +111,18 @@ function novelaCard(n, goTitle) {
   ]);
 }
 
-// Los demás partidos: 176 x 64 (la altura de la escala da el ancho exacto con su `aspect`).
-const smallMatch = (m) => ({ type: "Stack", key: "m-" + m.id, onTap: playLive(m), children: [
-  img(CHIP, "176:64", { h: 64, radius: "large" }),
-  { type: "Column", key: "m-t-" + m.id, positioned: { left: 12, right: 12, top: 12 }, children: [
-    same(m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : m.title, { style: "label", bold: true, maxLines: 1 }),
-    ...(m.league ? [same(m.league, { style: "caption", maxLines: 1, opacity: 0.75 })] : [])] }] });
+// Los demás partidos: 176 x 64 (la altura de la escala da el ancho exacto con su `aspect`). En juego: marcador y liga; por
+// jugar: la hora arriba y los equipos.
+function smallMatch(m, i) {
+  const key = `m-${m.id}-${i}`, at_ = m.state === "pre" ? when(m.start) : null; // un canal puede dar dos partidos
+  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : [versus(m, score(m)), versus(m, score(m))];
+  const under = at_ ? versus(m) : m.league;
+  return { type: "Stack", key, onTap: playLive(m), children: [
+    img(CHIP, "176:64", { h: 64, radius: "large" }),
+    { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
+      t(top[0], top[1], { style: "label", bold: true, maxLines: 1 }),
+      ...(under ? [same(under, { style: "caption", maxLines: 1, opacity: 0.75 })] : [])] }] };
+}
 
 const across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 const heading = (key, es, en) => t(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
@@ -135,7 +159,9 @@ const count = (n) => (Array.isArray(n) ? n.reduce((a, x) => a + count(x), 0)
 
 /** El árbol de la página. `data` = readTele(), `matches` los ítems en vivo, `header` los nodos de arriba (vacío sin immersive). */
 export function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle }) {
-  const [first, ...others] = matches;
+  // solo lo que dice si ya empezó: nunca "EN VIVO" de un partido sin `state`
+  const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
+  const others = rest.slice(0, 10);
   const head = [
     ...header,
     television(data.hero, en, goTitle),

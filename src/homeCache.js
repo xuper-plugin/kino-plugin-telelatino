@@ -67,6 +67,19 @@ async function homeFrom(f, url, opts) {
   }
 }
 
+/**
+ * La agenda del teléfono (ítems con `state`) vuelta a lo que ven los demás usos: un solo grupo (los "in" o, si no hay, los
+ * "pre"), un partido por canal y sin state/score/start. Ítems sin `state` pasan igual.
+ */
+export function oneGroup(items) {
+  if (!items.some((i) => i.state)) return items;
+  const live = items.filter((i) => i.state === "in"), seen = new Set();
+  return (live.length ? live : items.filter((i) => i.state === "pre"))
+    .filter((i) => !seen.has(i.id) && seen.add(i.id))
+    .map(({ state, score, start, ...i }) => i);
+}
+export const oneGroupRows = (rows) => rows.map((r) => (r?.items?.[0]?.kind === "live" ? { ...r, items: oneGroup(r.items) } : r));
+
 /** Fila "En vivo ahora" desde ítems de liveNow (kind:"live", sin ref: no hay "ver más"); null si no hay. */
 export function liveRow(live) {
   const items = (Array.isArray(live) ? live : []).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
