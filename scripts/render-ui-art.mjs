@@ -190,6 +190,9 @@ export function teleArt() {
     CHIP: paint(1, 1, 1, () => solid([0x1d, 0x20, 0x29])),
     DOT: pill(9, 9, 4.5, [0xff, 0x3b, 0x30]),
     CLEAR: paint(1, 1, 1, () => [0, 0, 0, 0]),
+    // the TV's set: 530 x 300 with a 7 dp grey border of radius 26, and its foot, 166 x 9, six dp under it
+    TV_SET: paint(530, 315, 2, (x, y) => (y >= 306 ? solid(grey, cover(rounded(x - 182, y - 306, 166, 9, 4.5), 2))
+      : solid(mix(grey, [0, 0, 0], cover(rounded(x - 7, y - 7, 516, 286, 19), 2)), cover(rounded(x, y, 530, 300, 26), 2)))),
     PLAY_ES: playButton("Ver", 74),
     PLAY_EN: playButton("Watch", 92),
   };

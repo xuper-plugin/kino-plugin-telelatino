@@ -121,9 +121,9 @@ test("sin ninguno en juego: el próximo partido, sin EN VIVO ni punto rojo, y la
   assert.equal(byKey(tree, "novela"), undefined);
 });
 
-test("la agenda es solo del Inicio nuevo del teléfono: la TV y la pantalla de antes ven un solo grupo, igual que antes", async () => {
+test("sin tele.json la TV ve un solo grupo de partidos, igual que antes", async () => {
   const both = [match(0), soon(1, 0, 18)], only = [{ ...match(0), state: undefined }];
-  for (const device of ["tv", "phone"]) assert.deepEqual(await draw(agenda(both), [], device), await draw(agenda(only), [], device), device);
+  assert.deepEqual(await draw(agenda(both), [], "tv"), await draw(agenda(only), [], "tv"));
 });
 
 test("sin partidos: la novela de hoy en el lugar del partido", async () => {
@@ -169,12 +169,6 @@ test("sin tele.json: la pantalla de hoy, y el tic lo pide una vez", async () => 
   const pend = await draw(state({ telePending: true }));
   assert.deepEqual(pend.every, { ms: 1500, event: "teleLoad" });
   assert.deepEqual(await screenEvent({ name: "teleLoad", state: {} }), { state: { telePending: false } });
-});
-
-test("la TV queda idéntica con tele.json guardado", async () => {
-  const before = await draw(state({ telePending: true }), [], "tv");
-  await load();
-  assert.deepEqual(await draw(state({ telePending: true }), [], "tv"), before);
 });
 
 test("límites con todo lleno: nada descartado por el SDK, <= 600 nodos, 10 niveles, estado chico", async (t) => {

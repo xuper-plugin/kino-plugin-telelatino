@@ -3,14 +3,14 @@
 // `positioned` en porcentajes y con el `aspect` de cada imagen (una imagen sin `aspect` ni `h` sale 16:9 dentro de cualquier hueco).
 import { FRAME, STAND, SHADE, CARD, CHIP, DOT, CLEAR, PLAY_ES, PLAY_EN } from "./teleArt.js";
 
-const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
-const same = (s, extra) => t(s, s, extra);
-const img = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
-const FILL = { top: 0, left: 0, right: 0, bottom: 0 };
+export const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
+export const same = (s, extra) => t(s, s, extra);
+export const img = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+export const FILL = { top: 0, left: 0, right: 0, bottom: 0 };
 const PAD = { start: 16, end: 16 };
 const pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
 /** El sitio x, y, w, h (en dp del dibujo) dentro de un Stack que dibuja W x H de él. */
-const place = (x, y, w, h, W, H) => ({ left: pct(x / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
+export const place = (x, y, w, h, W, H) => ({ left: pct(x / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
 /** El dibujo es de un teléfono: en una tablet, o acostado, los bloques se quedan de ese ancho y en el centro. */
 const PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
 const box = (key, children, margin) => ({ type: "Column", key, fill: true, padding: margin, crossAxisAlignment: "stretch", children }); // fill: sin él la columna mide lo que su hijo y PHONE no tiene dónde centrarlo
@@ -60,11 +60,11 @@ const card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-c
   img(CLEAR, `${CW}:${CH}`), ...children] }], { top: 16, ...PAD });
 const at = (x, y, w) => ({ left: pct(x / CW), top: pct(y / CH), ...(w ? { width: pct(w / CW) } : {}) });
 
-const playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
+export const playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
 
 const DAYS = [["Domingo", "Sunday"], ["Lunes", "Monday"], ["Martes", "Tuesday"], ["Miércoles", "Wednesday"], ["Jueves", "Thursday"], ["Viernes", "Friday"], ["Sábado", "Saturday"]];
 /** La hora local del teléfono de un `start` ISO: { day: [es, en] | null (hoy), time: [es, en] }, o null. Sin Intl: QuickJS no lo trae. */
-function when(start) {
+export function when(start) {
   const d = new Date(start || NaN);
   if (Number.isNaN(d.getTime())) return null;
   const now = new Date(), midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -72,8 +72,8 @@ function when(start) {
   const hm = `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`, pm = d.getHours() >= 12;
   return { day: days === 0 ? null : days === 1 ? ["Mañana", "Tomorrow"] : DAYS[d.getDay()], time: [`${hm} ${pm ? "p. m." : "a. m."}`, `${hm} ${pm ? "PM" : "AM"}`] };
 }
-const score = (m) => (m.score ? m.score.replace("-", " – ") : "vs");
-const versus = (m, mid = "vs") => (m.teamA && m.teamB ? `${m.teamA} ${mid} ${m.teamB}` : m.title);
+export const score = (m) => (m.score ? m.score.replace("-", " – ") : "vs");
+export const versus = (m, mid = "vs") => (m.teamA && m.teamB ? `${m.teamA} ${mid} ${m.teamB}` : m.title);
 
 // La tarjeta grande: el partido en juego (marcador o "vs") o, si no hay ninguno, el próximo (su hora, sin punto rojo).
 function matchCard(m) {
@@ -134,7 +134,7 @@ const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, 
   ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
 const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });
 
-const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full", ...(selected ? { background: "primary" } : {}),
+export const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full", ...(selected ? { background: "primary" } : {}),
   onTap: { event: "country", arg: p.id }, children: [
     ...(selected ? [] : [img(CHIP, "176:64", { h: 48, positioned: FILL })]),
     t(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })] });
@@ -154,9 +154,9 @@ export const pinRow = (logo) => ({ type: "Row", key: "home-pin", background: "su
     { type: "TextButton", key: "home-pin-yes", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } },
     { type: "IconButton", key: "home-pin-no", icon: "close", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } }] });
 
-const NODE_BUDGET = 560; // Kino corta en 600 sin avisar
-const count = (n) => (Array.isArray(n) ? n.reduce((a, x) => a + count(x), 0)
-  : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x) => a + count(x), 0) : 0);
+export const NODE_BUDGET = 560; // Kino corta en 600 sin avisar
+export const countNodes = (n) => (Array.isArray(n) ? n.reduce((a, x) => a + countNodes(x), 0)
+  : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x) => a + countNodes(x), 0) : 0);
 
 /** El árbol de la página. `data` = readTele(), `matches` los ítems en vivo, `header` los nodos de arriba (vacío sin immersive). */
 export function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle }) {
@@ -173,8 +173,8 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
     menu(adults),
   ];
   const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle)]);
-  let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4; // 4: Scaffold, barra, lista y el espacio del final
-  while (used > NODE_BUDGET && rows.length) used -= count(rows.pop());
+  let used = countNodes(head) + rows.reduce((n, r) => n + countNodes(r), 0) + 4; // 4: Scaffold, barra, lista y el espacio del final
+  while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   // una lista: Kino solo dibuja lo que se ve y baja 4 imágenes a la vez, así la tele no espera detrás de todos los afiches
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }

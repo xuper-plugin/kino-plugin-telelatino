@@ -5,7 +5,9 @@ import { fitList } from "../fitState.js";
 
 /** "nav.<sec>": switches state.tvSection; a world loads page 1 of its portal column, Explorar loads the filter data once (`deps.explore`). */
 export async function navEvent(sec, state, deps) {
-  if (sec === "home" || sec === "menu") return { state: { tvSection: sec } };
+  // tvFrom: al volver al Inicio, el foco queda en la sección de la que se sale
+  if (sec === "home") return { state: { tvSection: sec, ...(state.tvSection && state.tvSection !== "home" ? { tvFrom: state.tvSection } : {}) } };
+  if (sec === "menu" || sec === "envivo") return { state: { tvSection: sec } };
   if (sec === "explore") {
     const r = await deps.explore().catch(() => null);
     return { state: { ...(r && r.state), tvSection: "explore" } };

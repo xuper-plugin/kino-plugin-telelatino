@@ -5,6 +5,7 @@ import { adultsSupported } from "../adultGate.js";
 import { caps, tvShell, SECTIONS, sp } from "./shell.js";
 import { scrimDown, scrimRight } from "./brand.js";
 import { railNode, top10Node, moodsNode, focusDataOf } from "./rows.js";
+import { teleTvView, teleLiveView } from "../ui/teleTv.js";
 
 export const INFO_H = 240; // dp: the head (clear of the nav, title, line, button)
 const NAV_CLEAR = 64; // dp under the screen's top: the nav's row
@@ -87,11 +88,13 @@ function exploreView(ctx, parts) {
 }
 
 /** "Más": Ajustes and Adultos +18 (the existing gate answers toAdult). */
-function menuView(ctx) {
+function menuView(ctx, parts) {
   const c = caps(ctx);
   const tile = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin(es, en, "title"), onTap });
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin("Más", "More") },
+    // el Inicio de tele.json no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
+    ...(parts.tele ? [tile("menu-genres", "movie", "Géneros", "Genres", "toGenres"), tile("menu-kids", "face", "Infantil", "Kids", "nav.infantil"), tile("menu-explore", "tune", "Explorar", "Explore", "nav.explore")] : []),
     tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
     ...(adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []), // +18: solo si Kino informa su bloqueo
   ] };
@@ -101,8 +104,9 @@ function menuView(ctx) {
 /** The TV's tree for route "main"; `ctx` is the screen's context (state, caps, insets). */
 export function tvMain(ctx, parts) {
   const id = (ctx.state && ctx.state.tvSection) || "home";
-  if (id === "menu") return menuView(ctx);
+  if (id === "menu") return menuView(ctx, parts);
+  if (id === "envivo" && parts.tele) return teleLiveView(ctx, parts.tele);
   if (id === "explore") return exploreView(ctx, parts);
   const sec = SECTIONS.find((s) => s.id === id && s.column);
-  return sec ? worldView(ctx, sec) : homeView(ctx, parts);
+  return sec ? worldView(ctx, sec) : parts.tele ? teleTvView(ctx, parts.tele) : homeView(ctx, parts);
 }

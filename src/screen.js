@@ -16,7 +16,7 @@ import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO, paywallView, isWelcomed, markWelcomed } from "./paywall.js";
 import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
-import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroup, oneGroupRows } from "./homeCache.js";
+import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroupRows } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
@@ -617,15 +617,18 @@ async function screenTree({ state: full, route, caps, insets, device }) {
   }
   if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   const capList = Array.isArray(caps) ? caps : [];
+  // TV con tele.json: "la tele en vivo", con la agenda completa como el teléfono
+  const tvData = device === "tv" && !state.homeError && state.home?.length ? readTele() : null;
   const tree = device === "tv"
-    ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage })
+    ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage,
+      tele: tvData && { data: tvData, matches: full.home.find(isLiveRow)?.items || [], en: lang() === "en" } })
     : homePage(state, capList, insets || {}, device, full.home);
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
-  else if (device !== "tv" && state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta o tiene >= 2 h
-  else if (device === "tv" && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" }; // logos del título de fondo (los que home.json no trae)
+  else if (state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta o tiene >= 2 h
+  else if (device === "tv" && !tvData && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" }; // logos del título de fondo (los que home.json no trae)
   return tree;
 }
 
@@ -737,7 +740,7 @@ async function enrichTick(state = {}, device) {
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r); // el snapshot guarda el home ya con pósters TMDB: la próxima apertura sale enriquecida
   // sin home.json la fila en vivo sale del portal sin state: el teléfono pide aquí su agenda
-  const agenda = device === "tv" ? null : (await liveTick({ home: r.home }, device)).state;
+  const agenda = device === "tv" && !readTele() ? null : (await liveTick({ home: r.home })).state;
   return { state: { ...r, ...agenda, enrichPending: false } };
 }
 
@@ -757,20 +760,20 @@ async function homeRefreshTick(state = {}) {
 // Al abrir: la última fila "En vivo" guardada, si tiene < 15 min (más vieja podría mostrar partidos ya terminados), se pinta
 // ya con el home; el tic liveLoad la reemplaza con la fresca.
 const LIVE_SHOW_MS = 15 * 60 * 1000;
-function withCachedLive(st, device) {
+function withCachedLive(st) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
   const cached = readLiveCache(LIVE_SHOW_MS);
-  const row = liveRow(device === "tv" ? oneGroup(cached) : cached);
+  const row = liveRow(cached); // screen() reduce a un grupo donde no va la agenda completa
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
 
-async function liveTick(state, device) {
+async function liveTick(state) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null); // medido aparte: la sesión (heartbeat/cookies) vs. la programación
     const t1 = Date.now();
-    const live = (await liveNow({ all: device !== "tv" })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: true })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
     try { kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`); } catch (_) { /* sin log */ }
     writeLiveCache(live);
     const row = liveRow(live);
@@ -817,7 +820,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state, device), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
@@ -859,10 +862,12 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
-      return liveTick(state, device);
+      return liveTick(state);
     case "teleLoad": // tic: tele.json de fondo
       await refreshTele();
       return { state: { telePending: false } };
+    case "teleHero": // los puntos de la TV
+      return { state: { teleHero: Number(arg ?? value) || 0 } };
     case "country": { // píldora México/España/Brasil: sale de la copia guardada, sin red
       const country = String(arg ?? value ?? "");
       return COUNTRIES.includes(country) ? { state: { country } } : null;

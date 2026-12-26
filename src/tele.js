@@ -25,7 +25,7 @@ export function parseTele(j, now = Date.now()) {
     if (keys.some((k) => seen.has(k))) return null;
     keys.forEach((k) => seen.add(k));
     const tag = pair(i.tag);
-    return packItem({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, ...(wide && https(i.backdrop) ? { backdrop: i.backdrop } : {}), ...(tag ? { tag } : {}) });
+    return packItem({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, ...(i.year ? { year: String(i.year) } : {}), ...(wide && https(i.backdrop) ? { backdrop: i.backdrop } : {}), ...(tag ? { tag } : {}) });
   };
   const list = (r, wide) => ({ id: r.id, title: r.title, titleEn: r.titleEn || r.title, ...(r.wide ? { wide: true } : {}),
     items: r.items.map((i) => take(i, wide)).filter(Boolean).slice(0, 15) });

@@ -32,7 +32,7 @@ export const SECTIONS = [
   { id: "infantil", label: "Infantil", labelEn: "Kids", column: 3725 },
   { id: "explore", label: "Explorar", labelEn: "Explore" },
 ];
-const NAV_RE = /^nav\.(home|peliculas|series|anime|infantil|explore|menu)$/;
+const NAV_RE = /^nav\.(home|envivo|peliculas|series|anime|infantil|explore|menu)$/;
 /** The section a "nav.<section>" event names, or null for any other event. */
 export const navSection = (name) => { const m = typeof name === "string" ? NAV_RE.exec(name) : null; return m ? m[1] : null; };
 
