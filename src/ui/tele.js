@@ -1,0 +1,153 @@
+// Inicio del teléfono "La tele en vivo": marca, hero en un televisor, el partido (o la novela) de hoy, novelas por país y filas.
+// Vista pura: los datos llegan ya leídos. Medidas del dibujo (412 dp de ancho): lo que no está en la escala de Kino se logra con
+// `positioned` en porcentajes y con el `aspect` de cada imagen (una imagen sin `aspect` ni `h` sale 16:9 dentro de cualquier hueco).
+import { FRAME, STAND, SHADE, CARD, CHIP, DOT, CLEAR, PLAY_ES, PLAY_EN } from "./teleArt.js";
+
+const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
+const same = (s, extra) => t(s, s, extra);
+const img = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+const FILL = { top: 0, left: 0, right: 0, bottom: 0 };
+const PAD = { start: 16, end: 16 };
+const pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
+/** El sitio x, y, w, h (en dp del dibujo) dentro de un Stack que dibuja W x H de él. */
+const place = (x, y, w, h, W, H) => ({ left: pct(x / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
+/** El dibujo es de un teléfono: en una tablet, o acostado, los bloques se quedan de ese ancho y en el centro. */
+const PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
+const box = (key, children, margin) => ({ type: "Column", key, padding: margin, crossAxisAlignment: "stretch", children });
+const orange = (key, es, en, onTap) => ({ type: "Row", key, alignSelf: "center", background: "primary", radius: "full", padding: { x: 24, y: 12 }, onTap,
+  children: [t(es, en, { style: "label", bold: true, maxLines: 1 })] });
+
+export const brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "center", children: [
+  same("Tele", { style: "h3", bold: true }), same("Latino", { style: "h3", bold: true, color: "primary" })] });
+
+export const menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Menú", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
+
+const menu = (adults) => {
+  const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
+  return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
+    item("Géneros", "Genres", "toGenres"), item("Filtrar", "Filter", "toFilter"), ...(adults ? [item("+18", "+18", "toAdult")] : []), item("Ajustes", "Settings", "toSettings")] };
+};
+
+// El televisor, 388 x 277 del dibujo: marco de 388 x 262, pantalla de 378 x 252 a 5 del borde y la base de 120 x 10 debajo.
+const TW = 388, TH = 277;
+function screenPage(i, en, goTitle) {
+  const key = "tv-" + i.id;
+  return { type: "Stack", key, radius: "large", onTap: goTitle(i), children: [
+    img(i.backdrop, "378:252", { radius: "large", alt: i.title, altEn: i.title }),
+    img(SHADE, "378:252", { radius: "large", positioned: FILL }),
+    { type: "Column", key: key + "-t", gap: 8, positioned: { left: pct(16 / 378), width: pct(230 / 378), bottom: pct(65 / 252) }, children: [
+      ...(i.tag ? [{ type: "Row", key: key + "-tag", alignSelf: "start", background: "primary", radius: "small", padding: { x: 12, y: 4 }, children: [
+        t(i.tag.es, i.tag.en, { style: "caption", bold: true, maxLines: 1 })] }] : []),
+      same(i.title, { style: "h2", bold: true, maxLines: 2 })] },
+    img(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { alt: "Ver", altEn: "Watch", positioned: place(16, 199, en ? 92 : 74, 35, 378, 252) }),
+  ] };
+}
+
+function television(slides, en, goTitle) {
+  const n = slides.length;
+  return box("tele", [{ type: "Stack", key: "teleBox", ...PHONE, fill: true, children: [
+    img(CLEAR, `${TW}:${TH}`),
+    img(FRAME, "388:262", { positioned: place(0, 0, 388, 262, TW, TH) }),
+    // el sitio del pager mide justo la página: sus puntos caen debajo y no se ven (el dibujo no los tiene)
+    { type: "PageView", key: "telePages" + n, autoPlayMs: 7000, positioned: place(5, 5, 378, 252, TW, TH), children: slides.map((i) => screenPage(i, en, goTitle)) },
+    img(STAND, "120:25", { positioned: place(134, 252, 120, 25, TW, TH) }),
+  ] }], { start: 12, end: 12 });
+}
+
+// La tarjeta del partido o de la novela: 380 x 178 del dibujo, con 16 a cada lado.
+const CW = 380, CH = 178;
+const card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-card", radius: "large", ...PHONE, fill: true, onTap, children: [
+  img(CLEAR, `${CW}:${CH}`), ...children] }], { top: 16, ...PAD });
+const at = (x, y, w) => ({ left: pct(x / CW), top: pct(y / CH), ...(w ? { width: pct(w / CW) } : {}) });
+
+const playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
+
+// Los partidos que llegan no traen marcador ni hora: "vs" y la liga.
+function matchCard(m) {
+  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("⚽", { style: "h3" })] };
+  const crest = (url, name, x) => img(String(url || "").startsWith("https://") ? url : CLEAR, "1:1",
+    { fit: "contain", alt: name || "", altEn: name || "", fallback: ball, positioned: place(x + 26, 40, 44, 44, CW, CH) });
+  const name = (s, x) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x, 92, 120) });
+  const head = m.league ? " · " + m.league : "";
+  return card("match", playLive(m), [
+    img(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL }),
+    img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) }),
+    t("EN VIVO" + head, "LIVE" + head, { style: "p", bold: true, maxLines: 1, positioned: at(33, 13, 329) }),
+    ...(m.teamA && m.teamB
+      ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260),
+        same("vs", { style: "h1", bold: true, textAlign: "center", maxLines: 1, positioned: at(130, 52, 120) })]
+      : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })]),
+    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [
+      orange("match-go", "Ver el partido", "Watch the match", playLive(m))] },
+  ]);
+}
+
+function novelaCard(n, goTitle) {
+  return card("novela", goTitle(n), [
+    img(n.backdrop, `${CW}:${CH}`, { radius: "large", alt: n.title, altEn: n.title, positioned: FILL }),
+    img(SHADE, `${CW}:${CH}`, { radius: "large", positioned: FILL }),
+    { type: "Column", key: "novela-t", gap: 8, positioned: { left: pct(18 / CW), width: pct(260 / CW), bottom: pct(14 / CH) }, children: [
+      t("LA NOVELA DE HOY", "TODAY'S SOAP", { style: "caption", bold: true, color: "primary", maxLines: 1 }),
+      same(n.title, { style: "h2", bold: true, maxLines: 2 }),
+      { ...orange("novela-go", "Ver", "Watch", goTitle(n)), alignSelf: "start" }] },
+  ]);
+}
+
+// Los demás partidos: 176 x 64 (la altura de la escala da el ancho exacto con su `aspect`).
+const smallMatch = (m) => ({ type: "Stack", key: "m-" + m.id, onTap: playLive(m), children: [
+  img(CHIP, "176:64", { h: 64, radius: "large" }),
+  { type: "Column", key: "m-t-" + m.id, positioned: { left: 12, right: 12, top: 12 }, children: [
+    same(m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : m.title, { style: "label", bold: true, maxLines: 1 }),
+    ...(m.league ? [same(m.league, { style: "caption", maxLines: 1, opacity: 0.75 })] : [])] }] });
+
+const across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
+const heading = (key, es, en) => t(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
+
+// 236x134 (w 240 menos 4 de padding) y 108x162 (w 120 menos 12): Kino no admite 236 ni 108 como tamaño.
+const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
+  img((wide && c.backdrop) || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
+  ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
+const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });
+
+const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full", ...(selected ? { background: "primary" } : {}),
+  onTap: { event: "country", arg: p.id }, children: [
+    ...(selected ? [] : [img(CHIP, "176:64", { h: 48, positioned: FILL })]),
+    t(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })] });
+
+function countries(paises, chosen, goTitle) {
+  const p = paises.find((x) => x.id === chosen) || paises[0];
+  return p ? [heading("phead", "Novelas y series", "Soaps and series"),
+    across("countries", 8, paises.map((x) => countryPill(x, x === p)), { padding: { bottom: 12, ...PAD } }),
+    rail("crow-" + p.id, p.items, true, goTitle, true)] : [];
+}
+
+/** La invitación a la pantalla de inicio en una sola fila. */
+export const pinRow = (logo) => ({ type: "Row", key: "home-pin", background: "surface", radius: "large", margin: { top: 16, start: 16, end: 16 }, padding: { top: 8, bottom: 8, start: 12, end: 4 },
+  gap: 8, crossAxisAlignment: "center", children: [
+    { type: "Image", key: "home-pin-av", url: logo, aspect: "1:1", fit: "contain", w: 32, h: 32, radius: "medium", alt: "", altEn: "" },
+    t("Ponla en tu pantalla de inicio", "Put it on your home screen", { key: "home-pin-h", style: "p", bold: true, flex: 1, maxLines: 2 }),
+    { type: "TextButton", key: "home-pin-yes", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } },
+    { type: "IconButton", key: "home-pin-no", icon: "close", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } }] });
+
+const NODE_BUDGET = 560; // Kino corta en 600 sin avisar
+const count = (n) => (Array.isArray(n) ? n.reduce((a, x) => a + count(x), 0)
+  : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x) => a + count(x), 0) : 0);
+
+/** El árbol de la página. `data` = readTele(), `matches` los ítems en vivo, `header` los nodos de arriba (vacío sin immersive). */
+export function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle }) {
+  const [first, ...others] = matches;
+  const head = [
+    ...header,
+    television(data.hero, en, goTitle),
+    ...(first ? [matchCard(first), ...(others.length ? [across("matches", 8, others.map(smallMatch), { padding: { top: 12, ...PAD } })] : [])]
+      : data.novela ? [novelaCard(data.novela, goTitle)] : []),
+    ...(pin ? [pinRow(pin)] : []),
+    ...countries(data.paises, country, goTitle),
+    menu(adults),
+  ];
+  const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle)]);
+  let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4; // 4: Scaffold, barra, scroll y columna
+  while (used > NODE_BUDGET && rows.length) used -= count(rows.pop());
+  return { type: "SingleChildScrollView", key: "teleScroll", children: [
+    { type: "Column", key: "telePage", padding: { bottom }, children: [...head, ...rows.flat()] }] };
+}

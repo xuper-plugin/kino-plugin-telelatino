@@ -239,16 +239,16 @@ var inflt = function(dat, st, buf, dict) {
       var type = bits(dat, pos + 1, 3);
       pos += 3;
       if (!type) {
-        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t3 = s + l;
-        if (t3 > sl) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t4 = s + l;
+        if (t4 > sl) {
           if (fst)
             err(0);
           break;
         }
         if (resize)
           cbuf(bt + l);
-        buf.set(dat.subarray(s, Math.min(t3, s + buf.length - bt)), bt);
-        st.b = bt += l, st.p = pos = t3 * 8, st.f = final;
+        buf.set(dat.subarray(s, Math.min(t4, s + buf.length - bt)), bt);
+        st.b = bt += l, st.p = pos = t4 * 8, st.f = final;
         continue;
       } else if (type == 1)
         lm = flrm, dm = fdrm, lbt = 9, dbt = 5;
@@ -961,13 +961,13 @@ function tonelliShanks(P) {
       throw new Error("Cannot find square root");
     let M = S2;
     let c = F.mul(F.ONE, cc);
-    let t3 = F.pow(n, Q);
+    let t4 = F.pow(n, Q);
     let R = F.pow(n, Q1div2);
-    while (!F.eql(t3, F.ONE)) {
-      if (F.is0(t3))
+    while (!F.eql(t4, F.ONE)) {
+      if (F.is0(t4))
         throw new Error("Cannot find square root: probably non-prime P");
       let i2 = 1;
-      let t_tmp = F.sqr(t3);
+      let t_tmp = F.sqr(t4);
       while (!F.eql(t_tmp, F.ONE)) {
         i2++;
         t_tmp = F.sqr(t_tmp);
@@ -978,7 +978,7 @@ function tonelliShanks(P) {
       const b = F.pow(c, exponent);
       M = i2;
       c = F.sqr(b);
-      t3 = F.mul(t3, c);
+      t4 = F.mul(t4, c);
       R = F.mul(R, b);
     }
     return R;
@@ -1298,10 +1298,10 @@ function getWindowSize(P) {
 }
 function oddMultiples(p, size) {
   const dbl = p.double();
-  const t3 = [p];
+  const t4 = [p];
   for (let j = 1; j < size; j++)
-    t3.push(t3[j - 1].add(dbl));
-  return t3;
+    t4.push(t4[j - 1].add(dbl));
+  return t4;
 }
 function wnafDigits(n, W) {
   const size = 2 ** W;
@@ -2026,8 +2026,8 @@ function montgomery(curveDef) {
     let x_3 = u;
     let z_3 = _1n5;
     const kx = k ^ k >> _1n5;
-    for (let t3 = BigInt(montgomeryBits - 1); t3 >= _0n5; t3--) {
-      const mask2 = cmask(P, kx >> t3);
+    for (let t4 = BigInt(montgomeryBits - 1); t4 >= _0n5; t4--) {
+      const mask2 = cmask(P, kx >> t4);
       ({ x_2, x_3 } = swap(mask2, x_2, x_3));
       ({ x_2: z_2, x_3: z_3 } = swap(mask2, z_2, z_3));
       const A = x_2 + z_2;
@@ -2437,18 +2437,18 @@ function mul(a, b) {
   return res;
 }
 var sbox = /* @__PURE__ */ (() => {
-  const t3 = new Uint8Array(256);
+  const t4 = new Uint8Array(256);
   for (let i2 = 0, x2 = 1; i2 < 256; i2++, x2 ^= mul2(x2))
-    t3[i2] = x2;
-  const box = new Uint8Array(256);
-  box[0] = 99;
+    t4[i2] = x2;
+  const box2 = new Uint8Array(256);
+  box2[0] = 99;
   for (let i2 = 0; i2 < 255; i2++) {
-    let x2 = t3[255 - i2];
+    let x2 = t4[255 - i2];
     x2 |= x2 << 8;
-    box[t3[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
+    box2[t4[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
   }
-  clean(t3);
-  return box;
+  clean(t4);
+  return box2;
 })();
 var invSbox = /* @__PURE__ */ (() => {
   const inv = new Uint8Array(256);
@@ -2459,30 +2459,30 @@ var invSbox = /* @__PURE__ */ (() => {
 var rotr32_8 = (n) => n << 24 | n >>> 8;
 var rotl32_8 = (n) => n << 8 | n >>> 24;
 var genEncT = (shift) => {
-  const t3 = new Int32Array(256);
+  const t4 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = sbox[i2];
     let v = mul(s, 3) << 24 | s << 16 | s << 8 | mul(s, 2);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t3[i2] = v;
+    t4[i2] = v;
   }
-  return t3;
+  return t4;
 };
 var TE0 = /* @__PURE__ */ genEncT(0);
 var TE1 = /* @__PURE__ */ genEncT(1);
 var TE2 = /* @__PURE__ */ genEncT(2);
 var TE3 = /* @__PURE__ */ genEncT(3);
 var genDecT = (shift) => {
-  const t3 = new Int32Array(256);
+  const t4 = new Int32Array(256);
   for (let i2 = 0; i2 < 256; i2++) {
     const s = invSbox[i2];
     let v = mul(s, 11) << 24 | mul(s, 13) << 16 | mul(s, 9) << 8 | mul(s, 14);
     for (let k = 0; k < shift; k++)
       v = rotl32_8(v);
-    t3[i2] = v;
+    t4[i2] = v;
   }
-  return t3;
+  return t4;
 };
 var TD0 = /* @__PURE__ */ genDecT(0);
 var TD1 = /* @__PURE__ */ genDecT(1);
@@ -2515,12 +2515,12 @@ function expandKeyInto(key, out) {
   for (let i2 = 0, p = 0; i2 < nk; i2++, p += 4)
     out[i2] = le32(key, p);
   for (let i2 = nk; i2 < totalWords; i2++) {
-    let t3 = out[i2 - 1];
+    let t4 = out[i2 - 1];
     if (i2 % nk === 0)
-      t3 = subWord(rotr32_8(t3)) ^ xPowers[i2 / nk - 1];
+      t4 = subWord(rotr32_8(t4)) ^ xPowers[i2 / nk - 1];
     else if (nk > 6 && (i2 & 7) === 4)
-      t3 = subWord(t3);
-    out[i2] = out[i2 - nk] ^ t3;
+      t4 = subWord(t4);
+    out[i2] = out[i2 - nk] ^ t4;
   }
   return totalWords;
 }
@@ -2547,25 +2547,25 @@ function aesEncBlockXK(s0, s1, s2, s3, totalWords) {
   s1 ^= XK[1];
   s2 ^= XK[2];
   s3 ^= XK[3];
-  let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
+  let t0 = 0, t1 = 0, t22 = 0, t32 = 0;
   for (let k = 4; k < rkEnd - 4; k += 8) {
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[k];
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[k + 1];
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[k + 2];
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[k + 3];
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ XK[k + 4];
-    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ XK[k + 5];
-    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ XK[k + 6];
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ XK[k + 7];
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[k + 3];
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ XK[k + 4];
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ XK[k + 5];
+    s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ XK[k + 6];
+    s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ XK[k + 7];
   }
   t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ XK[rkEnd - 4];
   t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ XK[rkEnd - 3];
   t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ XK[rkEnd - 2];
-  t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[rkEnd - 1];
-  BLK[0] = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ XK[rkEnd];
-  BLK[1] = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
-  BLK[2] = (sbox[t22 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
-  BLK[3] = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ XK[rkEnd + 3];
+  t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ XK[rkEnd - 1];
+  BLK[0] = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t32 >>> 24] << 24) ^ XK[rkEnd];
+  BLK[1] = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t32 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ XK[rkEnd + 1];
+  BLK[2] = (sbox[t22 & 255] | sbox[t32 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ XK[rkEnd + 2];
+  BLK[3] = (sbox[t32 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ XK[rkEnd + 3];
 }
 var MAX_ALIGNED_CHUNK = 1073741824;
 function validateBlockDecrypt(data, dst) {
@@ -2639,67 +2639,67 @@ function cbcEncLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   const m36 = XK[o + 36], m37 = XK[o + 37], m38 = XK[o + 38], m39 = XK[o + 39];
   for (let p = 0; p < n32; p += 4) {
     let s0 = c0 ^ src32[p] ^ k0, s1 = c1 ^ src32[p + 1] ^ k1, s2 = c2 ^ src32[p + 2] ^ k2, s3 = c3 ^ src32[p + 3] ^ k3;
-    let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
+    let t0 = 0, t1 = 0, t22 = 0, t32 = 0;
     if (o > 4) {
       t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k4;
       t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k5;
       t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k6;
-      t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k7;
-      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k8;
-      s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k9;
-      s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k10;
-      s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k11;
+      t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k7;
+      s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ k8;
+      s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k9;
+      s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k10;
+      s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k11;
       if (o > 12) {
         t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ k12;
         t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ k13;
         t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ k14;
-        t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k15;
-        s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ k16;
-        s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k17;
-        s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k18;
-        s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k19;
+        t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ k15;
+        s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ k16;
+        s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ k17;
+        s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ k18;
+        s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ k19;
       }
     }
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m0;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m1;
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m2;
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m3;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m4;
-    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m5;
-    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m6;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m7;
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m3;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ m4;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m5;
+    s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m6;
+    s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m7;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m8;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m9;
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m10;
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m11;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m12;
-    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m13;
-    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m14;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m15;
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m11;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ m12;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m13;
+    s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m14;
+    s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m15;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m16;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m17;
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m18;
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m19;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m20;
-    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m21;
-    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m22;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m23;
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m19;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ m20;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m21;
+    s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m22;
+    s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m23;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m24;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m25;
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m26;
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m27;
-    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t3 >>> 24] ^ m28;
-    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t3 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m29;
-    s2 = TE0[t22 & 255] ^ TE1[t3 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m30;
-    s3 = TE0[t3 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m31;
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m27;
+    s0 = TE0[t0 & 255] ^ TE1[t1 >>> 8 & 255] ^ TE2[t22 >>> 16 & 255] ^ TE3[t32 >>> 24] ^ m28;
+    s1 = TE0[t1 & 255] ^ TE1[t22 >>> 8 & 255] ^ TE2[t32 >>> 16 & 255] ^ TE3[t0 >>> 24] ^ m29;
+    s2 = TE0[t22 & 255] ^ TE1[t32 >>> 8 & 255] ^ TE2[t0 >>> 16 & 255] ^ TE3[t1 >>> 24] ^ m30;
+    s3 = TE0[t32 & 255] ^ TE1[t0 >>> 8 & 255] ^ TE2[t1 >>> 16 & 255] ^ TE3[t22 >>> 24] ^ m31;
     t0 = TE0[s0 & 255] ^ TE1[s1 >>> 8 & 255] ^ TE2[s2 >>> 16 & 255] ^ TE3[s3 >>> 24] ^ m32;
     t1 = TE0[s1 & 255] ^ TE1[s2 >>> 8 & 255] ^ TE2[s3 >>> 16 & 255] ^ TE3[s0 >>> 24] ^ m33;
     t22 = TE0[s2 & 255] ^ TE1[s3 >>> 8 & 255] ^ TE2[s0 >>> 16 & 255] ^ TE3[s1 >>> 24] ^ m34;
-    t3 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m35;
-    dst32[p] = c0 = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t3 >>> 24] << 24) ^ m36;
-    dst32[p + 1] = c1 = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t3 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ m37;
-    dst32[p + 2] = c2 = (sbox[t22 & 255] | sbox[t3 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ m38;
-    dst32[p + 3] = c3 = (sbox[t3 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ m39;
+    t32 = TE0[s3 & 255] ^ TE1[s0 >>> 8 & 255] ^ TE2[s1 >>> 16 & 255] ^ TE3[s2 >>> 24] ^ m35;
+    dst32[p] = c0 = (sbox[t0 & 255] | sbox[t1 >>> 8 & 255] << 8 | sbox[t22 >>> 16 & 255] << 16 | sbox[t32 >>> 24] << 24) ^ m36;
+    dst32[p + 1] = c1 = (sbox[t1 & 255] | sbox[t22 >>> 8 & 255] << 8 | sbox[t32 >>> 16 & 255] << 16 | sbox[t0 >>> 24] << 24) ^ m37;
+    dst32[p + 2] = c2 = (sbox[t22 & 255] | sbox[t32 >>> 8 & 255] << 8 | sbox[t0 >>> 16 & 255] << 16 | sbox[t1 >>> 24] << 24) ^ m38;
+    dst32[p + 3] = c3 = (sbox[t32 & 255] | sbox[t0 >>> 8 & 255] << 8 | sbox[t1 >>> 16 & 255] << 16 | sbox[t22 >>> 24] << 24) ^ m39;
   }
   BLK[0] = c0;
   BLK[1] = c1;
@@ -2725,67 +2725,67 @@ function cbcDecLoop(c0, c1, c2, c3, src32, dst32, n32, o) {
   for (let p = 0; p < n32; p += 4) {
     const n0 = src32[p], n1 = src32[p + 1], n2 = src32[p + 2], n3 = src32[p + 3];
     let s0 = n0 ^ k0, s1 = n1 ^ k1, s2 = n2 ^ k2, s3 = n3 ^ k3;
-    let t0 = 0, t1 = 0, t22 = 0, t3 = 0;
+    let t0 = 0, t1 = 0, t22 = 0, t32 = 0;
     if (o > 4) {
       t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ k4;
       t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ k5;
       t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k6;
-      t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k7;
-      s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k8;
-      s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k9;
-      s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k10;
-      s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k11;
+      t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k7;
+      s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k8;
+      s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k9;
+      s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ k10;
+      s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k11;
       if (o > 12) {
         t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ k12;
         t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ k13;
         t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ k14;
-        t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k15;
-        s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k16;
-        s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k17;
-        s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ k18;
-        s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k19;
+        t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ k15;
+        s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ k16;
+        s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ k17;
+        s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ k18;
+        s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ k19;
       }
     }
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m0;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m1;
     t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m2;
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m3;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m4;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m5;
-    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m6;
-    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m7;
+    t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m3;
+    s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m4;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m5;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ m6;
+    s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m7;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m8;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m9;
     t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m10;
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m11;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m12;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m13;
-    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m14;
-    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m15;
+    t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m11;
+    s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m12;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m13;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ m14;
+    s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m15;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m16;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m17;
     t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m18;
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m19;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m20;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m21;
-    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m22;
-    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m23;
+    t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m19;
+    s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m20;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m21;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ m22;
+    s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m23;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m24;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m25;
     t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m26;
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m27;
-    s0 = TD0[t0 & 255] ^ TD1[t3 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m28;
-    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t3 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m29;
-    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t3 >>> 24] ^ m30;
-    s3 = TD0[t3 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m31;
+    t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m27;
+    s0 = TD0[t0 & 255] ^ TD1[t32 >>> 8 & 255] ^ TD2[t22 >>> 16 & 255] ^ TD3[t1 >>> 24] ^ m28;
+    s1 = TD0[t1 & 255] ^ TD1[t0 >>> 8 & 255] ^ TD2[t32 >>> 16 & 255] ^ TD3[t22 >>> 24] ^ m29;
+    s2 = TD0[t22 & 255] ^ TD1[t1 >>> 8 & 255] ^ TD2[t0 >>> 16 & 255] ^ TD3[t32 >>> 24] ^ m30;
+    s3 = TD0[t32 & 255] ^ TD1[t22 >>> 8 & 255] ^ TD2[t1 >>> 16 & 255] ^ TD3[t0 >>> 24] ^ m31;
     t0 = TD0[s0 & 255] ^ TD1[s3 >>> 8 & 255] ^ TD2[s2 >>> 16 & 255] ^ TD3[s1 >>> 24] ^ m32;
     t1 = TD0[s1 & 255] ^ TD1[s0 >>> 8 & 255] ^ TD2[s3 >>> 16 & 255] ^ TD3[s2 >>> 24] ^ m33;
     t22 = TD0[s2 & 255] ^ TD1[s1 >>> 8 & 255] ^ TD2[s0 >>> 16 & 255] ^ TD3[s3 >>> 24] ^ m34;
-    t3 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m35;
-    dst32[p] = (invSbox[t0 & 255] | invSbox[t3 >>> 8 & 255] << 8 | invSbox[t22 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ m36 ^ c0;
-    dst32[p + 1] = (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t3 >>> 16 & 255] << 16 | invSbox[t22 >>> 24] << 24) ^ m37 ^ c1;
-    dst32[p + 2] = (invSbox[t22 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t3 >>> 24] << 24) ^ m38 ^ c2;
-    dst32[p + 3] = (invSbox[t3 & 255] | invSbox[t22 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ m39 ^ c3;
+    t32 = TD0[s3 & 255] ^ TD1[s2 >>> 8 & 255] ^ TD2[s1 >>> 16 & 255] ^ TD3[s0 >>> 24] ^ m35;
+    dst32[p] = (invSbox[t0 & 255] | invSbox[t32 >>> 8 & 255] << 8 | invSbox[t22 >>> 16 & 255] << 16 | invSbox[t1 >>> 24] << 24) ^ m36 ^ c0;
+    dst32[p + 1] = (invSbox[t1 & 255] | invSbox[t0 >>> 8 & 255] << 8 | invSbox[t32 >>> 16 & 255] << 16 | invSbox[t22 >>> 24] << 24) ^ m37 ^ c1;
+    dst32[p + 2] = (invSbox[t22 & 255] | invSbox[t1 >>> 8 & 255] << 8 | invSbox[t0 >>> 16 & 255] << 16 | invSbox[t32 >>> 24] << 24) ^ m38 ^ c2;
+    dst32[p + 3] = (invSbox[t32 & 255] | invSbox[t22 >>> 8 & 255] << 8 | invSbox[t1 >>> 16 & 255] << 16 | invSbox[t0 >>> 24] << 24) ^ m39 ^ c3;
     c0 = n0;
     c1 = n1;
     c2 = n2;
@@ -3320,8 +3320,8 @@ function nativeText(txt, keyD) {
     const k2 = globalThis.kino.crypto;
     if (typeof k2.gunzip !== "function") return null;
     try {
-      const t3 = k2.gunzip(b64);
-      return typeof t3 === "string" ? t3 : null;
+      const t4 = k2.gunzip(b64);
+      return typeof t4 === "string" ? t4 : null;
     } catch (_) {
       return null;
     }
@@ -3329,8 +3329,8 @@ function nativeText(txt, keyD) {
   const k = globalThis.kino.crypto;
   if (typeof k.convert === "function") {
     try {
-      const t3 = k.convert(b64, "base64", "utf8");
-      if (typeof t3 === "string") return t3;
+      const t4 = k.convert(b64, "base64", "utf8");
+      if (typeof t4 === "string") return t4;
     } catch (_) {
     }
   }
@@ -3441,10 +3441,10 @@ function getText(key) {
   }
 }
 function getJson(key) {
-  const t3 = getText(key);
-  if (t3 === null) return null;
+  const t4 = getText(key);
+  if (t4 === null) return null;
   try {
-    return JSON.parse(t3);
+    return JSON.parse(t4);
   } catch (_) {
     remove(key);
     return null;
@@ -3671,20 +3671,20 @@ async function connect({ fetchImpl, direct = false } = {}) {
 }
 async function getSession({ fetchImpl } = {}) {
   if (_cached && !stale(_cached)) return _cached;
-  const stored = loadStored();
-  if (stored && !stale(stored)) {
-    _cached = stored;
-    return stored;
+  const stored2 = loadStored();
+  if (stored2 && !stale(stored2)) {
+    _cached = stored2;
+    return stored2;
   }
-  if (stored) {
+  if (stored2) {
     try {
-      const hd = (await call(stored, "v5/heartbeat", {}, { fetchImpl })).data || {};
+      const hd = (await call(stored2, "v5/heartbeat", {}, { fetchImpl })).data || {};
       if (hd.userToken) {
-        stored.userToken = hd.userToken;
-        stored.meta = { ...stored.meta || {}, loginAt: (stored.meta || {}).loginAt || Date.now(), tokenExp: Date.now() + (Number(hd.availableTime) || 28800) * 1e3 };
-        _cached = stored;
-        saveStored(stored);
-        return stored;
+        stored2.userToken = hd.userToken;
+        stored2.meta = { ...stored2.meta || {}, loginAt: (stored2.meta || {}).loginAt || Date.now(), tokenExp: Date.now() + (Number(hd.availableTime) || 28800) * 1e3 };
+        _cached = stored2;
+        saveStored(stored2);
+        return stored2;
       }
     } catch (_) {
     }
@@ -4555,10 +4555,10 @@ function liveRef(channelCode) {
 }
 var B64_ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function b64ToStr(s) {
-  const t3 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
+  const t4 = String(s).replace(/-/g, "+").replace(/_/g, "/").replace(/[^A-Za-z0-9+/]/g, "");
   let out = "", buf = 0, bits2 = 0;
-  for (let k = 0; k < t3.length; k++) {
-    buf = buf << 6 | B64_ALPH.indexOf(t3[k]);
+  for (let k = 0; k < t4.length; k++) {
+    buf = buf << 6 | B64_ALPH.indexOf(t4[k]);
     bits2 += 6;
     if (bits2 >= 8) {
       bits2 -= 8;
@@ -4613,8 +4613,8 @@ var SEASON = new RegExp(SEASON_SOURCE, "giu");
 var BRACKETS = /[([{][^)\]}]*[)\]}]/g;
 function cleanSeriesTitle(title) {
   if (typeof title !== "string") return "";
-  const t3 = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
-  return t3.length >= 2 ? t3 : "";
+  const t4 = title.replace(BRACKETS, " ").replace(SEASON, " ").replace(LANGUAGE, " ").replace(/[\s_.:;,|/\\-]+/g, " ").trim();
+  return t4.length >= 2 ? t4 : "";
 }
 var ENDS_IN_DIGIT = /[0-9]\s*$/;
 var tails = null;
@@ -4677,11 +4677,11 @@ function collapseSeasons(items, read) {
   });
 }
 function isGenericEpisodeName(name) {
-  const t3 = String(name || "").trim();
-  const cut = t3.lastIndexOf("_");
+  const t4 = String(name || "").trim();
+  const cut = t4.lastIndexOf("_");
   if (cut < 0) return false;
-  const rest = t3.slice(cut + 1).trim();
-  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t3.slice(0, cut).trim();
+  const rest = t4.slice(cut + 1).trim();
+  return /^\d+$/.test(rest) || rest.replace(/[\s_-]*\d+$/, "").trim() === t4.slice(0, cut).trim();
 }
 
 // src/seasonRuns.js
@@ -4693,8 +4693,8 @@ function parseSeasonCounts(body) {
   for (const s of seasons) {
     if (s === null || typeof s !== "object") continue;
     const season = Number(s.season_number);
-    const count = Number(s.episode_count);
-    if (Number.isInteger(season) && season >= 1 && Number.isInteger(count) && count > 0) out.push({ season, count });
+    const count2 = Number(s.episode_count);
+    if (Number.isInteger(season) && season >= 1 && Number.isInteger(count2) && count2 > 0) out.push({ season, count: count2 });
   }
   out.sort((a, b) => a.season - b.season);
   return out;
@@ -4750,19 +4750,19 @@ var TRAILING_NUMBER = /[\s._-]*\d+$/;
 var plainTitle = (s) => s.toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/\s+/g, " ").trim();
 function isGenericTitle(s) {
   if (typeof s !== "string") return true;
-  const t3 = plainTitle(s);
-  if (GENERIC_TITLE.test(t3)) return true;
-  const cut = t3.lastIndexOf("_");
+  const t4 = plainTitle(s);
+  if (GENERIC_TITLE.test(t4)) return true;
+  const cut = t4.lastIndexOf("_");
   if (cut < 0) return false;
-  const series = t3.slice(0, cut).trim();
-  const rest = t3.slice(cut + 1).trim();
+  const series = t4.slice(0, cut).trim();
+  const rest = t4.slice(cut + 1).trim();
   return GENERIC_TITLE.test(rest) || TRAILING_NUMBER.test(rest) && rest.replace(TRAILING_NUMBER, "").trim() === series;
 }
 var str = (v) => typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
 function toIntOrNull(v) {
-  const t3 = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
-  if (t3 === null || !INT.test(t3.trim())) return null;
-  const n = Number(t3.trim());
+  const t4 = typeof v === "string" ? v : typeof v === "number" ? String(v) : null;
+  if (t4 === null || !INT.test(t4.trim())) return null;
+  const n = Number(t4.trim());
   return n >= -2147483648 && n <= 2147483647 ? n || 0 : null;
 }
 function parseSeasonList(list, ownId) {
@@ -4917,7 +4917,7 @@ function optInt(v) {
   return 0;
 }
 var imageUrl = (path2, size) => typeof path2 !== "string" || blank(path2) || path2 === "null" ? "" : `${IMG}/${size}${path2}`;
-var plainWords = (t3) => String(t3).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+var plainWords = (t4) => String(t4).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function parseSeriesByImdb(body) {
   const o = isObj2(body) ? body : null;
   const tv = o && Array.isArray(o.tv_results) && isObj2(o.tv_results[0]) ? o.tv_results[0] : null;
@@ -4951,9 +4951,9 @@ function pickRaw(body, title, nameKey, origKey, exactOnly = false) {
 }
 var EN_WORDS = /\b(the|of|and|to|for|with|from|my|your|his|her|their|is|are|was|when|how|what|who|into|you|we|they|after|before|under|over)\b/i;
 function esTitle(portal, tmdbEs) {
-  const p = text(portal).trim(), t3 = text(tmdbEs).trim();
-  if (!t3 || !/\p{Script=Latin}/u.test(t3) || plainWords(p) === plainWords(t3)) return p || t3;
-  return !/\p{Script=Latin}/u.test(p) || EN_WORDS.test(p) ? t3 : p;
+  const p = text(portal).trim(), t4 = text(tmdbEs).trim();
+  if (!t4 || !/\p{Script=Latin}/u.test(t4) || plainWords(p) === plainWords(t4)) return p || t4;
+  return !/\p{Script=Latin}/u.test(p) || EN_WORDS.test(p) ? t4 : p;
 }
 function pickSeriesByTitle(body, title) {
   const r = pickRaw(body, title, "name", "original_name");
@@ -5264,7 +5264,7 @@ function mapEpisodes(data, seriesId) {
 }
 function landscapeArt(asset) {
   const list = asset && Array.isArray(asset.posterList) ? asset.posterList : [];
-  const by = (t3) => list.find((p) => p && p.fileType === t3 && p.fileUrl);
+  const by = (t4) => list.find((p) => p && p.fileType === t4 && p.fileUrl);
   return https((by("stage") || by("poster") || {}).fileUrl);
 }
 var ENRICH_DEADLINE_MS = 15e3;
@@ -5274,16 +5274,16 @@ async function enrichEpisodes(answer, asset, seriesId, deadline, fetchDetail) {
     const { extra, series } = await enrich(raw, makeTmdb(), deadline, fetchDetail);
     const fallback = landscapeArt(asset);
     for (const ep of answer.episodes) {
-      const t3 = extra.get(ep.number);
-      if (!t3) {
+      const t4 = extra.get(ep.number);
+      if (!t4) {
         if (fallback && !ep.still) ep.still = fallback;
         continue;
       }
-      if (t3.title && isGenericTitle(ep.title)) ep.title = t3.title;
-      if (t3.still && !ep.still) ep.still = t3.still;
-      if (t3.overview && !ep.overview) ep.overview = t3.overview;
-      if (t3.airDate) ep.airDate = t3.airDate;
-      if (t3.runtimeMinutes) ep.runtimeMinutes = t3.runtimeMinutes;
+      if (t4.title && isGenericTitle(ep.title)) ep.title = t4.title;
+      if (t4.still && !ep.still) ep.still = t4.still;
+      if (t4.overview && !ep.overview) ep.overview = t4.overview;
+      if (t4.airDate) ep.airDate = t4.airDate;
+      if (t4.runtimeMinutes) ep.runtimeMinutes = t4.runtimeMinutes;
       if (fallback && !ep.still) ep.still = fallback;
     }
     if (series && series.tmdbId > 0) {
@@ -5665,8 +5665,8 @@ async function liveSearch({ query } = {}, { fetchImpl } = {}) {
     };
     const todo = () => cols.flatMap((c) => missing(c).filter((n) => !tried.has(c + ":" + n)).map((n) => [c, n]));
     let err2;
-    for (let t3; (t3 = todo().slice(0, PARALLEL)).length && Date.now() - t0 < START_MS; ) {
-      await Promise.all(t3.map(async ([c, n]) => {
+    for (let t4; (t4 = todo().slice(0, PARALLEL)).length && Date.now() - t0 < START_MS; ) {
+      await Promise.all(t4.map(async ([c, n]) => {
         tried.add(c + ":" + n);
         const s = st(c);
         try {
@@ -5684,8 +5684,8 @@ async function liveSearch({ query } = {}, { fetchImpl } = {}) {
     if (err2 && !main.pages.size) throw err2;
     const banned = new Set(ix.cols.flatMap((c) => [...st(c).pages.values()].flat().map((i2) => i2.id)));
     const rank = (title) => {
-      const t3 = fold(title);
-      return t3 === q ? 0 : t3.startsWith(q) ? 1 : t3.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q)) ? 2 : t3.includes(q) ? 3 : -1;
+      const t4 = fold(title);
+      return t4 === q ? 0 : t4.startsWith(q) ? 1 : t4.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q)) ? 2 : t4.includes(q) ? 3 : -1;
     };
     const hits = [...main.pages.keys()].sort((a, b) => a - b).flatMap((n) => main.pages.get(n)).filter((i2) => !banned.has(i2.id)).map((i2) => [rank(i2.title), i2]).filter(([r]) => r >= 0);
     return { items: hits.sort((a, b) => a[0] - b[0]).slice(0, MAX_HITS).map(([, i2]) => i2) };
@@ -5759,8 +5759,8 @@ async function epgItems(sess, { fetchImpl } = {}) {
     const nameA = String(g.team_a && g.team_a.teamName || ""), nameB = String(g.team_b && g.team_b.teamName || "");
     const crestA = https(bg[nameA] || g.team_a && g.team_a.teamLogo || "");
     const crestB = https(bg[nameB] || g.team_b && g.team_b.teamLogo || "");
-    const img = crestB || crestA || https(g.matchLogo || "");
-    const art = img.startsWith("https://") ? { poster: img, logo: img } : {};
+    const img2 = crestB || crestA || https(g.matchLogo || "");
+    const art = img2.startsWith("https://") ? { poster: img2, logo: img2 } : {};
     const teams = {};
     if (nameA) teams.teamA = nameA;
     if (nameB) teams.teamB = nameB;
@@ -5902,8 +5902,8 @@ async function homeFrom(f, url, opts) {
     const st = Number(res?.status) || 0;
     if (st && (st < 200 || st >= 300)) return null;
     const j = JSON.parse(typeof res?.text === "function" ? await res.text() : String(res?.body || ""));
-    const at = Date.parse(j?.generatedAt);
-    if (j?.v !== 1 || !Array.isArray(j.rows) || !Number.isFinite(at) || Date.now() - at > MAX_AGE_MS) return null;
+    const at2 = Date.parse(j?.generatedAt);
+    if (j?.v !== 1 || !Array.isArray(j.rows) || !Number.isFinite(at2) || Date.now() - at2 > MAX_AGE_MS) return null;
     const rows = j.rows.filter((r) => r && typeof r.id === "string" && r.id && typeof r.title === "string" && Array.isArray(r.items)).map((r) => ({ ...r, titleEn: r.titleEn || r.title, items: r.items.filter(okItem) })).filter((r) => r.items.length);
     if (!rows.length) return null;
     const featured2 = (Array.isArray(j.featured) ? j.featured : []).filter(okItem).slice(0, 5);
@@ -6168,7 +6168,7 @@ var navSection = (name) => {
 var twin = (es, en, k = "labelText") => ({ [k]: es, [k + "En"]: en });
 function tvNav(section2, searchHere) {
   const tabs = [...SECTIONS2.map((s) => ({ value: s.id, ...twin(s.label, s.labelEn, "label") })), { value: "menu", label: "M\xE1s", labelEn: "More" }];
-  const value = tabs.some((t3) => t3.value === section2) ? { value: section2 } : {};
+  const value = tabs.some((t4) => t4.value === section2) ? { value: section2 } : {};
   return { type: "Row", key: "tvNav", gap: 8, crossAxisAlignment: "center", children: [
     { type: "Image", key: "tvWordmark", url: LOGO, aspect: "1:1", fit: "contain", h: 32, w: 32, alt: "TeleLatino TV", altEn: "TeleLatino TV" },
     { type: "tabs", key: "tvTabs", flex: 1, divider: false, onChange: "nav", tabs, ...value },
@@ -6221,20 +6221,20 @@ var titleGo = (c) => ({ ref: c.ref, kind: c.kind, id: c.id, title: c.title });
 var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 var cardOf = ({ bd, lg, ...it }) => it.backdrop || !bd ? it : { ...it, backdrop: bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + bd : bd };
 var TMDB_LG = "https://image.tmdb.org/t/p/w500";
-function focusDataOf(card, backdrops = {}, withLogo = false) {
-  const sub = [card.kind === "series" ? "Serie" : card.kind === "movie" ? "Pel\xEDcula" : "", card.year].filter(Boolean).join(" \xB7 ");
-  const subEn = [card.kind === "series" ? "Series" : card.kind === "movie" ? "Movie" : "", card.year].filter(Boolean).join(" \xB7 ");
-  const backdrop = card.backdrop || (card.bd ? card.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card.bd : card.bd : "") || backdrops[card.id];
+function focusDataOf(card2, backdrops = {}, withLogo = false) {
+  const sub = [card2.kind === "series" ? "Serie" : card2.kind === "movie" ? "Pel\xEDcula" : "", card2.year].filter(Boolean).join(" \xB7 ");
+  const subEn = [card2.kind === "series" ? "Series" : card2.kind === "movie" ? "Movie" : "", card2.year].filter(Boolean).join(" \xB7 ");
+  const backdrop = card2.backdrop || (card2.bd ? card2.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card2.bd : card2.bd : "") || backdrops[card2.id];
   return {
     ...backdrop ? { backdrop } : {},
-    title: card.title,
-    titleEn: card.title,
+    title: card2.title,
+    titleEn: card2.title,
     subtitle: sub,
     subtitleEn: subEn,
-    ref: card.ref,
-    kind: card.kind,
-    id: card.id,
-    ...withLogo && typeof card.lg === "string" && card.lg.startsWith("/") ? { logo: TMDB_LG + card.lg } : {}
+    ref: card2.ref,
+    kind: card2.kind,
+    id: card2.id,
+    ...withLogo && typeof card2.lg === "string" && card2.lg.startsWith("/") ? { logo: TMDB_LG + card2.lg } : {}
   };
 }
 var moreCard = (key, onTap, size = "medium") => ({
@@ -6281,7 +6281,7 @@ function top10Node(items, { h = 160, focus } = {}) {
 function moodsNode(genres) {
   const ROLES = ["primaryContainer", "surfaceVariant"];
   const label = (id, es, en) => ({ type: "Text", key: "moodLabel-" + id, style: "h5", bold: true, textAlign: "center", maxLines: 2, ...twin2(es, en) });
-  const tile = (r, i2) => ({
+  const tile2 = (r, i2) => ({
     type: "Column",
     key: "mood-" + slug(r.id),
     w: 160,
@@ -6299,7 +6299,7 @@ function moodsNode(genres) {
   ] };
   return { type: "Column", key: "moods", gap: 8, children: [
     heading("moodsTitle", "\xBFQu\xE9 te provoca?", "What are you in the mood for?"),
-    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile), ...adultsSupported() ? [adult] : []] }
+    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile2), ...adultsSupported() ? [adult] : []] }
   ] };
 }
 
@@ -6328,9 +6328,9 @@ function homeView(ctx, parts) {
   let first = null;
   const fl2 = fd2 && c.focusLogo;
   let firstLogo = "";
-  const focus = fd2 ? (card) => {
-    const f = focusDataOf(card, backdrops, fl2);
-    if (!first) first = { card, f };
+  const focus = fd2 ? (card2) => {
+    const f = focusDataOf(card2, backdrops, fl2);
+    if (!first) first = { card: card2, f };
     if (!firstLogo && f.logo) firstLogo = f.logo;
     return f;
   } : void 0;
@@ -6388,11 +6388,11 @@ function exploreView(ctx, parts) {
 }
 function menuView(ctx) {
   const c = caps(ctx);
-  const tile = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin3(es, en, "title"), onTap });
+  const tile2 = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin3(es, en, "title"), onTap });
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin3("M\xE1s", "More") },
-    tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
-    ...adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
+    tile2("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
+    ...adultsSupported() ? [tile2("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
     // +18: solo si Kino informa su bloqueo
   ] };
   return tvShell(ctx, { section: "menu", body, root: rootOf("menu") });
@@ -6444,8 +6444,288 @@ async function secMore(state) {
   }
 }
 
-// src/screen.js
+// src/tele.js
+var TELE_URL = "https://github.com/xuper-plugin/kino-plugin-telelatino/releases/download/home/tele.json";
+var TELE_RAW_URL = "https://raw.githubusercontent.com/xuper-plugin/kino-plugin-telelatino/data/tele.json";
+var COUNTRIES = ["mexico", "espana", "brasil"];
+var KEY4 = "tltv:tele";
+var TTL_MS = 2 * 3600 * 1e3;
+var MAX_AGE_MS2 = 12 * 3600 * 1e3;
+var TIMEOUT_MS = 4e3;
+var MAX_STORED = 80 * 1024;
+var https2 = (u) => typeof u === "string" && u.startsWith("https://");
+var okItem2 = (i2) => !!(i2 && /^[0-9A-Fa-f]{32}$/.test(i2.id) && typeof i2.ref === "string" && i2.ref && typeof i2.title === "string" && i2.title && https2(i2.poster));
+var pair = (p) => p && typeof p.es === "string" && p.es ? { es: p.es, en: typeof p.en === "string" && p.en ? p.en : p.es } : void 0;
+var named = (r) => r && typeof r.id === "string" && r.id && typeof r.title === "string" && r.title && Array.isArray(r.items);
+function parseTele(j, now = Date.now()) {
+  const at2 = Date.parse(j?.generatedAt);
+  if (j?.v !== 1 || !Number.isFinite(at2) || now - at2 > MAX_AGE_MS2 || !Array.isArray(j.hero) || !Array.isArray(j.rows)) return null;
+  const seen = /* @__PURE__ */ new Set();
+  const take = (i2, wide) => {
+    if (!okItem2(i2) || wide === "need" && !https2(i2.backdrop)) return null;
+    const keys = [i2.id, ...i2.ids?.tmdb ? [`${i2.kind}:${i2.ids.tmdb}`] : []];
+    if (keys.some((k) => seen.has(k))) return null;
+    keys.forEach((k) => seen.add(k));
+    const tag = pair(i2.tag);
+    return packItem({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, ...wide && https2(i2.backdrop) ? { backdrop: i2.backdrop } : {}, ...tag ? { tag } : {} });
+  };
+  const list = (r, wide) => ({
+    id: r.id,
+    title: r.title,
+    titleEn: r.titleEn || r.title,
+    ...r.wide ? { wide: true } : {},
+    items: r.items.map((i2) => take(i2, wide)).filter(Boolean).slice(0, 15)
+  });
+  const hero = j.hero.map((i2) => take(i2, "need")).filter(Boolean).slice(0, 5);
+  const novela = take(j.novela, "need");
+  const paises = COUNTRIES.map((id) => (Array.isArray(j.paises) ? j.paises : []).find((p) => named(p) && p.id === id)).filter(Boolean).map((p) => list(p, true)).filter((p) => p.items.length);
+  const rows = j.rows.filter(named).slice(0, 7).map((r) => list(r, !!r.wide)).filter((r) => r.items.length);
+  return hero.length && rows.length ? { hero, novela, paises, rows } : null;
+}
+var mem2 = null;
+function stored() {
+  let raw = null;
+  try {
+    raw = globalThis.kino.storage.get(KEY4) || null;
+  } catch (_) {
+  }
+  if (!raw) return mem2 && mem2.raw === null ? mem2.value : null;
+  if (mem2 && mem2.raw === raw) return mem2.value;
+  try {
+    const s = JSON.parse(raw);
+    if (!(s.data.hero.length && s.data.rows.length && Array.isArray(s.data.paises))) return null;
+    mem2 = { raw, value: s };
+    return s;
+  } catch (_) {
+    return null;
+  }
+}
+function readTele() {
+  const d = stored()?.data;
+  if (!d) return null;
+  const rows = (l) => l.map((r) => ({ ...r, items: r.items.map(unpackItem) }));
+  return { hero: d.hero.map(unpackItem), novela: d.novela ? unpackItem(d.novela) : null, paises: rows(d.paises), rows: rows(d.rows) };
+}
+var teleStale = (now = Date.now()) => {
+  const s = stored();
+  return !s || !(now - s.at < TTL_MS);
+};
+async function fetchFrom(url) {
+  try {
+    const res = await globalThis.kino.fetch(url, { method: "GET", cookies: false, timeoutMs: TIMEOUT_MS });
+    const st = Number(res?.status) || 0;
+    if (st && (st < 200 || st >= 300)) return null;
+    const json = JSON.parse(typeof res?.text === "function" ? await res.text() : String(res?.body || ""));
+    const data = parseTele(json);
+    return data && { json, data };
+  } catch (_) {
+    return null;
+  }
+}
+async function refreshTele() {
+  if (!teleStale()) return false;
+  const got = await fetchFrom(TELE_RAW_URL) || await fetchFrom(TELE_URL);
+  if (!got) return false;
+  const { json, data } = got, value = { at: Date.now(), data };
+  const all = [json.novela, ...json.hero, ...[...json.paises || [], ...json.rows].flatMap((r) => r?.items || [])].filter(okItem2);
+  rememberIds([{ items: all }], []);
+  let raw = JSON.stringify(value);
+  try {
+    if (raw.length > MAX_STORED) throw new Error("big");
+    globalThis.kino.storage.set(KEY4, raw);
+  } catch (_) {
+    raw = null;
+  }
+  mem2 = { raw, value };
+  return true;
+}
+
+// src/ui/teleArt.js
+var FRAME = "data:image/png;base64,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";
+var STAND = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAyAgMAAAAfG76+AAAADFBMVEUqLTgqLTgqLTgqLTiI6KxwAAAABHRSTlMAgL//HPkg4AAAAGRJREFUeNrt1DEVgFAMQ9EHA8hACjjDAo6wgBhG+OVgIZngJPtd2rRgpA8ODg4ODv4zhqHEbMCq4hu6krMw6vhg0vHJrONLn9c7sV3HjTLy1W5bA7NWZZXEqqd1GNZJWs/AeUMPWwvh/J52DYwAAAAASUVORK5CYII=";
+var SHADE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAABCAMAAAAGh4BFAAACQFBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADTcohLAAAAwHRSTlPMy8rJyMfGxcPCwcC/vr28u7q5uLe2tbOysbCvrq2sq6qpqKempaOioaCfnp2cm5qZmJeWlZOSkZCPjo2Mi4qJiIeGhYOCgYB/fn18e3p5eHd2dXNycXBvbm1sa2ppaGdmZWNiYWBfXl1cW1pZWFdWVVNSUVBPTk1MS0pJSEdGRUNCQUA/Pj08Ozo5ODc2NTMyMTAvLi0sKyopKCcmJSMiISAfHh0cGxoZGBcWFRMSERAPDg0MCwoJCAcGBQMCAQAABTuyAAAA0UlEQVR42mNgYGRiZmFlY+fg5OLm4eXjFxAUEhYRFROXkJSSlpGVk1dQVFJWUVVT19DU0tbR1dM3MDQyNjE1M7ewtLK2sbWzd3B0cnZxdXP38PTy9vH18w8IDAoOCQ0Lj4iMio6JjYtPSExKTklNS8/IzMrOyc3LLygsKi4pLSuvqKyqrqmtq29obGpuaW1r7+js6u7p7eufMHHS5ClTp02fMXPW7Dlz581fsHDR4iVLly1fsXLV6jVr163fsHHT5i1bt23fsXPX7j179+2nFAAA+yh3YVD2YocAAAAASUVORK5CYII=";
+var CARD = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAL4AAABZCAMAAAC3626VAAAA81BMVEV6Kg55Kg54KQ53KQ52KQ51KQ5zKA5yKA5xKA5wJw5vJw5uJw5tJw5sJg5rJg5qJg5oJQ5nJQ5mJQ5lJQ5kJA5jJA5iJA5hIw5gIw5fIw5dIw5cIg5bIg5aIg5ZIQ5YIQ5XIQ5WIQ5VIA5UIA5SIA5RHw5QHw5PHw5OHw9NHg9MHg9LHg9KHQ9JHQ9HHQ9GHA9FHA9EHA9DHA9CGw9BGw9AGw8/Gg8+Gg88Gg87Gg86GQ85GQ84GQ83GA82GA81GA80GA8zFw8xFw8wFw8vFg8uFg8tFg8sFg8rFQ8qFQ8pFQ8oFA8mFA8lFA8kFA8jEw8iEw8j/1eqAAAAUXRSTlP///////////////////////////////////////////////////////////////////////////////////////////////////////////9F7kdMAAAB3ElEQVR42tXOhVVDARREwY27u7u7EoK7hBD6r4bzfhd3KhjJ5XK53G63x+PxeL1en8/n8/v9gUAgEAwGQ6FQKBwORyKRSDQajcVisXg8nkgkEslkMpVKpdLpdCaTyWSz2Vwul8/n84VCoVgsFkulUrlcLlcqlWq1Wq3VavV6vd5oNJrNZrPVarXb7Xan0+l2u91er9fv9/uDwWA4HA5Ho9F4PB5PJpPpdDqdzWbz+Xy+WCyWy+VytVqt1+v1ZrPZbrfb3W633+/37P2V0Hvrg/dXQu8PQu+tD94fhN4fhN5fC723Pnh/LfT+KPTe+uD9Uej9Uej9jdB764P3N0Lvb4XeWx+8vxV6fyf03ulz99YH7++E3t8Lvbc+eH8v9P5B6L3T5+6tD94/CL1/FHpvffD+Uej9k9B7p8/dWx+8fxJ6/yz03vrg/bPQ+xeh906fu7c+eP8i9P5V6L31wftXofdvQu+dPndvffD+Tej9u9B764P370LvP4TeO33u3vrg/YfQ+0+h99YH7z+F3n8JvXf63L31wfsvofffQu+tD95/C70/Cb23Pnh/Enp/Enr/I/Te+uD9j9D7s9B764P3Z6H3Z6H3v0LvrQ/e/wq9vwi9tz54fxF6fxF6//cP111Sxx51ly4AAAAASUVORK5CYII=";
+var CHIP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUdIClksrE3AAAAAXRSTlP/beQ36wAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
+var DOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASAgMAAAAroGbEAAAADFBMVEX/OzD/OzD/OzD/OzA/Lt8iAAAABHRSTlMAQL//jVa2oAAAAEpJREFUeNpNjTENgEAAAw8WPLAgAQvvDJy9BSQwIID5E3IkXwY6NU17hbkVGKoXTPrAohZWdWdTD6p6jnSp3p//52lmFUJoIfeXF9ziMsXPydM5AAAAAElFTkSuQmCC";
+var CLEAR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
+var PLAY_ES = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAACMBAMAAAA90ylmAAAAG1BMVEX////////////////////ExMSIiIgRERFNTU1aMujRAAAACXRSTlMAQIC///////8trPVxAAAEfUlEQVR42s2cfVbiMBTFBWcBPQ4LqEcW4CgLoJAqC8DBBaB1AUMfCwDLsudQNXnpF0lfoff9hT0WfyY3972mSa6ummJwc/eoOo/Hh9vgqm3cnAFIg922Q5qos8bcH2swVmePmWcn3qiLhFdj3akLxYM701hdLGaATM5UF2VypPqtLhx/AJkcqIaqhwhPeOakD6h5gCRyJ7EPVU8RonXeiQ4cqd4iqm0o1WMEWCpv1PpQ9RohXkPVNFXPDVXdVOO+oWZgQ69uAI76h4oAG6rcVNcIUPdoMq+Q+lBBRIgm87LUJxhQc8Des/tvhAIV4fWe1X8DBRMBlnMW/XOMA2X8UwEFnCFwU/iFBDXFk5QRlVJ4ohpiQYVoLmWcaoQFFcl1Hi9PX2mjdMk3PBGtT11po3RRNk6I0lNX2uRk0eAjIjp1pc3wk/h5fERYF3qPSKaqqdvg2zdC7fiVhRwqcht89dI9Imz4hZW8+2ZupXD9gEqIaMsvZCQW+tzNEaiW6rnQW3l//hNnv4Eb1HZZ51MW8BOR2KdU4OQIVEtVbJlnuc6PnnDtCFWjlIKGShprl5KdoaqpCqONj8a/h8PhrZAQnRLjvZN3Uj3VwhLRk/GtOMnv+VyahBi/H5wEN3UqXL6haH/KPpl1Jvw/OSbEv1mDCgru6QNVRZVx+1xpSb3qe3b8C5ycNXKqpsw3rpvtU8s+ZhRL6yeHsTnzhCpTcRMwBrFit2z8oSZ+UCUqpm2m+ozdsbWhXPKML1TJRJkLaH9Y8Dtox6HSc0CVqBLzlxI22o6/+f494OKm/q+CUr5Qxf+V2aduNPr59KUtDXV4c0pBLaAKVEZIWl4x6SGZt9XL131vrkmxDZRNZYacHogLI/78457IKye2grJNNONK2uoeXRrkDZXK5nNDaRaLLuXjgPwqGnn36V4z/ZjTvX9Fjkx+RbJc6Frf1dZJP1C7s0KlNY80xhuoKjzqUbl5agklVdm4DVQHaUY3kbbOy0Ot66pPlpnFUNLSRdsnq2GoSujuUDNxkactgFV7xdG394WSlsO6CmZ18fHj9qDjM/aDiqQPDsoqn3alakYtaLv0hhI+Yhn7ZL27Yuk3I9p4Qk2lD6N2U/KWM1VC6gl1L31sV/whL+Utl5ps7Q0lm+DgOZnNdGgF5o9/vlChcCrIFtXabrnPlw9Wo7tDBcJJM26f7O9WPc14lFPC6UVun6zetbOfpyXMpROxVk7eFH62n5CX7oYum7K27XNX4Vx5z/tBRV29rC3Ndb6yhvKEmnb2DrI0S5DxNOA1uR52tnyj9J4ozlhN6PUWKejsFXLFG7UPPbvo976tw5ftzVOssU81Bfu6FvLFNuQSAMjFEpjLSiAX4EAuVYJc1IW5/A1yoSDkkkrIxaeYy3QhFzRDLv3GXCQPuZ0AcuMF5hYVyM08kNueMDeIQW6lw9x0CLk9E3MjK+SWX8zN0ZDbyDE33EMeTYB5iAPmcReQB4NgHqGCedgM5rE8mAcYYR71hHkoFubxYZgHrWEeSQd6eF+Pxxz+ByezdH35129UAAAAAElFTkSuQmCC";
+var PLAY_EN = "data:image/png;base64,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";
+
+// src/ui/tele.js
 var t2 = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
+var same = (s, extra) => t2(s, s, extra);
+var img = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+var FILL2 = { top: 0, left: 0, right: 0, bottom: 0 };
+var PAD = { start: 16, end: 16 };
+var pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
+var place = (x2, y, w, h, W, H) => ({ left: pct(x2 / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
+var PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
+var box = (key, children, margin) => ({ type: "Column", key, padding: margin, crossAxisAlignment: "stretch", children });
+var orange = (key, es, en, onTap) => ({
+  type: "Row",
+  key,
+  alignSelf: "center",
+  background: "primary",
+  radius: "full",
+  padding: { x: 24, y: 12 },
+  onTap,
+  children: [t2(es, en, { style: "label", bold: true, maxLines: 1 })]
+});
+var brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "center", children: [
+  same("Tele", { style: "h3", bold: true }),
+  same("Latino", { style: "h3", bold: true, color: "primary" })
+] });
+var menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Men\xFA", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
+var menu = (adults) => {
+  const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
+  return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
+    item("G\xE9neros", "Genres", "toGenres"),
+    item("Filtrar", "Filter", "toFilter"),
+    ...adults ? [item("+18", "+18", "toAdult")] : [],
+    item("Ajustes", "Settings", "toSettings")
+  ] };
+};
+var TW = 388;
+var TH = 277;
+function screenPage(i2, en, goTitle2) {
+  const key = "tv-" + i2.id;
+  return { type: "Stack", key, radius: "large", onTap: goTitle2(i2), children: [
+    img(i2.backdrop, "378:252", { radius: "large", alt: i2.title, altEn: i2.title }),
+    img(SHADE, "378:252", { radius: "large", positioned: FILL2 }),
+    { type: "Column", key: key + "-t", gap: 8, positioned: { left: pct(16 / 378), width: pct(230 / 378), bottom: pct(65 / 252) }, children: [
+      ...i2.tag ? [{ type: "Row", key: key + "-tag", alignSelf: "start", background: "primary", radius: "small", padding: { x: 12, y: 4 }, children: [
+        t2(i2.tag.es, i2.tag.en, { style: "caption", bold: true, maxLines: 1 })
+      ] }] : [],
+      same(i2.title, { style: "h2", bold: true, maxLines: 2 })
+    ] },
+    img(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { alt: "Ver", altEn: "Watch", positioned: place(16, 199, en ? 92 : 74, 35, 378, 252) })
+  ] };
+}
+function television(slides, en, goTitle2) {
+  const n = slides.length;
+  return box("tele", [{ type: "Stack", key: "teleBox", ...PHONE, fill: true, children: [
+    img(CLEAR, `${TW}:${TH}`),
+    img(FRAME, "388:262", { positioned: place(0, 0, 388, 262, TW, TH) }),
+    // el sitio del pager mide justo la página: sus puntos caen debajo y no se ven (el dibujo no los tiene)
+    { type: "PageView", key: "telePages" + n, autoPlayMs: 7e3, positioned: place(5, 5, 378, 252, TW, TH), children: slides.map((i2) => screenPage(i2, en, goTitle2)) },
+    img(STAND, "120:25", { positioned: place(134, 252, 120, 25, TW, TH) })
+  ] }], { start: 12, end: 12 });
+}
+var CW = 380;
+var CH = 178;
+var card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-card", radius: "large", ...PHONE, fill: true, onTap, children: [
+  img(CLEAR, `${CW}:${CH}`),
+  ...children
+] }], { top: 16, ...PAD });
+var at = (x2, y, w) => ({ left: pct(x2 / CW), top: pct(y / CH), ...w ? { width: pct(w / CW) } : {} });
+var playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
+function matchCard(m) {
+  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("\u26BD", { style: "h3" })] };
+  const crest = (url, name2, x2) => img(
+    String(url || "").startsWith("https://") ? url : CLEAR,
+    "1:1",
+    { fit: "contain", alt: name2 || "", altEn: name2 || "", fallback: ball, positioned: place(x2 + 26, 40, 44, 44, CW, CH) }
+  );
+  const name = (s, x2) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x2, 92, 120) });
+  const head = m.league ? " \xB7 " + m.league : "";
+  return card("match", playLive(m), [
+    img(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL2 }),
+    img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) }),
+    t2("EN VIVO" + head, "LIVE" + head, { style: "p", bold: true, maxLines: 1, positioned: at(33, 13, 329) }),
+    ...m.teamA && m.teamB ? [
+      crest(m.crestA, m.teamA, 12),
+      crest(m.crestB, m.teamB, 272),
+      name(m.teamA, 0),
+      name(m.teamB, 260),
+      same("vs", { style: "h1", bold: true, textAlign: "center", maxLines: 1, positioned: at(130, 52, 120) })
+    ] : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })],
+    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [
+      orange("match-go", "Ver el partido", "Watch the match", playLive(m))
+    ] }
+  ]);
+}
+function novelaCard(n, goTitle2) {
+  return card("novela", goTitle2(n), [
+    img(n.backdrop, `${CW}:${CH}`, { radius: "large", alt: n.title, altEn: n.title, positioned: FILL2 }),
+    img(SHADE, `${CW}:${CH}`, { radius: "large", positioned: FILL2 }),
+    { type: "Column", key: "novela-t", gap: 8, positioned: { left: pct(18 / CW), width: pct(260 / CW), bottom: pct(14 / CH) }, children: [
+      t2("LA NOVELA DE HOY", "TODAY'S SOAP", { style: "caption", bold: true, color: "primary", maxLines: 1 }),
+      same(n.title, { style: "h2", bold: true, maxLines: 2 }),
+      { ...orange("novela-go", "Ver", "Watch", goTitle2(n)), alignSelf: "start" }
+    ] }
+  ]);
+}
+var smallMatch = (m) => ({ type: "Stack", key: "m-" + m.id, onTap: playLive(m), children: [
+  img(CHIP, "176:64", { h: 64, radius: "large" }),
+  { type: "Column", key: "m-t-" + m.id, positioned: { left: 12, right: 12, top: 12 }, children: [
+    same(m.teamA && m.teamB ? `${m.teamA} vs ${m.teamB}` : m.title, { style: "label", bold: true, maxLines: 1 }),
+    ...m.league ? [same(m.league, { style: "caption", maxLines: 1, opacity: 0.75 })] : []
+  ] }
+] });
+var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
+var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
+var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
+  img(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
+  ...titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : []
+] });
+var rail = (key, items, wide, goTitle2, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled)), { padding: { start: 16, end: 4 } });
+var countryPill = (p, selected) => ({
+  type: "Stack",
+  key: "country-" + p.id,
+  radius: "full",
+  ...selected ? { background: "primary" } : {},
+  onTap: { event: "country", arg: p.id },
+  children: [
+    ...selected ? [] : [img(CHIP, "176:64", { h: 48, positioned: FILL2 })],
+    t2(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })
+  ]
+});
+function countries(paises, chosen, goTitle2) {
+  const p = paises.find((x2) => x2.id === chosen) || paises[0];
+  return p ? [
+    heading2("phead", "Novelas y series", "Soaps and series"),
+    across("countries", 8, paises.map((x2) => countryPill(x2, x2 === p)), { padding: { bottom: 12, ...PAD } }),
+    rail("crow-" + p.id, p.items, true, goTitle2, true)
+  ] : [];
+}
+var pinRow = (logo) => ({
+  type: "Row",
+  key: "home-pin",
+  background: "surface",
+  radius: "large",
+  margin: { top: 16, start: 16, end: 16 },
+  padding: { top: 8, bottom: 8, start: 12, end: 4 },
+  gap: 8,
+  crossAxisAlignment: "center",
+  children: [
+    { type: "Image", key: "home-pin-av", url: logo, aspect: "1:1", fit: "contain", w: 32, h: 32, radius: "medium", alt: "", altEn: "" },
+    t2("Ponla en tu pantalla de inicio", "Put it on your home screen", { key: "home-pin-h", style: "p", bold: true, flex: 1, maxLines: 2 }),
+    { type: "TextButton", key: "home-pin-yes", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } },
+    { type: "IconButton", key: "home-pin-no", icon: "close", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } }
+  ]
+});
+var NODE_BUDGET = 560;
+var count = (n) => Array.isArray(n) ? n.reduce((a, x2) => a + count(x2), 0) : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x2) => a + count(x2), 0) : 0;
+function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle: goTitle2 }) {
+  const [first, ...others] = matches;
+  const head = [
+    ...header,
+    television(data.hero, en, goTitle2),
+    ...first ? [matchCard(first), ...others.length ? [across("matches", 8, others.map(smallMatch), { padding: { top: 12, ...PAD } })] : []] : data.novela ? [novelaCard(data.novela, goTitle2)] : [],
+    ...pin ? [pinRow(pin)] : [],
+    ...countries(data.paises, country, goTitle2),
+    menu(adults)
+  ];
+  const rows = data.rows.map((r) => [heading2("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle2)]);
+  let used = count(head) + rows.reduce((n, r) => n + count(r), 0) + 4;
+  while (used > NODE_BUDGET && rows.length) used -= count(rows.pop());
+  return { type: "SingleChildScrollView", key: "teleScroll", children: [
+    { type: "Column", key: "telePage", padding: { bottom }, children: [...head, ...rows.flat()] }
+  ] };
+}
+
+// src/screen.js
+var t3 = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
 function bar(title, titleEn, leading) {
   return { type: "AppBar", mergeWithKinoBar: true, dense: true, title, titleEn, leading };
 }
@@ -6468,12 +6748,12 @@ function fmtPortalDay(s) {
 var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
-var heading2 = (es, en) => t2(es, en, { style: "h4", bold: true });
+var heading3 = (es, en) => t3(es, en, { style: "h4", bold: true });
 var PINK_BG2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 function genreTiles(rows) {
-  const tile = (r) => {
-    const label = t2(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
-    const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t2("\u26BD", "\u26BD", { style: "hero" })] };
+  const tile2 = (r) => {
+    const label = t3(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t3("\u26BD", "\u26BD", { style: "hero" })] };
     const kids = r.id === "en-vivo-ahora" ? [ball, label] : r.img ? [
       { type: "Image", url: r.img, fit: "cover", alt: r.title, altEn: r.titleEn || r.title, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
@@ -6498,63 +6778,63 @@ function genreTiles(rows) {
     onTap: "toAdult",
     children: [{ type: "Stack", h: 96, children: [
       { type: "Image", url: PINK_BG2, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
-      t2("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
+      t3("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
-  return [heading2("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), ...adultsSupported() ? [adultTile] : []] }];
+  return [heading3("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile2), ...adultsSupported() ? [adultTile] : []] }];
 }
 var isLiveRow2 = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function footballSection(row) {
-  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t2("\u26BD", "\u26BD", { style: "h3" })] };
+  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t3("\u26BD", "\u26BD", { style: "h3" })] };
   const logo = (u, alt) => ({ type: "Image", ...String(u).startsWith("https://") ? { url: u } : {}, aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
   const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
     logo(crest, name),
-    t2(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
+    t3(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
   ] });
-  const card = (m) => ({
+  const card2 = (m) => ({
     type: "Card",
     key: "live-" + m.id,
     radius: "large",
     background: "surfaceVariant",
     onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
     children: [
-      ...m.league ? [t2(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : [],
+      ...m.league ? [t3(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : [],
       { type: "Row", align: "center", padding: 12, gap: 4, children: [
         teamCol(m.crestA, m.teamA),
-        t2("vs", "vs", { color: "muted", bold: true }),
+        t3("vs", "vs", { color: "muted", bold: true }),
         teamCol(m.crestB, m.teamB)
       ] }
     ]
   });
   return [
-    heading2(row.title, row.titleEn || row.title),
-    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card) }
+    heading3(row.title, row.titleEn || row.title),
+    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card2) }
   ];
 }
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
   const cell = (c, i2) => ({ type: "Stack", key: "top-" + c.id, w: fit(shift + Math.round(h * 2 / 3)), h, onTap: goTitle(c), children: [
-    t2(String(i2 + 1), String(i2 + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
+    t3(String(i2 + 1), String(i2 + 1), { style: "hero", bold: true, color: "muted", positioned: { left: 0, bottom: 0 } }),
     { type: "Image", url: c.poster, aspect: "2:3", fit: "cover", h, radius: "medium", alt: c.title, altEn: c.title, positioned: { left: shift, top: 0 } }
   ] });
   return [
-    heading2("Top 10 en TeleLatino", "Top 10 on TeleLatino"),
+    heading3("Top 10 en TeleLatino", "Top 10 on TeleLatino"),
     { type: "SingleChildScrollView", key: "top10", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(cell) }
   ];
 }
 function picksRow(items) {
   if (!Array.isArray(items) || !items.length) return [];
-  const card = (c) => ({ type: "Card", key: "pick-" + c.id, flush: true, radius: "large", w: 240, onTap: goTitle(c), children: [
+  const card2 = (c) => ({ type: "Card", key: "pick-" + c.id, flush: true, radius: "large", w: 240, onTap: goTitle(c), children: [
     { type: "Image", url: c.backdrop, aspect: "16:9", fit: "cover", alt: c.title, altEn: c.title },
     { type: "Column", padding: 8, gap: 4, children: [
-      t2(c.title, c.title, { bold: true, maxLines: 1 }),
-      t2([c.year, c.genre].filter(Boolean).join(" \xB7 "), [c.year, c.genre].filter(Boolean).join(" \xB7 "), { style: "caption", color: "muted" })
+      t3(c.title, c.title, { bold: true, maxLines: 1 }),
+      t3([c.year, c.genre].filter(Boolean).join(" \xB7 "), [c.year, c.genre].filter(Boolean).join(" \xB7 "), { style: "caption", color: "muted" })
     ] }
   ] });
   return [
-    heading2("Para ver hoy", "To watch today"),
-    { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card) }
+    heading3("Para ver hoy", "To watch today"),
+    { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card2) }
   ];
 }
 var PIN_KEY = "pin1";
@@ -6565,7 +6845,7 @@ var askPin = (device) => device !== "tv" && (() => {
     return false;
   }
 })();
-var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.bgLoad));
+var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
 var pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
   { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
     { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
@@ -6590,6 +6870,8 @@ function homePage(state, caps2 = [], insets = {}, device) {
     onPressed: { go: caps2.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
+  const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
+  if (tele) return teleHome(state, tele, { immersive, insets, device, search: search3 });
   const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured2.map((f) => ({
     type: "heroCard",
@@ -6622,7 +6904,7 @@ function homePage(state, caps2 = [], insets = {}, device) {
       children: children2
     });
     heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t2("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
+      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t3("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
       { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
         { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
         { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] }
@@ -6640,7 +6922,7 @@ function homePage(state, caps2 = [], insets = {}, device) {
   } else if (!rows) {
     for (let i2 = 0; i2 < 3; i2++) children.push({ type: "Skeleton", key: "sk" + i2, shape: "card" });
   } else if (!rows.length) {
-    children.push(t2("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
+    children.push(t3("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
   } else {
     const railOrLive = (r, size) => isLiveRow2(r) ? footballSection(r) : [titleRail(r, size)];
     children.push(...genreTiles(rows));
@@ -6650,6 +6932,35 @@ function homePage(state, caps2 = [], insets = {}, device) {
   }
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
   return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
+}
+var SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
+function teleHome(state, data, { immersive, insets, device, search: search3 }) {
+  const top = Number(insets.top) || 0;
+  const header = immersive ? [{
+    type: "Row",
+    key: "header",
+    crossAxisAlignment: "center",
+    padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 },
+    // end: el Close flotante de Kino
+    children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, menuButton]
+  }] : [];
+  const live = state.home.find(isLiveRow2);
+  const body = telePage({
+    data,
+    matches: live ? live.items : [],
+    country: state.country,
+    en: lang() === "en",
+    header,
+    pin: askPin(device) && !homeBusy(state) ? LOGO : null,
+    adults: adultsSupported(),
+    goTitle,
+    bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24
+  });
+  if (immersive) return { type: "Scaffold", immersive: true, body };
+  return { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), divider: false, title: brand(), actions: [search3, menuButton] }, body };
+}
+function genresPage(state) {
+  return page(bar("G\xE9neros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 var TMDB_BD = "https://image.tmdb.org/t/p/w780";
 var TMDB_LG2 = "https://image.tmdb.org/t/p/w500";
@@ -6866,7 +7177,7 @@ function settingsPage(a) {
         text: "TeleLatino TV est\xE1 usando el servidor alterno. Volver\xE1 al modo normal autom\xE1ticamente.",
         textEn: "TeleLatino TV is using the alternate server. It will return to normal mode automatically."
       },
-      t2("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" })
+      t3("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" })
     ]);
   }
   const until = fmtPortalDay(a.memberUntil);
@@ -6874,12 +7185,12 @@ function settingsPage(a) {
   const membershipCard = days != null && days > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
     { type: "Column", padding: 16, gap: 12, children: [
       { type: "Row", mainAxisAlignment: "spaceBetween", children: [
-        t2("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
-        ...until ? [t2("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
+        t3("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
+        ...until ? [t3("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
       ] },
       { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
-        t2(String(days), String(days), { style: "hero", bold: true }),
-        t2("d\xEDas restantes", "days left", { color: "muted" })
+        t3(String(days), String(days), { style: "hero", bold: true }),
+        t3("d\xEDas restantes", "days left", { color: "muted" })
       ] },
       { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, days / 3)) }
     ] }
@@ -6896,14 +7207,14 @@ function settingsPage(a) {
       { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
         { type: "Image", key: "avatar", url: LOGO, aspect: "1:1", w: 48, h: 48, radius: "full", fit: "cover", alt: "", altEn: "" },
         { type: "Column", gap: 4, flex: 1, children: [
-          t2("Sesi\xF3n an\xF3nima", "Anonymous session", { bold: true }),
-          t2("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
+          t3("Sesi\xF3n an\xF3nima", "Anonymous session", { bold: true }),
+          t3("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
         ] }
       ] }
     ] },
     membershipCard
   ];
-  children.push(t2("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
+  children.push(t3("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar("Configuraci\xF3n", "Settings", backBtn), children);
 }
 var FACETS = [
@@ -6935,18 +7246,18 @@ function filterPage(state) {
       background: "surfaceVariant",
       onTap: { event: "pickFacet", arg: f.id },
       children: [{ type: "Column", padding: 12, gap: 2, children: [
-        t2(f.es, f.en, { style: "caption", color: "muted" }),
-        t2(facetLabel(f, facets, filter[f.id]), facetLabel(f, facets, filter[f.id]), { bold: true, maxLines: 1 })
+        t3(f.es, f.en, { style: "caption", color: "muted" }),
+        t3(facetLabel(f, facets, filter[f.id]), facetLabel(f, facets, filter[f.id]), { bold: true, maxLines: 1 })
       ] }]
     })) });
     if (FACETS.some((f) => filter[f.id])) body.push({ type: "TextButton", key: "fclear", icon: "close", labelText: "Limpiar filtros", labelTextEn: "Clear filters", onPressed: "clearFilter" });
   }
   const res = state.filterResults;
   if (!res) body.push({ type: "Skeleton", key: "fload", lines: 4 });
-  else if (!res.length) body.push(t2("Sin resultados con estos filtros", "No results for these filters", { color: "muted" }));
+  else if (!res.length) body.push(t3("Sin resultados con estos filtros", "No results for these filters", { color: "muted" }));
   else {
     const n = `${state.filterTotal || res.length} t\xEDtulos`;
-    body.push(t2(n, n.replace("t\xEDtulos", "titles"), { style: "caption", color: "muted" }));
+    body.push(t3(n, n.replace("t\xEDtulos", "titles"), { style: "caption", color: "muted" }));
     body.push({ type: "titleGrid", key: "fres", items: res, columns: 3 });
   }
   const fTree = page(bar("Filtrar", "Filter", backBtn), body);
@@ -6966,7 +7277,7 @@ function filterPickPage(state, facetId) {
       radius: "large",
       background: v === cur ? "primary" : "surfaceVariant",
       onTap: { event: "setFilter", arg: v },
-      children: [{ type: "Column", padding: 12, children: [t2(label, label, { bold: v === cur, maxLines: 1 })] }]
+      children: [{ type: "Column", padding: 12, children: [t3(label, label, { bold: v === cur, maxLines: 1 })] }]
     };
   };
   return page(bar(f.es, f.en, backBtn), [{ type: "GridView", key: "fopts", columns: 2, gap: 8, children: ["", ...f.list(facets)].map(opt) }]);
@@ -6991,10 +7302,10 @@ function adultPage(state) {
   const found = state.adultSearchItems;
   if (Array.isArray(found)) {
     body.push({ type: "TextButton", key: "aclear", icon: "close", labelText: "Limpiar b\xFAsqueda", labelTextEn: "Clear search", onPressed: "adultClear" });
-    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t2("Sin resultados", "No results", { color: "muted" }));
+    body.push(found.length ? { type: "titleGrid", key: "asearch", items: found, columns: 3 } : t3("Sin resultados", "No results", { color: "muted" }));
   } else if (!cats) body.push({ type: "Skeleton", key: "aload", lines: 4 });
   else body.push({ type: "GridView", key: "acats", columns: 2, gap: 8, children: cats.map((c) => {
-    const label = t2(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
+    const label = t3(c.name, c.name, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
     const kids = c.poster ? [
       { type: "Image", url: c.poster, fit: "cover", alt: c.name, altEn: c.name, positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       { type: "Column", background: "surface", opacity: 0.6, children: [], positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
@@ -7021,7 +7332,7 @@ function adultCatPage(state, id, device) {
   const body = [];
   if (state.adultError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.adultError });
   if (!items) body.push({ type: "Skeleton", key: "aiload", lines: 4 });
-  else if (!items.length) body.push(t2("Sin t\xEDtulos", "No titles", { color: "muted" }));
+  else if (!items.length) body.push(t3("Sin t\xEDtulos", "No titles", { color: "muted" }));
   else body.push({ type: "titleGrid", key: "adult-" + id, items, columns: device === "tv" ? 6 : 3, flex: 1 });
   return (items && items.length ? gridPage : page)(bar(cat.name, cat.name, backBtn), body);
 }
@@ -7063,6 +7374,7 @@ async function screenTree({ state, route, caps: caps2, insets, device }) {
   }
   if (route && route.name === "adultos" && state.account) return adultPage(state);
   if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id, device);
+  if (route && route.name === "generos" && Array.isArray(state.home)) return genresPage(state);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const id = route.params && route.params.id;
     const row = state.home.find((r) => r.id === id);
@@ -7071,7 +7383,7 @@ async function screenTree({ state, route, caps: caps2, insets, device }) {
       const body = [];
       if (state.catError) body.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.catError });
       if (state.catItems == null) body.push({ type: "Skeleton", key: "catload", lines: 4 });
-      else if (!state.catItems.length) body.push(t2("Sin t\xEDtulos", "No titles", { color: "muted" }));
+      else if (!state.catItems.length) body.push(t3("Sin t\xEDtulos", "No titles", { color: "muted" }));
       else body.push({ type: "titleGrid", key: "cat-" + id, items: state.catItems, columns: device === "tv" ? 6 : 3, flex: 1, onEndReached: { event: "catMore" }, loadingMore: !!state.catLoading, done: !state.catNext });
       if (state.catNext && state.catItems && state.catItems.length) body.push({ type: "Text", key: "catMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" });
       const catTree = gridPage(bar(head[0], head[1], backBtn), body);
@@ -7101,6 +7413,7 @@ async function screenTree({ state, route, caps: caps2, insets, device }) {
   } else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
+  else if (device !== "tv" && state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" };
   else if (device === "tv" && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" };
   return tree;
 }
@@ -7162,7 +7475,7 @@ async function prefetchHomeSnap() {
   try {
     const sn = readHomeSnap();
     if (sn && Date.now() - sn.at < HOME_SNAP_TTL_MS) return false;
-    const hc = await fetchHomeCache();
+    const [hc] = await Promise.all([fetchHomeCache(), refreshTele()]);
     if (!hc) return false;
     const h = await loadHome(Date.now() + 8e3, false, null, hc);
     if (h.homeError || !Array.isArray(h.home) || !h.home.length) return false;
@@ -7177,7 +7490,7 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
   try {
     const sn = snap2 ? readHomeSnap() : null;
     const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]);
-    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2 };
+    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2, telePending: teleStale() };
     const loadH = async () => sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc);
     if (c.relay) {
       const h = await (typeof hint === "function" ? hint() : hint);
@@ -7337,6 +7650,15 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return logoRound(state);
     case "liveLoad":
       return liveTick(state);
+    case "teleLoad":
+      await refreshTele();
+      return { state: { telePending: false } };
+    case "country": {
+      const country = String(arg ?? value ?? "");
+      return COUNTRIES.includes(country) ? { state: { country } } : null;
+    }
+    case "toGenres":
+      return { route: { push: "generos" } };
     case "catEnrich":
       return enrichRound(state, "catItems", "catEnrich");
     case "filterEnrich":
@@ -7466,7 +7788,7 @@ var PAGE_SIZE3 = 25;
 var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
 function posterFrom(list) {
   if (!Array.isArray(list)) return "";
-  const by = (t3) => list.find((p) => p && p.fileType === t3 && p.fileUrl);
+  const by = (t4) => list.find((p) => p && p.fileType === t4 && p.fileUrl);
   return https((by("poster") || by("icon") || list.find((p) => p && p.fileUrl) || {}).fileUrl);
 }
 var IMDB_ID2 = /^tt\d{5,10}$/;
@@ -7591,7 +7913,7 @@ async function categories({ fetchImpl } = {}) {
     { fetchImpl }
   );
   const tags = ans?.data?.tags;
-  return Array.isArray(tags) ? tags.map((t3) => ({ id: t3, title: t3 })) : [];
+  return Array.isArray(tags) ? tags.map((t4) => ({ id: t4, title: t4 })) : [];
 }
 async function shelveData(columnId, page2, fetchImpl) {
   const ans = await withAuth(
@@ -7998,7 +8320,7 @@ function sign({ context }) {
 // src/football.js
 var arr = (x2) => Array.isArray(x2) ? x2 : [];
 var str3 = (x2) => x2 == null ? "" : String(x2);
-var team = (t3) => ({ name: str3(t3 && t3.teamName), alias: str3(t3 && t3.teamAlias), logo: https(str3(t3 && t3.teamLogo)) });
+var team = (t4) => ({ name: str3(t4 && t4.teamName), alias: str3(t4 && t4.teamAlias), logo: https(str3(t4 && t4.teamLogo)) });
 var get = (sess, path2, fetchImpl) => callGet(sess, path2, { fetchImpl }).then((r) => r && r.data || {});
 function parseMatch(list, channelCode) {
   const g = arr(list).find((x2) => x2 && arr(x2.channelInfoList).some((c) => c && c.channelCode === channelCode));
@@ -8020,8 +8342,8 @@ function matchByChannelCode(channelCode, { fetchImpl } = {}) {
   }, { fetchImpl });
 }
 var KINDS = { 1: "goal", 2: "yellow", 3: "red", 4: "sub" };
-var minOf = (t3) => {
-  const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(str3(t3));
+var minOf = (t4) => {
+  const m = /(\d+)(?:\s*\+\s*(\d+))?/.exec(str3(t4));
   return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 100 : 0) : 0;
 };
 function parseTimeline(data) {
@@ -8039,10 +8361,10 @@ function parseTimeline(data) {
   return out.sort((x2, y) => x2.min - y.min);
 }
 var player = (p) => ({ name: str3(p && p.name), number: str3(p && p.number) });
-var side = (t3) => ({
-  squad: str3(t3 && t3.squad),
-  goalkeeper: t3 && t3.goalkeeper && t3.goalkeeper.name ? player(t3.goalkeeper) : null,
-  players: arr(t3 && t3.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
+var side = (t4) => ({
+  squad: str3(t4 && t4.squad),
+  goalkeeper: t4 && t4.goalkeeper && t4.goalkeeper.name ? player(t4.goalkeeper) : null,
+  players: arr(t4 && t4.playerList).flatMap((row) => arr(row)).filter((p) => p && p.name).map(player)
 });
 var parseLineUps = (data) => ({ a: side(data && data.team_a), b: side(data && data.team_b) });
 var timeline = (gameId, { fetchImpl } = {}) => withAuth(async (sess) => parseTimeline(await get(sess, "epg/v2/getTeamEvent?gameId=" + encodeURIComponent(gameId), fetchImpl)), { fetchImpl });
@@ -8095,7 +8417,7 @@ var TABS = [
 ];
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
 var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
-var tname = (t3) => t3.name || t3.alias || "?";
+var tname = (t4) => t4.name || t4.alias || "?";
 var T2 = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
@@ -8158,7 +8480,7 @@ async function livePanel(channelCode, title, tabWanted, features) {
     bg = badgesFor([m.teamA.name, m.teamB.name]);
   } catch (_) {
   }
-  const tab = TABS.some((t3) => t3.id === tabWanted) ? tabWanted : "crono";
+  const tab = TABS.some((t4) => t4.id === tabWanted) ? tabWanted : "crono";
   let body = [];
   try {
     if (tab === "form") body = lineupNodes(m, await lineUps(m.gameId));

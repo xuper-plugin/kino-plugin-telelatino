@@ -23,6 +23,8 @@ import { navSection } from "./tv/shell.js";
 import { navEvent, secMore } from "./tv/nav.js";
 import { fitList, STATE_BUDGET } from "./fitState.js";
 import { utf8Encode } from "./crypto.js";
+import { COUNTRIES, readTele, teleStale, refreshTele } from "./tele.js";
+import { telePage, menuButton, brand as teleBrand } from "./ui/tele.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -125,7 +127,7 @@ const PIN_KEY = "pin1";
 const askPin = (device) => device !== "tv" && (() => { try { return !globalThis.kino.storage.get(PIN_KEY); } catch { return false; } })();
 // Kino atiende una llamada a la vez y descarta un go.addShortcut que llega más de 5 s después del toque: la tarjeta espera a
 // que el home no tenga tics de fondo pendientes, así "Agregar" nunca queda en fila detrás de uno.
-const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.bgLoad));
+const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
 // plano a propósito (Column, sin Card): Kino limita la profundidad de nodos
 const pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
   { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
@@ -147,6 +149,10 @@ function homePage(state, caps = [], insets = {}, device) {
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
+
+  // Con tele.json (solo teléfono): el Inicio "la tele en vivo"; sin él, todo lo de abajo sigue igual.
+  const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
+  if (tele) return teleHome(state, tele, { immersive, insets, device, search });
 
   const heroH = immersive ? fit(top + 440) : 280;
   const slides = featured.map((f) => ({
@@ -197,6 +203,25 @@ function homePage(state, caps = [], insets = {}, device) {
   return immersive
     ? { type: "Scaffold", immersive: true, body }
     : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter] }, body };
+}
+
+const SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
+function teleHome(state, data, { immersive, insets, device, search }) {
+  const top = Number(insets.top) || 0;
+  const header = immersive ? [{ type: "Row", key: "header", crossAxisAlignment: "center",
+    padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 }, // end: el Close flotante de Kino
+    children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, menuButton] }] : [];
+  const live = state.home.find(isLiveRow);
+  const body = telePage({ data, matches: live ? live.items : [], country: state.country, en: lang() === "en", header,
+    pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
+    bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24 });
+  if (immersive) return { type: "Scaffold", immersive: true, body };
+  return { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), divider: false, title: teleBrand(), actions: [search, menuButton] }, body };
+}
+
+// El menú "Géneros" del Inicio nuevo: lo que el de antes tenía a la vista (mosaicos, Top 10 y Para ver hoy).
+function genresPage(state) {
+  return page(bar("Géneros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 
 // el fondo de un título para la cabecera de TV (focusData), corto porque el estado de Kino tope 64 KB: de TMDB solo "/<id>.jpg"
@@ -558,6 +583,7 @@ async function screenTree({ state, route, caps, insets, device }) {
   }
   if (route && route.name === "adultos" && state.account) return adultPage(state);
   if (route && route.name === "adultos-cat" && state.account) return adultCatPage(state, route.params && route.params.id, device);
+  if (route && route.name === "generos" && Array.isArray(state.home)) return genresPage(state);
   if (route && route.name === "category" && Array.isArray(state.home)) {
     const id = route.params && route.params.id;
     const row = state.home.find((r) => r.id === id);
@@ -596,6 +622,7 @@ async function screenTree({ state, route, caps, insets, device }) {
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
+  else if (device !== "tv" && state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta o tiene >= 2 h
   else if (device === "tv" && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" }; // logos del título de fondo (los que home.json no trae)
   return tree;
 }
@@ -663,7 +690,7 @@ export async function prefetchHomeSnap() {
   try {
     const sn = readHomeSnap();
     if (sn && Date.now() - sn.at < HOME_SNAP_TTL_MS) return false;
-    const hc = await fetchHomeCache();
+    const [hc] = await Promise.all([fetchHomeCache(), refreshTele()]); // tele.json queda listo para la primera apertura
     if (!hc) return false;
     const h = await loadHome(Date.now() + 8000, false, null, hc);
     if (h.homeError || !Array.isArray(h.home) || !h.home.length) return false;
@@ -680,7 +707,7 @@ async function load(hint, { snap = false, direct = false } = {}) {
   try {
     const sn = snap ? readHomeSnap() : null;
     const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]); // el JSON baja en paralelo a la activación; el home no espera al portal
-    const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale };
+    const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale, telePending: teleStale() }; // tele.json se baja en un tic
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
     const loadH = async () => (sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc));
     if (c.relay) { // modo alterno: catálogo por el backend (src/relay)
@@ -828,6 +855,15 @@ async function screenEventRaw({ name, value, arg, state = {}, route }) {
       return logoRound(state);
     case "liveLoad":
       return liveTick(state);
+    case "teleLoad": // tic: tele.json de fondo
+      await refreshTele();
+      return { state: { telePending: false } };
+    case "country": { // píldora México/España/Brasil: sale de la copia guardada, sin red
+      const country = String(arg ?? value ?? "");
+      return COUNTRIES.includes(country) ? { state: { country } } : null;
+    }
+    case "toGenres":
+      return { route: { push: "generos" } };
     case "catEnrich":
       return enrichRound(state, "catItems", "catEnrich");
     case "filterEnrich":
