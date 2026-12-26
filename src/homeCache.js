@@ -27,7 +27,7 @@ export function localIds(contentId) {
   const e = loadIds().get(String(contentId));
   return e ? { imdb: IMDB_RE.test(e[0]) ? e[0] : "", tmdb: Number(e[1]) || 0 } : undefined;
 }
-function rememberIds(rows, featured) {
+export function rememberIds(rows, featured) {
   const m = loadIds();
   for (const i of [...featured, ...rows.flatMap((r) => r.items)]) {
     const imdb = String(i?.ids?.imdb || "").trim(), tmdb = Number(i?.ids?.tmdb) || 0;
