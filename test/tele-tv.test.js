@@ -131,7 +131,8 @@ test("En vivo: todos los partidos, de a dos; vuelve al Inicio con el foco en su 
   assert.ok(byKey(await draw(state([], { tvSection: "envivo" })), "tvNoGames"));
   const back = await screenEvent({ name: "nav.home", state: { tvSection: "envivo" }, device: "tv" });
   assert.deepEqual(autofocus(await draw(state(PLAYING, back.state))), ["tvNav-envivo"]);
-  const menu = JSON.stringify(await draw(state(PLAYING, { tvSection: "menu" })));
+  const menuTree = await draw(state(PLAYING, { tvSection: "menu" })), menu = JSON.stringify(menuTree);
+  assert.deepEqual(checkScreenTree(menuTree, "es", undefined, { apiVersion: 35 }).dropped, []);
   for (const k of ["toGenres", "nav.infantil", "nav.explore", "toSettings"]) assert.ok(menu.includes(k), k);
 });
 

@@ -94,7 +94,7 @@ function menuView(ctx, parts) {
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin("Más", "More") },
     // el Inicio de tele.json no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
-    ...(parts.tele ? [tile("menu-genres", "movie", "Géneros", "Genres", "toGenres"), tile("menu-kids", "face", "Infantil", "Kids", "nav.infantil"), tile("menu-explore", "tune", "Explorar", "Explore", "nav.explore")] : []),
+    ...(parts.tele ? [tile("menu-genres", "movie", "Géneros", "Genres", "toGenres"), tile("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"), tile("menu-explore", "tune", "Explorar", "Explore", "nav.explore")] : []),
     tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
     ...(adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []), // +18: solo si Kino informa su bloqueo
   ] };
