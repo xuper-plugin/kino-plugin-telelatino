@@ -134,10 +134,12 @@ const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, 
   ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
 const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });
 
-export const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full", ...(selected ? { background: "primary" } : {}),
+// CHIP está siempre, también bajo el color de la elegida: Kino rehace un Stack que gana o pierde su último hijo `positioned`, y en la TV se perdería el foco.
+export const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full",
   onTap: { event: "country", arg: p.id }, children: [
-    ...(selected ? [] : [img(CHIP, "176:64", { h: 48, positioned: FILL })]),
-    t(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })] });
+    img(CHIP, "176:64", { h: 48, positioned: FILL }),
+    { type: "Row", key: "country-" + p.id + "-b", radius: "full", ...(selected ? { background: "primary" } : {}), children: [
+      t(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })] }] });
 
 function countries(paises, chosen, goTitle) {
   const p = paises.find((x) => x.id === chosen) || paises[0];

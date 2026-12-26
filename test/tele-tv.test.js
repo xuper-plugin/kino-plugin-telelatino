@@ -116,7 +116,9 @@ test("país: la píldora conserva su clave y el foco", async () => {
   const pill = byKey(await draw(), "country-brasil");
   assert.deepEqual(pill.onTap, { ui: [{ focus: "country-brasil" }], event: "country", arg: "brasil" });
   const tree = await draw(state(PLAYING, { country: "brasil" }));
-  assert.equal(byKey(tree, "country-brasil").background, "primary");
+  assert.equal(byKey(tree, "country-brasil-b").background, "primary");
+  // Kino rehace (y le quita el foco) un Stack que gana o pierde su último hijo `positioned`
+  for (const id of ["mexico", "espana", "brasil"]) assert.ok(byKey(tree, "country-" + id).children.some((x) => x.positioned), id);
   assert.ok(byKey(tree, "tvc-brasil-row") && !byKey(tree, "tvc-mexico-row"));
 });
 

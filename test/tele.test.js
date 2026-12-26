@@ -141,7 +141,7 @@ test("cambiar de país redibuja la fila sin red", async () => {
   const tree = await draw(state(ans.state));
   assert.ok(byKey(tree, "crow-brasil"));
   assert.equal(byKey(tree, "crow-mexico"), undefined);
-  assert.equal(byKey(tree, "country-brasil").background, "primary");
+  assert.equal(byKey(tree, "country-brasil-b").background, "primary");
   assert.deepEqual(calls, []);
   assert.equal(await screenEvent({ name: "country", arg: "x", state: state() }), null);
 });

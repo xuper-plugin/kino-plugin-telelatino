@@ -6554,11 +6554,12 @@ var countryPill = (p, selected) => ({
   type: "Stack",
   key: "country-" + p.id,
   radius: "full",
-  ...selected ? { background: "primary" } : {},
   onTap: { event: "country", arg: p.id },
   children: [
-    ...selected ? [] : [img2(CHIP, "176:64", { h: 48, positioned: FILL2 })],
-    t2(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })
+    img2(CHIP, "176:64", { h: 48, positioned: FILL2 }),
+    { type: "Row", key: "country-" + p.id + "-b", radius: "full", ...selected ? { background: "primary" } : {}, children: [
+      t2(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })
+    ] }
   ]
 });
 function countries(paises, chosen, goTitle2) {
