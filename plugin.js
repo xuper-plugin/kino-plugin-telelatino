@@ -6576,7 +6576,7 @@ var PAD = { start: 16, end: 16 };
 var pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
 var place = (x2, y, w, h, W, H) => ({ left: pct(x2 / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
 var PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
-var box = (key, children, margin) => ({ type: "Column", key, padding: margin, crossAxisAlignment: "stretch", children });
+var box = (key, children, margin) => ({ type: "Column", key, fill: true, padding: margin, crossAxisAlignment: "stretch", children });
 var orange = (key, es, en, onTap) => ({
   type: "Row",
   key,

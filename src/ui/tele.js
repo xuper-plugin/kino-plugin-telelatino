@@ -13,7 +13,7 @@ const pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
 const place = (x, y, w, h, W, H) => ({ left: pct(x / W), top: pct(y / H), width: pct(w / W), height: pct(h / H) });
 /** El dibujo es de un teléfono: en una tablet, o acostado, los bloques se quedan de ese ancho y en el centro. */
 const PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
-const box = (key, children, margin) => ({ type: "Column", key, padding: margin, crossAxisAlignment: "stretch", children });
+const box = (key, children, margin) => ({ type: "Column", key, fill: true, padding: margin, crossAxisAlignment: "stretch", children }); // fill: sin él la columna mide lo que su hijo y PHONE no tiene dónde centrarlo
 const orange = (key, es, en, onTap) => ({ type: "Row", key, alignSelf: "center", background: "primary", radius: "full", padding: { x: 24, y: 12 }, onTap,
   children: [t(es, en, { style: "label", bold: true, maxLines: 1 })] });
 
