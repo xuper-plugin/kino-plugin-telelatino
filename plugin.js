@@ -7862,7 +7862,7 @@ async function enrichTick(state = {}, device) {
   const r = await loadHome(Date.now() + 15e3, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r);
-  const agenda = device === "tv" && !readTele() ? null : (await liveTick({ home: r.home })).state;
+  const agenda = !wholeAgenda(device) ? null : (await liveTick({ home: r.home }, device)).state;
   return { state: { ...r, ...agenda, enrichPending: false } };
 }
 async function homeRefreshTick(state = {}) {
@@ -7878,19 +7878,20 @@ async function homeRefreshTick(state = {}) {
   }
 }
 var LIVE_SHOW_MS = 15 * 60 * 1e3;
-function withCachedLive(st) {
+var wholeAgenda = (device) => device !== "tv" || !!readTele();
+function withCachedLive(st, device) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
   const cached = readLiveCache(LIVE_SHOW_MS);
-  const row = liveRow(cached);
+  const row = liveRow(wholeAgenda(device) ? cached : oneGroup(cached));
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
-async function liveTick(state) {
+async function liveTick(state, device) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null);
     const t1 = Date.now();
-    const live = (await liveNow({ all: true })).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: wholeAgenda(device) })).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
     try {
       kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`);
     } catch (_) {
@@ -7944,7 +7945,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const welcomed = isWelcomed();
       const done = (out2) => {
         const w = isWelcomed();
-        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out2, state: { ...withCachedLive(out2.state, device), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       let lazy = null;
@@ -7999,10 +8000,10 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
-      return liveTick(state);
+      return liveTick(state, device);
     case "teleLoad":
       await refreshTele();
-      return { state: { telePending: false } };
+      return { state: { telePending: false, ...device === "tv" && readTele() ? { livePending: true } : {} } };
     case "teleHero":
       return { state: { teleHero: Number(arg ?? value) || 0 } };
     case "country": {

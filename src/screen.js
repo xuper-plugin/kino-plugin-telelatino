@@ -16,7 +16,7 @@ import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO, paywallView, isWelcomed, markWelcomed } from "./paywall.js";
 import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
-import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroupRows } from "./homeCache.js";
+import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroup, oneGroupRows } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
@@ -740,7 +740,7 @@ async function enrichTick(state = {}, device) {
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r); // el snapshot guarda el home ya con pósters TMDB: la próxima apertura sale enriquecida
   // sin home.json la fila en vivo sale del portal sin state: el teléfono pide aquí su agenda
-  const agenda = device === "tv" && !readTele() ? null : (await liveTick({ home: r.home })).state;
+  const agenda = !wholeAgenda(device) ? null : (await liveTick({ home: r.home }, device)).state;
   return { state: { ...r, ...agenda, enrichPending: false } };
 }
 
@@ -760,20 +760,22 @@ async function homeRefreshTick(state = {}) {
 // Al abrir: la última fila "En vivo" guardada, si tiene < 15 min (más vieja podría mostrar partidos ya terminados), se pinta
 // ya con el home; el tic liveLoad la reemplaza con la fresca.
 const LIVE_SHOW_MS = 15 * 60 * 1000;
-function withCachedLive(st) {
+// La agenda completa (en juego y próximos) es de "la tele en vivo": el teléfono, y la TV cuando tiene tele.json
+const wholeAgenda = (device) => device !== "tv" || !!readTele();
+function withCachedLive(st, device) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
   const cached = readLiveCache(LIVE_SHOW_MS);
-  const row = liveRow(cached); // screen() reduce a un grupo donde no va la agenda completa
+  const row = liveRow(wholeAgenda(device) ? cached : oneGroup(cached));
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
 
-async function liveTick(state) {
+async function liveTick(state, device) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null); // medido aparte: la sesión (heartbeat/cookies) vs. la programación
     const t1 = Date.now();
-    const live = (await liveNow({ all: true })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: wholeAgenda(device) })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
     try { kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`); } catch (_) { /* sin log */ }
     writeLiveCache(live);
     const row = liveRow(live);
@@ -820,7 +822,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state, device), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
@@ -862,10 +864,10 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "logoEnrich":
       return logoRound(state);
     case "liveLoad":
-      return liveTick(state);
+      return liveTick(state, device);
     case "teleLoad": // tic: tele.json de fondo
-      await refreshTele();
-      return { state: { telePending: false } };
+      await refreshTele(); // en la TV, recién llegado el archivo se pide la agenda completa
+      return { state: { telePending: false, ...(device === "tv" && readTele() ? { livePending: true } : {}) } };
     case "teleHero": // los puntos de la TV
       return { state: { teleHero: Number(arg ?? value) || 0 } };
     case "country": { // píldora México/España/Brasil: sale de la copia guardada, sin red

@@ -140,6 +140,6 @@ test("la TV pide tele.json; sin él, el Inicio de hoy", async () => {
   assert.ok(byKey(before, "tvRows") && !byKey(before, "tvHome"));
   assert.deepEqual(before.every, { ms: 1500, event: "teleLoad" });
   file = full();
-  await screenEvent({ name: "teleLoad", state: {}, device: "tv" });
+  assert.deepEqual(await screenEvent({ name: "teleLoad", state: {}, device: "tv" }), { state: { telePending: false, livePending: true } });
   assert.ok(byKey(await draw(), "tvHome"));
 });
