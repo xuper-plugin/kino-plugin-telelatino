@@ -104,7 +104,7 @@ test("en juego primero con su marcador; las chicas: marcador y liga, o la hora l
   assert.equal(byKey(tree, "match-mid").text, "2 – 1");
   const cards = byKey(tree, "matches").children.map((c) => nodes(c).filter((n) => n.type === "Text").map((n) => n.text));
   assert.equal(cards.length, 10);
-  assert.deepEqual(cards.slice(0, 2), [["Alfa 0 – 1 Beta", "Liga X"], ["4:00 p. m.", "Alfa vs Beta"]]);
+  assert.deepEqual(cards.slice(0, 2), [["EN VIVO · 0 – 1", "Alfa vs Beta"], ["4:00 p. m.", "Alfa vs Beta"]]);
   assert.equal(cards[2][0], "Mañana 4:00 p. m.");
   assert.match(cards[3][0], /^(Domingo|Lunes|Martes|Miércoles|Jueves|Viernes|Sábado) 9:00 a\. m\.$/);
   const en = nodes(byKey(tree, "matches").children[1]).find((n) => n.type === "Text");

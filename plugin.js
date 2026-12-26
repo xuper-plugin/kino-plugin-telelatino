@@ -6652,7 +6652,7 @@ function matchCard(m) {
   const crest = (url, name2, x2) => img(
     String(url || "").startsWith("https://") ? url : CLEAR,
     "1:1",
-    { fit: "contain", alt: name2 || "", altEn: name2 || "", fallback: ball, positioned: place(x2 + 26, 40, 44, 44, CW, CH) }
+    { fit: "contain", radius: "medium", alt: name2 || "", altEn: name2 || "", fallback: ball, positioned: place(x2 + 26, 40, 44, 44, CW, CH) }
   );
   const name = (s, x2) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x2, 92, 120) });
   const league = m.league ? " \xB7 " + m.league : "";
@@ -6684,8 +6684,8 @@ function novelaCard(n, goTitle2) {
 }
 function smallMatch(m, i2) {
   const key = `m-${m.id}-${i2}`, at_ = m.state === "pre" ? when(m.start) : null;
-  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : [versus(m, score(m)), versus(m, score(m))];
-  const under = at_ ? versus(m) : m.league;
+  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : m.state === "in" ? ["EN VIVO", "LIVE"].map((s) => m.score ? s + " \xB7 " + score(m) : s) : [versus(m), versus(m)];
+  const under = at_ || m.state === "in" ? versus(m) : m.league;
   return { type: "Stack", key, onTap: playLive(m), children: [
     img(CHIP, "176:64", { h: 64, radius: "large" }),
     { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [

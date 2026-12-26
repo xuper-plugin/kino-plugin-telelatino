@@ -80,7 +80,7 @@ function matchCard(m) {
   const on = m.state === "in", at_ = on ? null : when(m.start);
   const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("⚽", { style: "h3" })] };
   const crest = (url, name, x) => img(String(url || "").startsWith("https://") ? url : CLEAR, "1:1",
-    { fit: "contain", alt: name || "", altEn: name || "", fallback: ball, positioned: place(x + 26, 40, 44, 44, CW, CH) });
+    { fit: "contain", radius: "medium", alt: name || "", altEn: name || "", fallback: ball, positioned: place(x + 26, 40, 44, 44, CW, CH) });
   const name = (s, x) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x, 92, 120) });
   const league = m.league ? " · " + m.league : "";
   const center = (es, en, y, style, key) => t(es, en, { key, style, bold: true, textAlign: "center", maxLines: 1, positioned: at(115, y, 150) });
@@ -111,12 +111,13 @@ function novelaCard(n, goTitle) {
   ]);
 }
 
-// Los demás partidos: 176 x 64 (la altura de la escala da el ancho exacto con su `aspect`). En juego: marcador y liga; por
-// jugar: la hora arriba y los equipos.
+// Los demás partidos: 176 x 64 (la altura de la escala da el ancho exacto con su `aspect`). Arriba el
+// marcador (en juego) o la hora (por jugar); debajo los equipos, que juntos en una línea con el marcador se cortaban.
 function smallMatch(m, i) {
   const key = `m-${m.id}-${i}`, at_ = m.state === "pre" ? when(m.start) : null; // un canal puede dar dos partidos
-  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : [versus(m, score(m)), versus(m, score(m))];
-  const under = at_ ? versus(m) : m.league;
+  const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l])
+    : m.state === "in" ? ["EN VIVO", "LIVE"].map((s) => (m.score ? s + " · " + score(m) : s)) : [versus(m), versus(m)];
+  const under = at_ || m.state === "in" ? versus(m) : m.league;
   return { type: "Stack", key, onTap: playLive(m), children: [
     img(CHIP, "176:64", { h: 64, radius: "large" }),
     { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
