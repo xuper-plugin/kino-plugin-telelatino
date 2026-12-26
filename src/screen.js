@@ -574,7 +574,7 @@ export async function screen(args) {
   return tree;
 }
 
-async function screenTree({ state: full, route, caps, insets, device }) {
+async function screenTree({ state: full, route, caps, insets, device, size }) {
   // La agenda completa (en juego + próximos) es solo del Inicio "la tele en vivo"; lo demás ve la fila en vivo de siempre.
   const state = Array.isArray(full?.home) ? { ...full, home: oneGroupRows(full.home) } : full;
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
@@ -604,9 +604,9 @@ async function screenTree({ state: full, route, caps, insets, device }) {
     if (row) return page(bar(head[0], head[1], backBtn), // fallback: sin ref (fila en vivo) o datos viejos
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]);
   }
-  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready || !!state.bgLoad }); // Ingresar ocupado hasta que el home esté listo; los errores salen tras "Ingresar"
+  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: !state.ready || !!state.bgLoad }); // Ingresar ocupado hasta que el home esté listo; los errores salen tras "Ingresar"
   // primera vez: la bienvenida desde el primer cuadro (no espera la clave ni la carga del "open")
-  if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, busy: true });
+  if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: true });
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {

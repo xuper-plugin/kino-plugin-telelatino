@@ -417,7 +417,7 @@ test("bienvenida: solo la primera vez; primer cuadro, open carga detrás, Ingres
   let tree = await screen({ state: {}, device: "tv" });
   assert.ok(has(tree, "pwEnter") && has(tree, "pwQr") && !has(tree, '"key":"loading"'));
   assert.equal(enterBtn(tree).loading, undefined); // enfocable: un botón con loading no toma el foco
-  assert.equal(enterBtn(tree).labelText, "Cargando…");
+  assert.ok(has(tree, "Cargando…"));
   const open = await screenEvent({ name: "open", state: {} });
   assert.equal(open.state.welcomed, false);
   assert.equal(open.focus, "pwEnter");
@@ -425,8 +425,7 @@ test("bienvenida: solo la primera vez; primer cuadro, open carga detrás, Ingres
   tree = await screen({ state: open.state, device: "tv" });
   assert.ok(has(tree, "pwEnter") && !has(tree, "pwKofi") && !has(tree, "pwLogo") && has(tree, "pwQr"));
   assert.equal(enterBtn(tree).loading, undefined);
-  assert.equal(enterBtn(tree).labelText, "Ingresar a TeleLatino");
-  assert.equal(enterBtn(tree).labelTextEn, "Enter TeleLatino");
+  assert.ok(has(tree, "Encender la tele") && has(tree, "Turn on the TV"));
   const st = { ...open.state, ...(await screenEvent({ name: "pwEnter", state: open.state })).state };
   assert.equal(isWelcomedT(), true);
   tree = await screen({ state: st });

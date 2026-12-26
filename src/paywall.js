@@ -1,5 +1,7 @@
-// Bienvenida con donación voluntaria (copiada de MegaVideo): se muestra una vez; "Ingresar" guarda kino.storage "welcomed".
-import { LOGO } from "./logo.js";
+// Bienvenida con donación voluntaria: "La señal es de todos", un televisor viejo con las barras de colores. Se muestra una vez;
+// "Encender la tele" guarda kino.storage "welcomed". Vista pura: medidas del dibujo (404 dp en el teléfono, 960 x 540 en la TV).
+import { SET_OLD, GLOW, GLOW_TV, POWER, CLEAR } from "./ui/teleArt.js";
+
 export const KOFI = "https://ko-fi.com/xuperplugins";
 export const CAFECITO = "https://cafecito.app/xuperpluginx";
 
@@ -8,55 +10,116 @@ export const markWelcomed = () => { try { kino.storage.set("welcomed", JSON.stri
 
 const T = {
   es: {
-    title: "Bienvenido a TeleLatino",
-    body: "Este plugin conecta tu cuenta de TeleLatino con Kino: lo mantenemos y lo arreglamos cada vez que el servicio cambia, para que tus películas y series sigan cargando.",
-    pitch: "Apoyar es voluntario: si TeleLatino te sirve, con lo que quieras, desde 1 dólar, nos ayudas a mantenerlo vivo para ti y para todos.",
-    support: "¿Quieres apoyar?",
-    kofi: "☕ Apoyar en Ko-fi", cafecito: "☕ Apoyar en Cafecito", scan: "O escanea el código con tu celular:",
-    enter: "Ingresar a TeleLatino", enterHint: "Puedes entrar ahora, apoyes o no.",
+    title: "Esta señal es de todos",
+    body: "Novelas, partidos y cine en español. Si TeleLatino te sirve, ayúdanos a mantenerla al aire. Es voluntario, desde 1 dólar.",
+    enter: "Encender la tele", busy: "Cargando…", enterHint: "Puedes entrar ahora, apoyes o no.",
+    scan: "Para apoyar, escanea con tu celular:", onAir: "SEÑAL AL AIRE",
   },
   en: {
-    title: "Welcome to TeleLatino",
-    body: "This plugin connects your TeleLatino account to Kino: we maintain it and fix it every time the service changes, so your movies and series keep loading.",
-    pitch: "Support is voluntary: if TeleLatino is useful to you, any amount from 1 dollar helps keep it alive for you and everyone.",
-    support: "Want to support?",
-    kofi: "☕ Support on Ko-fi", cafecito: "☕ Support on Cafecito", scan: "Or scan the code with your phone:",
-    enter: "Enter TeleLatino", enterHint: "You can come in now, whether you support or not.",
+    title: "This signal belongs to everyone",
+    body: "Telenovelas, matches and movies in Spanish. If you like TeleLatino, help us keep it on the air. It is voluntary, from 1 dollar.",
+    enter: "Turn on the TV", busy: "Loading…", enterHint: "You can come in now, whether you support or not.",
+    scan: "To support, scan with your phone:", onAir: "ON AIR",
   },
 };
 
-/** Pantalla de bienvenida (vista pura): celular y TV, todo con botones para el D-pad. */
-export function paywallView(ctx) {
-  const tv = ctx && ctx.device === "tv";
-  // TV: sin logo ni botones de Ko-fi/Cafecito (en la TV no se abren); el texto, "Ingresar" arriba (enfocado) y los QR para el celular
-  const tvKids = [
-      { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
-      { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-      { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...(ctx.busy ? { labelText: "Cargando…", labelTextEn: "Loading…" } : { labelText: T.es.enter, labelTextEn: T.en.enter }), onPressed: "pwEnter" },
-        { type: "Text", key: "pwScan", style: "caption", color: "muted", textAlign: "center", text: T.es.scan, textEn: T.en.scan },
-        { type: "Row", key: "pwQrs", mainAxisAlignment: "center", gap: 24, children: [
-          { type: "Column", key: "pwQrK", crossAxisAlignment: "center", gap: 4, children: [
-            { type: "QrImage", key: "pwQr", value: KOFI, size: "medium" },
-            { type: "Text", key: "pwUrl", style: "caption", color: "muted", text: "Ko-fi" }] },
-          { type: "Column", key: "pwQrC", crossAxisAlignment: "center", gap: 4, children: [
-            { type: "QrImage", key: "pwQr2", value: CAFECITO, size: "medium" },
-            { type: "Text", key: "pwUrl2", style: "caption", color: "muted", text: "Cafecito" }] }] }
+const FILL = { top: 0, left: 0, right: 0, bottom: 0 };
+/** En una tablet, o acostado, la página se queda del ancho de un teléfono y en el centro. */
+const PHONE = { fill: true, alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
+const SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
+const sp = (n) => SPACING.find((v) => v >= n) || 48;
+const pct = (v, total) => `${Math.round((v / total) * 1e6) / 1e4}%`;
+const img = (key, url, aspect, extra) => ({ type: "Image", key, url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+const text = (key, id, style, extra) => ({ type: "Text", key, style, ...extra, text: T.es[id], textEn: T.en[id] });
+const same = (key, s, style, extra) => ({ type: "Text", key, style, text: s, textEn: s, ...extra });
+
+/** El botón grande; su clave es la del evento (screenEvent "open" deja ahí el foco de la TV). Ocupado sigue enfocable. */
+const enterButton = (busy, extra) => ({ type: "Row", key: "pwEnter", background: "primary", radius: "full", gap: 8, justify: "center", crossAxisAlignment: "center",
+  autofocus: true, onTap: "pwEnter", ...extra, children: [
+    img("pwPower", POWER, "1:1", { w: 16, h: 16 }),
+    text("pwEnterT", busy ? "busy" : "enter", "h5", { bold: true, maxLines: 1 })] });
+
+/** El letrero en la pantalla del televisor: `x`, `y`, `w` en el dibujo de `W` x `H` que lo contiene. */
+const onScreen = (x, y, w, W, H) => [
+  { type: "Row", key: "pwBrand", justify: "center", positioned: { left: pct(x, W), top: pct(y, H), width: pct(w, W) }, children: [
+    same("pwTele", "Tele", "h4", { bold: true }), same("pwLatino", "Latino", "h4", { bold: true, color: "primary" })] },
+  text("pwOnAir", "onAir", "caption", { textAlign: "center", maxLines: 1, positioned: { left: pct(x, W), top: pct(y + 24, H), width: pct(w, W) } }),
+];
+
+const coffee = (key, name) => ({ type: "Row", key, weight: 1, radius: "full", background: "surfaceVariant", justify: "center", padding: { y: 16 },
+  onTap: key, children: [same(key + "T", "☕ " + name, "label", { bold: true, maxLines: 1 })] });
+
+/** El teléfono: la página se desliza y los botones quedan fijos al pie. */
+function phone(ctx, insets) {
+  const low = ctx.size && ctx.size.heightClass === "compact";
+  const column = (key, top, bottom, children) => ({ type: "Column", key, gap: 8, ...PHONE, crossAxisAlignment: "stretch",
+    padding: { start: 24, end: 24, top, bottom }, children });
+  return [
+    img("pwGlow", GLOW, "404:560", { positioned: { top: 0, left: 0, right: 0 } }),
+    { type: "Column", key: "pwPage", positioned: FILL, crossAxisAlignment: "stretch", children: [
+      { type: "SingleChildScrollView", key: "paywall", flex: 1, gap: 0, children: [{ type: "Column", key: "pwCol", fill: true, crossAxisAlignment: "center", children: [
+        { type: "Spacer", key: "pwTop", h: 16 },
+        // acostado no cabe el televisor sobre los botones: solo las palabras
+        ...(low ? [] : [{ type: "Column", key: "pwScene", ...PHONE, crossAxisAlignment: "center", children: [{ type: "Stack", key: "pwSetBox", children: [
+          img("pwSetSize", CLEAR, "404:470"),
+          img("pwSet", SET_OLD, "344:414", { positioned: { left: pct(30, 404), top: pct(44, 470), width: pct(344, 404), height: pct(414, 470) } }),
+          ...onScreen(58, 334, 232, 404, 470),
+        ] }] }]),
+        column("pwWords", 0, 16, [
+          text("pwTitle", "title", "h2", { bold: true, textAlign: "center" }),
+          text("pwBody", "body", "p", { textAlign: "center" }),
+        ]),
+      ] }] },
+      { type: "Column", key: "pwFoot", crossAxisAlignment: "center", children: [column("pwButtons", 8, sp((Number(insets.bottom) || 0) + 16), [
+        { type: "Row", key: "pwCoffee", gap: 12, children: [coffee("pwKofi", "Ko-fi"), coffee("pwCafecito", "Cafecito")] },
+        enterButton(ctx.busy, { padding: { y: 16 } }),
+        text("pwEnterHint", "enterHint", "caption", { color: "muted", textAlign: "center" }),
+      ])] },
+    ] },
   ];
-  const children = [
-    { type: "Image", key: "pwLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
-    { type: "Card", key: "pwSupportCard", variant: "outlined", children: [{ type: "Column", key: "pwSupportIn", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
-      { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
-      { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-      { type: "ElevatedButton", key: "pwKofi", labelText: T.es.kofi, labelTextEn: T.en.kofi, onPressed: "pwKofi" },
-      { type: "ElevatedButton", key: "pwCafecito", labelText: T.es.cafecito, labelTextEn: T.en.cafecito, onPressed: "pwCafecito" },
+}
+
+/** Un QR de 184 dp: puesto a mano porque los tamaños de Kino paran en el 30 % del alto de la TV. Su blanco es su caja. */
+const qr = (key, value, name, x) => [
+  { type: "QrImage", key, value, labelText: name, positioned: { left: pct(x, 960), top: pct(317, 540), width: 184, height: 184 } },
+  { type: "Column", key: key + "Name", crossAxisAlignment: "center", positioned: { left: pct(x, 960), top: pct(505, 540), width: 184 },
+    children: [same(key + "T", name, "label", { bold: true })] },
+];
+
+/** La TV: el televisor a la izquierda; a la derecha las palabras, el botón y los dos QR (con el control no se abre nada). */
+function tv(ctx) {
+  const column = (key, positioned, children, extra) => ({ type: "Column", key, positioned, crossAxisAlignment: "stretch", ...extra, children });
+  const right = (y) => ({ left: pct(500, 960), width: pct(412, 960), top: pct(y, 540) });
+  return [
+    { type: "SingleChildScrollView", key: "paywall", gap: 0, positioned: FILL, children: [{ type: "Stack", key: "pwTv", children: [
+      img("pwTvBox", CLEAR, "960:540"),
+      img("pwGlow", GLOW_TV, "960:540", { positioned: FILL }),
+      img("pwSet", SET_OLD, "344:414", { positioned: { left: pct(63, 960), top: pct(26, 540), width: pct(374, 960), height: pct(450, 540) } }),
+      ...onScreen(93, 341, 252, 960, 540),
+      // apoyada en su pie: más renglones crecen hacia arriba, nunca sobre el botón
+      column("pwWords", { left: pct(500, 960), width: pct(412, 960), bottom: pct(540 - 188, 540) }, [
+        text("pwTitle", "title", "h2", { bold: true }),
+        text("pwBody", "body", "p"),
+      ], { gap: 4 }),
+      enterButton(ctx.busy, { positioned: { ...right(196), height: pct(58, 540) } }),
+      column("pwHint", right(262), [text("pwEnterHint", "enterHint", "caption", { color: "muted", textAlign: "center" })]),
+      column("pwScanBox", right(290), [text("pwScan", "scan", "label", { bold: true })]),
+      ...qr("pwQr", KOFI, "Ko-fi", 500),
+      ...qr("pwQr2", CAFECITO, "Cafecito", 714),
     ] }] },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...(ctx.busy ? { labelText: "Cargando…", labelTextEn: "Loading…" } : { labelText: T.es.enter, labelTextEn: T.en.enter }), onPressed: "pwEnter" },
-    { type: "Text", key: "pwEnterHint", style: "caption", color: "muted", textAlign: "center", text: T.es.enterHint, textEn: T.en.enterHint },
   ];
+}
+
+/** Pantalla de bienvenida (vista pura): celular y TV, todo alcanzable con el D-pad. */
+export function paywallView(ctx = {}) {
+  const onTv = ctx.device === "tv";
+  const immersive = Array.isArray(ctx.caps) && ctx.caps.includes("immersive");
+  const bar = !onTv && !immersive;
   return { type: "Scaffold",
-    // TV: no app bar of the plugin's (Kino's own bar, with its close, is shown instead). Kino < 1.1.2 drops the D-pad focus
-    // when the enter button turns busy and it lands on the screen's first stop: with the plugin's X there a second OK closed it.
-    ...(tv ? {} : { appBar: { type: "AppBar", title: "TeleLatino", titleEn: "TeleLatino", mergeWithKinoBar: true, dense: true,
-      leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } } } }),
-    body: { type: "SingleChildScrollView", key: "paywall", children: [{ type: "Column", key: "pwCol", crossAxisAlignment: "center", padding: 24, gap: 16, children: tv ? tvKids : children }] } };
+    ...(immersive ? { immersive: true } : {}),
+    // TV: sin barra propia (Kino muestra la suya, con cerrar). Kino < 1.1.2 suelta el foco cuando el botón pasa a ocupado y cae en
+    // la primera parada: con la X del plugin ahí, un segundo OK cerraba.
+    ...(bar ? { appBar: { type: "AppBar", title: "TeleLatino", titleEn: "TeleLatino", mergeWithKinoBar: true, dense: true,
+      leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } } } } : {}),
+    body: { type: "Stack", key: "pwRoot", ...(bar ? { flex: 1 } : {}), children: onTv ? tv(ctx) : phone(ctx, ctx.insets || {}) } };
 }

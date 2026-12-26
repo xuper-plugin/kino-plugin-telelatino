@@ -3352,13 +3352,13 @@ function decodeResponse(rawText, keyD, status = 0) {
   }
   let obj;
   try {
-    let text2 = nativeText(txt, keyD);
-    if (text2 === null) {
+    let text3 = nativeText(txt, keyD);
+    if (text3 === null) {
       let pt = contentDecrypt(txt, keyD);
       if (pt[0] === 31 && pt[1] === 139) pt = gunzipSync(pt);
-      text2 = utf8Decode(pt);
+      text3 = utf8Decode(pt);
     }
-    obj = JSON.parse(text2);
+    obj = JSON.parse(text3);
   } catch (e) {
     throw new PortalError("decode", "respuesta no descifrable: " + (e && e.name), "portal");
   }
@@ -3377,12 +3377,12 @@ async function call(sess, endpoint, bean, { authed: authed2 = true, host, fetchI
       const { url, headers, body } = buildRequestBody(sess, endpoint, bean, { authed: authed2, host: h });
       const res = await f(url, { method: "POST", headers, body, cookies: false });
       const status = Number(res?.status) || 0;
-      let text2;
-      if (typeof res?.text === "function") text2 = await res.text();
-      else if (typeof res?.body === "string") text2 = res.body;
-      else if (res?.body instanceof Uint8Array) text2 = utf8Decode(res.body);
-      else text2 = "";
-      ans = decodeResponse(text2, sess.keyD, status);
+      let text3;
+      if (typeof res?.text === "function") text3 = await res.text();
+      else if (typeof res?.body === "string") text3 = res.body;
+      else if (res?.body instanceof Uint8Array) text3 = utf8Decode(res.body);
+      else text3 = "";
+      ans = decodeResponse(text3, sess.keyD, status);
     } catch (e) {
       if (!isTransport(e)) throw e;
       lastErr = e;
@@ -3406,8 +3406,8 @@ async function callGet(sess, pathWithQuery, { fetchImpl } = {}) {
     try {
       const res = await f("https://" + h + "/api/portalCore/" + pathWithQuery, { method: "GET", headers, cookies: false });
       const status = Number(res?.status) || 0;
-      const text2 = typeof res?.text === "function" ? await res.text() : typeof res?.body === "string" ? res.body : "";
-      ans = decodeResponse(text2, sess.keyD, status);
+      const text3 = typeof res?.text === "function" ? await res.text() : typeof res?.body === "string" ? res.body : "";
+      ans = decodeResponse(text3, sess.keyD, status);
     } catch (e) {
       if (!isTransport(e)) throw e;
       lastErr = e;
@@ -3450,13 +3450,13 @@ function getJson(key) {
     return null;
   }
 }
-function setText(key, text2, opts) {
-  if (typeof text2 !== "string") throw new TypeError("store.setText(" + key + "): the value must be a string");
+function setText(key, text3, opts) {
+  if (typeof text3 !== "string") throw new TypeError("store.setText(" + key + "): the value must be a string");
   const s = storage();
   if (!s) return false;
   try {
-    if (opts && opts.ttlMs) s.set(key, text2, { ttlMs: opts.ttlMs });
-    else s.set(key, text2);
+    if (opts && opts.ttlMs) s.set(key, text3, { ttlMs: opts.ttlMs });
+    else s.set(key, text3);
     return true;
   } catch (e) {
     log("set " + key + " failed: " + (e && (e.code || e.message) || e));
@@ -4699,9 +4699,9 @@ function parseSeasonCounts(body) {
   out.sort((a, b) => a.season - b.season);
   return out;
 }
-function safeParse(text2) {
+function safeParse(text3) {
   try {
-    return JSON.parse(text2);
+    return JSON.parse(text3);
   } catch (_) {
     return null;
   }
@@ -4920,11 +4920,11 @@ var imageUrl = (path2, size) => typeof path2 !== "string" || blank(path2) || pat
 var plainWords = (t4) => String(t4).toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function parseSeriesByImdb(body) {
   const o = isObj2(body) ? body : null;
-  const tv = o && Array.isArray(o.tv_results) && isObj2(o.tv_results[0]) ? o.tv_results[0] : null;
-  if (tv === null) return null;
-  const tmdbId = optInt(tv.id);
+  const tv2 = o && Array.isArray(o.tv_results) && isObj2(o.tv_results[0]) ? o.tv_results[0] : null;
+  if (tv2 === null) return null;
+  const tmdbId = optInt(tv2.id);
   if (tmdbId <= 0) return null;
-  return { tmdbId, title: text(tv.name), poster: imageUrl(tv.poster_path, "w500"), backdrop: imageUrl(tv.backdrop_path, "w1280") };
+  return { tmdbId, title: text(tv2.name), poster: imageUrl(tv2.poster_path, "w500"), backdrop: imageUrl(tv2.backdrop_path, "w1280") };
 }
 function pickRaw(body, title, nameKey, origKey, exactOnly = false) {
   const o = isObj2(body) ? body : null;
@@ -5014,25 +5014,25 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     return body === null ? null : parseSeasonEpisodes(body);
   }
   async function artRaw({ title, year, kind, imdb } = {}, deadline) {
-    const tv = kind === "series";
+    const tv2 = kind === "series";
     const pub = (r2) => {
       const a = artOf(r2);
-      return a.poster || a.backdrop ? { tmdbId: a.tmdbId, poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge, title: text(tv ? r2.name : r2.title).trim() } : null;
+      return a.poster || a.backdrop ? { tmdbId: a.tmdbId, poster: a.poster, backdrop: a.backdrop, backdropLarge: a.backdropLarge, title: text(tv2 ? r2.name : r2.title).trim() } : null;
     };
     if (typeof imdb === "string" && IMDB_ID.test(imdb)) {
       const body2 = await read(`/find/${imdb}`, { external_source: "imdb_id", language: TMDB_LANGUAGE }, deadline);
       if (body2 === null) return void 0;
-      const list = tv ? body2.tv_results : body2.movie_results;
+      const list = tv2 ? body2.tv_results : body2.movie_results;
       const r2 = Array.isArray(list) ? list[0] : null;
       const a = isObj2(r2) && optInt(r2.id) > 0 ? pub(r2) : null;
       if (a) return a;
     }
     if (typeof title !== "string" || title.trim() === "") return null;
     const hasYear = /^\d{4}$/.test(String(year || ""));
-    const y = hasYear ? { [tv ? "first_air_date_year" : "year"]: String(year) } : {};
-    const body = await read(tv ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
+    const y = hasYear ? { [tv2 ? "first_air_date_year" : "year"]: String(year) } : {};
+    const body = await read(tv2 ? "/search/tv" : "/search/movie", { query: title.trim(), language: TMDB_LANGUAGE, ...y }, deadline);
     if (body === null) return void 0;
-    const r = tv ? pickRaw(body, title, "name", "original_name", !hasYear) : pickRaw(body, title, "title", "original_title", !hasYear);
+    const r = tv2 ? pickRaw(body, title, "name", "original_name", !hasYear) : pickRaw(body, title, "title", "original_title", !hasYear);
     return r === null ? null : pub(r);
   }
   async function logo({ tmdbId, kind } = {}, deadline) {
@@ -5767,8 +5767,8 @@ async function epgItems(sess, { fetchImpl, all = false } = {}) {
     const nameA = String(g.team_a && g.team_a.teamName || ""), nameB = String(g.team_b && g.team_b.teamName || "");
     const crestA = https(bg[nameA] || g.team_a && g.team_a.teamLogo || "");
     const crestB = https(bg[nameB] || g.team_b && g.team_b.teamLogo || "");
-    const img2 = crestB || crestA || https(g.matchLogo || "");
-    const art = img2.startsWith("https://") ? { poster: img2, logo: img2 } : {};
+    const img3 = crestB || crestA || https(g.matchLogo || "");
+    const art = img3.startsWith("https://") ? { poster: img3, logo: img3 } : {};
     const teams = {};
     if (nameA) teams.teamA = nameA;
     if (nameB) teams.teamB = nameB;
@@ -6031,6 +6031,22 @@ async function adultTitles(columnId, { fetchImpl } = {}) {
   return { items, total: Number(d.totalSize) || items.length };
 }
 
+// src/ui/teleArt.js
+var FRAME = "data:image/png;base64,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";
+var STAND = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAyAgMAAAAfG76+AAAADFBMVEUqLTgqLTgqLTgqLTiI6KxwAAAABHRSTlMAgL//HPkg4AAAAGRJREFUeNrt1DEVgFAMQ9EHA8hACjjDAo6wgBhG+OVgIZngJPtd2rRgpA8ODg4ODv4zhqHEbMCq4hu6krMw6vhg0vHJrONLn9c7sV3HjTLy1W5bA7NWZZXEqqd1GNZJWs/AeUMPWwvh/J52DYwAAAAASUVORK5CYII=";
+var SHADE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAABCAMAAAAGh4BFAAACQFBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADTcohLAAAAwHRSTlPMy8rJyMfGxcPCwcC/vr28u7q5uLe2tbOysbCvrq2sq6qpqKempaOioaCfnp2cm5qZmJeWlZOSkZCPjo2Mi4qJiIeGhYOCgYB/fn18e3p5eHd2dXNycXBvbm1sa2ppaGdmZWNiYWBfXl1cW1pZWFdWVVNSUVBPTk1MS0pJSEdGRUNCQUA/Pj08Ozo5ODc2NTMyMTAvLi0sKyopKCcmJSMiISAfHh0cGxoZGBcWFRMSERAPDg0MCwoJCAcGBQMCAQAABTuyAAAA0UlEQVR42mNgYGRiZmFlY+fg5OLm4eXjFxAUEhYRFROXkJSSlpGVk1dQVFJWUVVT19DU0tbR1dM3MDQyNjE1M7ewtLK2sbWzd3B0cnZxdXP38PTy9vH18w8IDAoOCQ0Lj4iMio6JjYtPSExKTklNS8/IzMrOyc3LLygsKi4pLSuvqKyqrqmtq29obGpuaW1r7+js6u7p7eufMHHS5ClTp02fMXPW7Dlz581fsHDR4iVLly1fsXLV6jVr163fsHHT5i1bt23fsXPX7j179+2nFAAA+yh3YVD2YocAAAAASUVORK5CYII=";
+var CARD = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAL4AAABZCAMAAAC3626VAAAA81BMVEV6Kg55Kg54KQ53KQ52KQ51KQ5zKA5yKA5xKA5wJw5vJw5uJw5tJw5sJg5rJg5qJg5oJQ5nJQ5mJQ5lJQ5kJA5jJA5iJA5hIw5gIw5fIw5dIw5cIg5bIg5aIg5ZIQ5YIQ5XIQ5WIQ5VIA5UIA5SIA5RHw5QHw5PHw5OHw9NHg9MHg9LHg9KHQ9JHQ9HHQ9GHA9FHA9EHA9DHA9CGw9BGw9AGw8/Gg8+Gg88Gg87Gg86GQ85GQ84GQ83GA82GA81GA80GA8zFw8xFw8wFw8vFg8uFg8tFg8sFg8rFQ8qFQ8pFQ8oFA8mFA8lFA8kFA8jEw8iEw8j/1eqAAAAUXRSTlP///////////////////////////////////////////////////////////////////////////////////////////////////////////9F7kdMAAAB3ElEQVR42tXOhVVDARREwY27u7u7EoK7hBD6r4bzfhd3KhjJ5XK53G63x+PxeL1en8/n8/v9gUAgEAwGQ6FQKBwORyKRSDQajcVisXg8nkgkEslkMpVKpdLpdCaTyWSz2Vwul8/n84VCoVgsFkulUrlcLlcqlWq1Wq3VavV6vd5oNJrNZrPVarXb7Xan0+l2u91er9fv9/uDwWA4HA5Ho9F4PB5PJpPpdDqdzWbz+Xy+WCyWy+VytVqt1+v1ZrPZbrfb3W633+/37P2V0Hvrg/dXQu8PQu+tD94fhN4fhN5fC723Pnh/LfT+KPTe+uD9Uej9Uej9jdB764P3N0Lvb4XeWx+8vxV6fyf03ulz99YH7++E3t8Lvbc+eH8v9P5B6L3T5+6tD94/CL1/FHpvffD+Uej9k9B7p8/dWx+8fxJ6/yz03vrg/bPQ+xeh906fu7c+eP8i9P5V6L31wftXofdvQu+dPndvffD+Tej9u9B764P370LvP4TeO33u3vrg/YfQ+0+h99YH7z+F3n8JvXf63L31wfsvofffQu+tD95/C70/Cb23Pnh/Enp/Enr/I/Te+uD9j9D7s9B764P3Z6H3Z6H3v0LvrQ/e/wq9vwi9tz54fxF6fxF6//cP111Sxx51ly4AAAAASUVORK5CYII=";
+var CHIP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUdIClksrE3AAAAAXRSTlP/beQ36wAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
+var DOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASAgMAAAAroGbEAAAADFBMVEX/OzD/OzD/OzD/OzA/Lt8iAAAABHRSTlMAQL//jVa2oAAAAEpJREFUeNpNjTENgEAAAw8WPLAgAQvvDJy9BSQwIID5E3IkXwY6NU17hbkVGKoXTPrAohZWdWdTD6p6jnSp3p//52lmFUJoIfeXF9ziMsXPydM5AAAAAElFTkSuQmCC";
+var CLEAR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
+var TV_SET = "data:image/png;base64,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";
+var PLAY_ES = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAACMBAMAAAA90ylmAAAAG1BMVEX////////////////////ExMSIiIgRERFNTU1aMujRAAAACXRSTlMAQIC///////8trPVxAAAEfUlEQVR42s2cfVbiMBTFBWcBPQ4LqEcW4CgLoJAqC8DBBaB1AUMfCwDLsudQNXnpF0lfoff9hT0WfyY3972mSa6ummJwc/eoOo/Hh9vgqm3cnAFIg922Q5qos8bcH2swVmePmWcn3qiLhFdj3akLxYM701hdLGaATM5UF2VypPqtLhx/AJkcqIaqhwhPeOakD6h5gCRyJ7EPVU8RonXeiQ4cqd4iqm0o1WMEWCpv1PpQ9RohXkPVNFXPDVXdVOO+oWZgQ69uAI76h4oAG6rcVNcIUPdoMq+Q+lBBRIgm87LUJxhQc8Des/tvhAIV4fWe1X8DBRMBlnMW/XOMA2X8UwEFnCFwU/iFBDXFk5QRlVJ4ohpiQYVoLmWcaoQFFcl1Hi9PX2mjdMk3PBGtT11po3RRNk6I0lNX2uRk0eAjIjp1pc3wk/h5fERYF3qPSKaqqdvg2zdC7fiVhRwqcht89dI9Imz4hZW8+2ZupXD9gEqIaMsvZCQW+tzNEaiW6rnQW3l//hNnv4Eb1HZZ51MW8BOR2KdU4OQIVEtVbJlnuc6PnnDtCFWjlIKGShprl5KdoaqpCqONj8a/h8PhrZAQnRLjvZN3Uj3VwhLRk/GtOMnv+VyahBi/H5wEN3UqXL6haH/KPpl1Jvw/OSbEv1mDCgru6QNVRZVx+1xpSb3qe3b8C5ycNXKqpsw3rpvtU8s+ZhRL6yeHsTnzhCpTcRMwBrFit2z8oSZ+UCUqpm2m+ozdsbWhXPKML1TJRJkLaH9Y8Dtox6HSc0CVqBLzlxI22o6/+f494OKm/q+CUr5Qxf+V2aduNPr59KUtDXV4c0pBLaAKVEZIWl4x6SGZt9XL131vrkmxDZRNZYacHogLI/78457IKye2grJNNONK2uoeXRrkDZXK5nNDaRaLLuXjgPwqGnn36V4z/ZjTvX9Fjkx+RbJc6Frf1dZJP1C7s0KlNY80xhuoKjzqUbl5agklVdm4DVQHaUY3kbbOy0Ot66pPlpnFUNLSRdsnq2GoSujuUDNxkactgFV7xdG394WSlsO6CmZ18fHj9qDjM/aDiqQPDsoqn3alakYtaLv0hhI+Yhn7ZL27Yuk3I9p4Qk2lD6N2U/KWM1VC6gl1L31sV/whL+Utl5ps7Q0lm+DgOZnNdGgF5o9/vlChcCrIFtXabrnPlw9Wo7tDBcJJM26f7O9WPc14lFPC6UVun6zetbOfpyXMpROxVk7eFH62n5CX7oYum7K27XNX4Vx5z/tBRV29rC3Ndb6yhvKEmnb2DrI0S5DxNOA1uR52tnyj9J4ozlhN6PUWKejsFXLFG7UPPbvo976tw5ftzVOssU81Bfu6FvLFNuQSAMjFEpjLSiAX4EAuVYJc1IW5/A1yoSDkkkrIxaeYy3QhFzRDLv3GXCQPuZ0AcuMF5hYVyM08kNueMDeIQW6lw9x0CLk9E3MjK+SWX8zN0ZDbyDE33EMeTYB5iAPmcReQB4NgHqGCedgM5rE8mAcYYR71hHkoFubxYZgHrWEeSQd6eF+Pxxz+ByezdH35129UAAAAAElFTkSuQmCC";
+var PLAY_EN = "data:image/png;base64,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";
+var SET_OLD = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgQAAAJtCAMAAAB+J5g2AAABF1BMVEUAAAD/nHL/nHL/nHKKYEhaSDZaSDauclRaSDaEWkhaSDa6eFrGfmCoeEiueE60flTAilqockiWZkKKWja0fk6WZjyockiickiEVDZmQipIMB4qHhgMDAxCQkJ+fn60tLTw8PDq3mzq3lpg0t5OzNhUxmZIxlrSTsbePDY8TtgwPKIkMHIYHjyoeE6EVDCWYDyEWjCKYDacckiohFS6kGbGonjYtIp+VDDq6uqKWjDkxpzq2E5CzNh+TjB4Tirk2Dx4SCp+TipySCpySCQqGAxsQiQSEhhmQiRmPB5gPB4MEhIMDBIeGBI2JBJOMBhIMBhgNh5gNh5IKhhgNh5gNh5aNhhaNhhaNhhaNhg8JBI8JBI8JBI8JBKQ4xDFAAAAXXRSTlMAP3//v/9//z//v/+/f7//////////f////////////////////////////////////////////////////////////////////////////7///38/P/+/f3//vz9ly4KDAAAUsUlEQVR42u3de1vb5hnHcS0dhLDFThYC45DE8zRtIZ2nNU0kkIyAHdvAGtJu6Q7v/3XsgoBjy5b0PLdOj/R8f3/ual0mfbgPQpYch1ifexwCAgICAtKl/OTevZ9wFOyuWF/chMJlcRX4Yhaqga35Yi4cDat7AR2BQkApYCJgKqAb0A9qPMAcAtLBdvDTrvzYXN2qbzBcW+9QD6PS1jIU3F9b2+hS8aIa1FAK1tY6oICVttZfrAfXCDa7VLroCBUf1vtrn7LenUJAKaiyGvzs/oO1WYxuCFzdqi0ba/MxWQFXt+rL+jwCk8eCn4OgIQXmjgUbD2gHNWazCwo21tYYDG0fCzbX1u7TDZpSsGmqgcVSwFmzbjj89AM+YCKweCyYIb1PL6gxRo8F84Xqwf2fUwUsHAsWB9d1TpaFY8GigU1OlY1jwSYGWjrYG2b+WB2486VHY8GakW0KA1aOBesMhdaPBRhgLGA5bP2gb5j147AYWDkWsBwaoGDdIAMsBlYOhyyHjAUsBqYo2MQAY0FrR5/lkLGA5ZCxgOWQsYDl0LixYLPd/zwGrBwLWAwMSYu/ixgwczhkOWQsaHIsYDlkLGA5NFjBRhv/URYDw8aCZs4HyyFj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";
+var GLOW = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGUAAACMCAMAAABS6Ze3AAAASFBMVEX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekUuPevpAAAAGHRSTlMICgwOEBIUFhgaHB4gIiQmKCosLjAGBAJwOqEdAAAD70lEQVR42sXb63LqMAwEYAUOhV6hQJL3f9MzrYmty8p2O2N1/xL8zYpQIHGJppRdyn7LP5GDF3lYfvZjtcfa5CBdApIcpm4celN3yCIV46mk7TCGMqKLeMvLQEjWSQos0iMACdaZJhLTssZTXzznsTqBIr5xLGk6vA75iLf+0bN8hvS0gHGsp+UkBSHdhIYwQwLRRfRqpxIPknUeDAEEGSecisMZMggwTrW4DmPIQToJDTkMbcgBInq95y0eBKaWFL8IXJ+n6TwY8pGGYCWfIYNo47kd7DCGGoha72WL4zhMUTgCjBcU12HMpnhIg9BQhaE28tJKmyEPcYzXlKpjGdKILGLX57EOr8MYptgiVUJDto5SGshrPR0MuQg23lJqDmCII0eLWKDEOow5coZMFYi8eWkwWakgTcM6mElKFRFrvqcgx2cOlKs4iAFKtAOZ7/UJVEHIO47LyDLkIHJa737A1CxDZl6sCTI+vuI6qE1SZJUK8iHTYHgZglUY4hAS0owuQ6VKDfnw0mJSGXqy8zIIX/b8FesgppShahWFnHkQ45WhWhWBnG1aTC5DpgpGzjg+I8oIJVepIZfLpcWIMptSqyKMC49wGmWoXoUjFx2f0WW0kqto5IKCGFGmKGZguQpEPj8/XUaUYSMjZ2CqShG2cMaWUSMjOzBQxRjFaZTZlBNSchUfMYwpU96Y5A8sV5HI9Xq1jChjR0b+GSarZCKFMaIMPsvo2BxYQa48kqmOrKKIgVmEMe7IOhVRZVv9xhlTBiunHqVUuaXgMu5JRtVTjCscYUxNyQx1vfibcrsJBimwDLUGZpU7VKojo96XJQ/sfr93j+xXygMpzBBlXJexr8u4c2zs+2X8ez/m79gf/00e+/ky/rNy7Of++O8wMd/Hgr9bjv2eHPOdP/j3y9jfYjG/KwN/I4//vT/+2kXMdZiga0ox18eCrvXFXLcMugYbcz054Np4zHX+oHsWMfdfgu4lxdwXC7rHF3S/cvy915j7yEH3xIPu7wftVQjadzF+D0nMfpigvT1B+5SC9lwF7R8bvxcuZl9f0B7FoP2WQXtHg/bBjt/TG7M/OWqvddC+8aA98OP388f8bwJtzk47CtKWeXSvjR0zSNdhjoW87D0jI5lBzv5nhDYYYutIaN8p7MvTlTE7dZRjMfuwMaZszDO5DoDc7Fzji5jnWdfhzu6nRDZykfmhmDoSqlLywGmyRbLSdoBlD3CMeaZldh0AVTK5xrzQsiyK4U6nJJ5BClmWb8XUUdDUL7A34VyQpCBHQQCzBxA2sgIdAFVCrrEstGrmVxAiCrLSujacFqWOBcb6rSBHQwADR8zQWNf/GKLmG+N4U40AAAAASUVORK5CYII=";
+var GLOW_TV = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACHCAMAAAAfrCTZAAAAS1BMVEX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekX/ekXRbkSrAAAAGXRSTlMEBggKDA4QEgIAFBYYGhweICIkJigqLC4wZUNQ8gAABM5JREFUeNrt3dtS6zAMBVCdtkDD/dry/196hqbElrUlKw+xQ1W9UmDW7I0T2sQhon+n2YyzPc3uPDfT3BZzx6f8cvrG3x81/uDzbxl/Jf3M/jRDs+HeLfNi7Z0+2MzEWyxuCK57fViAXqWYhFfl3nmnQu4rJturau/5qOaKmJqLCXot7r0+dXJ/MTm8Pq0wzxA3BWdeVmfJvfeNRs5r3U9Mwsvj1bQPfDSzGnI3Mfm8hhWrfeJiqW4GFl6V+1CbChmKm0ZMda9fW5hXKSbVa3Mf+XjIHnELcHY8Mry6Fapr4i0Qt4mYNpZXch/t0chY3KPUBL08Xq+2MIOQHeImYNOrcJ/yMckucbOISfUW8WpWqIYhq+KmEXOw6q1qS7Mt1krdIGIyvSX3qT6Y7BA3iphmeBnsOR9IniFuGPEILo9HuVdyn/Fo5Ex8y8U9IiYUMPDWtIXZFHeNmFxeHxeQPeK2EZPpLeLNZS/5IHIesipuHzED214FK9F1cceICQcs62xrC7Os9WoiPoPd3hd7Zom7REyo0MKLuK9pdLIqrkS8NHgKuFyfmRdiJVqKH7i4EvGynSYz4NxraQszFq8jYlIC1ryv9vjEct0SES8K5iuW1/uWZo5Yrlss4sWXLYKFLr0l900OJBdiWWr2V9yk0zkYFRp53/CoYqXUfTpNRcC619Yysy22I1660wQC9nnf0/jFdsQtOk18ieYBCy/SFmYolhHby9bi4GrAzPuOR4o9EcNOL3juQThgw/uuT0VsR9yo0ySWLFBo7P34HY+YRSyWrYbrNMFG84CR94OPJpYR+zvdAGwFnHM/0ORkT8Rqp5cHi0ZPAc/wWmIRsdrp5Y/EpC1ZvNCZdwJ+/k5B5mIWsVi22h+YyGr0FLD0fvLBYhYx7PRN806T0mgtYMhNZE/Erk4vDYaNBgGrXiwWEZud7gEWjZ4CBt6vcRQxi9jsdNNzLQAWjZ4Czr1f+ZRiFrHa6S6nHgaYNToFDLxMzCKGne66ahE+zdIDRtyJrEdcPdlqD4ZnHSLg3HsYpxSLiNVzj/WAYaOngBk3kUXE7k6vBywanQI+HEoxi7ja6XWDZcCHAxbDiP8ueAp4ZB5/JolFxJcBTgEfj0nMIr48cO7NxJcNPh6ZOAb4+/v7r4E3FGyu4Iuf66J1PSxFP/EIdWoZ5p+HMP8ehnkDIMRbPGHexAv3Nu31jfhQH7WE+TAt1Mel4T4Qj3nJQ6iLWsJdthTzwrRQlx6Gurg03OXD8S4QD3cLQLybPMLdxhPzRq1Qt+KFu9ky1u204W6YjndLfLhND+JtaxFu45J4W9OE23wo1vZS4TYQi7dFXLhNAONt8xhvI89wW7XG2ow33HbL8TbUDrdlerxN8eM99iDegy1CPbok3MNp4j1+KN4DpuI9QizeQ+JCPQYw3IMe4z3KE4odZGM07gq8w7hMgloDsgudv7zgyjq3957BZsiMbKL5C3fVeDt4B9rr4kQuzEBdvmC3w/H29g60Z2KdLMzG7Crcjt4fsCnOybu52om7Hu8JvEd/yInMzDs3Nml/uazOnbwjmItrZMgWr9C4nb1ncFFrQJZma7Yql9W5g3eggYnLkHPydr524sJ4e3gHGoYBiROZmStq/tLNBsdL/bjD8B/2mYTmKCXadgAAAABJRU5ErkJggg==";
+var POWER = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABABAMAAABYR2ztAAAAD1BMVEUcDAUcDAUcDAUcDAUcDAWc2L8vAAAABXRSTlMAQID/v3CwFmMAAAFcSURBVHjazVVbtoIwDGyBBRRxAXjqApSwABT3vyZPax95gZdzf+yPtp2TmWSSYszB1ff79w3AuAvwANPevQUAcDTmMYlNiDAei/ALgFKBhWbROQYYgALgLgpww4CWl8NLwCQ8wADuyRAObhXQhl+sYtUAM/MokGaAB+paZAicGRA1IY41b4vIgXDYHKAC6lEsa1KAKxlVLAnQlg3yIuVlCtpRgC1Rk8aJ96RHKmtKCDCk6udoCwd0NQ10uvNXYO23YIi4Y3Jclb78ratRBDz+KgV+QBjA8SeIV8epb8m49ShsZsylO24WnwRhN521YrdXVJKGaRURpOU6kBykaWmPa0eryIMOTh09GuAuh5cowNWNHPDI2zOw8U8ccPnsTgBc1IcT4Nkb01/Txom06ZqkuXSNinl4cXvtSu9np3bQJkFNPq2HNh/nL/fGNEnHvP1tPV1fr+fl4Jfy34A3oh1/HKqLWz0AAAAASUVORK5CYII=";
+
 // src/paywall.js
 var KOFI = "https://ko-fi.com/xuperplugins";
 var CAFECITO = "https://cafecito.app/xuperpluginx";
@@ -6049,70 +6065,151 @@ var markWelcomed = () => {
 };
 var T = {
   es: {
-    title: "Bienvenido a TeleLatino",
-    body: "Este plugin conecta tu cuenta de TeleLatino con Kino: lo mantenemos y lo arreglamos cada vez que el servicio cambia, para que tus pel\xEDculas y series sigan cargando.",
-    pitch: "Apoyar es voluntario: si TeleLatino te sirve, con lo que quieras, desde 1 d\xF3lar, nos ayudas a mantenerlo vivo para ti y para todos.",
-    support: "\xBFQuieres apoyar?",
-    kofi: "\u2615 Apoyar en Ko-fi",
-    cafecito: "\u2615 Apoyar en Cafecito",
-    scan: "O escanea el c\xF3digo con tu celular:",
-    enter: "Ingresar a TeleLatino",
-    enterHint: "Puedes entrar ahora, apoyes o no."
+    title: "Esta se\xF1al es de todos",
+    body: "Novelas, partidos y cine en espa\xF1ol. Si TeleLatino te sirve, ay\xFAdanos a mantenerla al aire. Es voluntario, desde 1 d\xF3lar.",
+    enter: "Encender la tele",
+    busy: "Cargando\u2026",
+    enterHint: "Puedes entrar ahora, apoyes o no.",
+    scan: "Para apoyar, escanea con tu celular:",
+    onAir: "SE\xD1AL AL AIRE"
   },
   en: {
-    title: "Welcome to TeleLatino",
-    body: "This plugin connects your TeleLatino account to Kino: we maintain it and fix it every time the service changes, so your movies and series keep loading.",
-    pitch: "Support is voluntary: if TeleLatino is useful to you, any amount from 1 dollar helps keep it alive for you and everyone.",
-    support: "Want to support?",
-    kofi: "\u2615 Support on Ko-fi",
-    cafecito: "\u2615 Support on Cafecito",
-    scan: "Or scan the code with your phone:",
-    enter: "Enter TeleLatino",
-    enterHint: "You can come in now, whether you support or not."
+    title: "This signal belongs to everyone",
+    body: "Telenovelas, matches and movies in Spanish. If you like TeleLatino, help us keep it on the air. It is voluntary, from 1 dollar.",
+    enter: "Turn on the TV",
+    busy: "Loading\u2026",
+    enterHint: "You can come in now, whether you support or not.",
+    scan: "To support, scan with your phone:",
+    onAir: "ON AIR"
   }
 };
-function paywallView(ctx) {
-  const tv = ctx && ctx.device === "tv";
-  const tvKids = [
-    { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
-    { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026" } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
-    { type: "Text", key: "pwScan", style: "caption", color: "muted", textAlign: "center", text: T.es.scan, textEn: T.en.scan },
-    { type: "Row", key: "pwQrs", mainAxisAlignment: "center", gap: 24, children: [
-      { type: "Column", key: "pwQrK", crossAxisAlignment: "center", gap: 4, children: [
-        { type: "QrImage", key: "pwQr", value: KOFI, size: "medium" },
-        { type: "Text", key: "pwUrl", style: "caption", color: "muted", text: "Ko-fi" }
-      ] },
-      { type: "Column", key: "pwQrC", crossAxisAlignment: "center", gap: 4, children: [
-        { type: "QrImage", key: "pwQr2", value: CAFECITO, size: "medium" },
-        { type: "Text", key: "pwUrl2", style: "caption", color: "muted", text: "Cafecito" }
-      ] }
+var FILL = { top: 0, left: 0, right: 0, bottom: 0 };
+var PHONE = { fill: true, alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
+var SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
+var sp = (n) => SPACING.find((v) => v >= n) || 48;
+var pct = (v, total) => `${Math.round(v / total * 1e6) / 1e4}%`;
+var img = (key, url, aspect, extra) => ({ type: "Image", key, url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+var text2 = (key, id, style, extra) => ({ type: "Text", key, style, ...extra, text: T.es[id], textEn: T.en[id] });
+var same = (key, s, style, extra) => ({ type: "Text", key, style, text: s, textEn: s, ...extra });
+var enterButton = (busy, extra) => ({
+  type: "Row",
+  key: "pwEnter",
+  background: "primary",
+  radius: "full",
+  gap: 8,
+  justify: "center",
+  crossAxisAlignment: "center",
+  autofocus: true,
+  onTap: "pwEnter",
+  ...extra,
+  children: [
+    img("pwPower", POWER, "1:1", { w: 16, h: 16 }),
+    text2("pwEnterT", busy ? "busy" : "enter", "h5", { bold: true, maxLines: 1 })
+  ]
+});
+var onScreen = (x2, y, w, W2, H2) => [
+  { type: "Row", key: "pwBrand", justify: "center", positioned: { left: pct(x2, W2), top: pct(y, H2), width: pct(w, W2) }, children: [
+    same("pwTele", "Tele", "h4", { bold: true }),
+    same("pwLatino", "Latino", "h4", { bold: true, color: "primary" })
+  ] },
+  text2("pwOnAir", "onAir", "caption", { textAlign: "center", maxLines: 1, positioned: { left: pct(x2, W2), top: pct(y + 24, H2), width: pct(w, W2) } })
+];
+var coffee = (key, name) => ({
+  type: "Row",
+  key,
+  weight: 1,
+  radius: "full",
+  background: "surfaceVariant",
+  justify: "center",
+  padding: { y: 16 },
+  onTap: key,
+  children: [same(key + "T", "\u2615 " + name, "label", { bold: true, maxLines: 1 })]
+});
+function phone(ctx, insets) {
+  const low = ctx.size && ctx.size.heightClass === "compact";
+  const column = (key, top, bottom, children) => ({
+    type: "Column",
+    key,
+    gap: 8,
+    ...PHONE,
+    crossAxisAlignment: "stretch",
+    padding: { start: 24, end: 24, top, bottom },
+    children
+  });
+  return [
+    img("pwGlow", GLOW, "404:560", { positioned: { top: 0, left: 0, right: 0 } }),
+    { type: "Column", key: "pwPage", positioned: FILL, crossAxisAlignment: "stretch", children: [
+      { type: "SingleChildScrollView", key: "paywall", flex: 1, gap: 0, children: [{ type: "Column", key: "pwCol", fill: true, crossAxisAlignment: "center", children: [
+        { type: "Spacer", key: "pwTop", h: 16 },
+        // acostado no cabe el televisor sobre los botones: solo las palabras
+        ...low ? [] : [{ type: "Column", key: "pwScene", ...PHONE, crossAxisAlignment: "center", children: [{ type: "Stack", key: "pwSetBox", children: [
+          img("pwSetSize", CLEAR, "404:470"),
+          img("pwSet", SET_OLD, "344:414", { positioned: { left: pct(30, 404), top: pct(44, 470), width: pct(344, 404), height: pct(414, 470) } }),
+          ...onScreen(58, 334, 232, 404, 470)
+        ] }] }],
+        column("pwWords", 0, 16, [
+          text2("pwTitle", "title", "h2", { bold: true, textAlign: "center" }),
+          text2("pwBody", "body", "p", { textAlign: "center" })
+        ])
+      ] }] },
+      { type: "Column", key: "pwFoot", crossAxisAlignment: "center", children: [column("pwButtons", 8, sp((Number(insets.bottom) || 0) + 16), [
+        { type: "Row", key: "pwCoffee", gap: 12, children: [coffee("pwKofi", "Ko-fi"), coffee("pwCafecito", "Cafecito")] },
+        enterButton(ctx.busy, { padding: { y: 16 } }),
+        text2("pwEnterHint", "enterHint", "caption", { color: "muted", textAlign: "center" })
+      ])] }
     ] }
   ];
-  const children = [
-    { type: "Image", key: "pwLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 96, alt: "TeleLatino", altEn: "TeleLatino" },
-    { type: "Card", key: "pwSupportCard", variant: "outlined", children: [{ type: "Column", key: "pwSupportIn", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
-      { type: "Text", key: "pwSupport", style: "h4", bold: true, textAlign: "center", text: T.es.support, textEn: T.en.support },
-      { type: "Text", key: "pwPitch", style: "p", textAlign: "center", text: T.es.pitch, textEn: T.en.pitch },
-      { type: "ElevatedButton", key: "pwKofi", labelText: T.es.kofi, labelTextEn: T.en.kofi, onPressed: "pwKofi" },
-      { type: "ElevatedButton", key: "pwCafecito", labelText: T.es.cafecito, labelTextEn: T.en.cafecito, onPressed: "pwCafecito" }
-    ] }] },
-    { type: "ElevatedButton", key: "pwEnter", autofocus: true, ...ctx.busy ? { labelText: "Cargando\u2026", labelTextEn: "Loading\u2026" } : { labelText: T.es.enter, labelTextEn: T.en.enter }, onPressed: "pwEnter" },
-    { type: "Text", key: "pwEnterHint", style: "caption", color: "muted", textAlign: "center", text: T.es.enterHint, textEn: T.en.enterHint }
+}
+var qr = (key, value, name, x2) => [
+  { type: "QrImage", key, value, labelText: name, positioned: { left: pct(x2, 960), top: pct(317, 540), width: 184, height: 184 } },
+  {
+    type: "Column",
+    key: key + "Name",
+    crossAxisAlignment: "center",
+    positioned: { left: pct(x2, 960), top: pct(505, 540), width: 184 },
+    children: [same(key + "T", name, "label", { bold: true })]
+  }
+];
+function tv(ctx) {
+  const column = (key, positioned, children, extra) => ({ type: "Column", key, positioned, crossAxisAlignment: "stretch", ...extra, children });
+  const right = (y) => ({ left: pct(500, 960), width: pct(412, 960), top: pct(y, 540) });
+  return [
+    { type: "SingleChildScrollView", key: "paywall", gap: 0, positioned: FILL, children: [{ type: "Stack", key: "pwTv", children: [
+      img("pwTvBox", CLEAR, "960:540"),
+      img("pwGlow", GLOW_TV, "960:540", { positioned: FILL }),
+      img("pwSet", SET_OLD, "344:414", { positioned: { left: pct(63, 960), top: pct(26, 540), width: pct(374, 960), height: pct(450, 540) } }),
+      ...onScreen(93, 341, 252, 960, 540),
+      // apoyada en su pie: más renglones crecen hacia arriba, nunca sobre el botón
+      column("pwWords", { left: pct(500, 960), width: pct(412, 960), bottom: pct(540 - 188, 540) }, [
+        text2("pwTitle", "title", "h2", { bold: true }),
+        text2("pwBody", "body", "p")
+      ], { gap: 4 }),
+      enterButton(ctx.busy, { positioned: { ...right(196), height: pct(58, 540) } }),
+      column("pwHint", right(262), [text2("pwEnterHint", "enterHint", "caption", { color: "muted", textAlign: "center" })]),
+      column("pwScanBox", right(290), [text2("pwScan", "scan", "label", { bold: true })]),
+      ...qr("pwQr", KOFI, "Ko-fi", 500),
+      ...qr("pwQr2", CAFECITO, "Cafecito", 714)
+    ] }] }
   ];
+}
+function paywallView(ctx = {}) {
+  const onTv = ctx.device === "tv";
+  const immersive = Array.isArray(ctx.caps) && ctx.caps.includes("immersive");
+  const bar3 = !onTv && !immersive;
   return {
     type: "Scaffold",
-    // TV: no app bar of the plugin's (Kino's own bar, with its close, is shown instead). Kino < 1.1.2 drops the D-pad focus
-    // when the enter button turns busy and it lands on the screen's first stop: with the plugin's X there a second OK closed it.
-    ...tv ? {} : { appBar: {
+    ...immersive ? { immersive: true } : {},
+    // TV: sin barra propia (Kino muestra la suya, con cerrar). Kino < 1.1.2 suelta el foco cuando el botón pasa a ocupado y cae en
+    // la primera parada: con la X del plugin ahí, un segundo OK cerraba.
+    ...bar3 ? { appBar: {
       type: "AppBar",
       title: "TeleLatino",
       titleEn: "TeleLatino",
       mergeWithKinoBar: true,
       dense: true,
       leading: { type: "IconButton", icon: "close", labelText: "Cerrar", labelTextEn: "Close", onPressed: { close: true } }
-    } },
-    body: { type: "SingleChildScrollView", key: "paywall", children: [{ type: "Column", key: "pwCol", crossAxisAlignment: "center", padding: 24, gap: 16, children: tv ? tvKids : children }] }
+    } } : {},
+    body: { type: "Stack", key: "pwRoot", ...bar3 ? { flex: 1 } : {}, children: onTv ? tv(ctx) : phone(ctx, ctx.insets || {}) }
   };
 }
 
@@ -6148,7 +6245,7 @@ var TV_RIGHT = 96;
 var SIZES = [16, 24, 32, 40, 48, 64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640];
 var SPACES = [0, 4, 8, 12, 16, 24, 32, 48];
 var snap = (n) => SIZES.find((x2) => x2 >= n) || SIZES[SIZES.length - 1];
-var sp = (n) => {
+var sp2 = (n) => {
   const v = SPACES.find((x2) => x2 >= n);
   return v === void 0 ? SPACES[SPACES.length - 1] : v;
 };
@@ -6215,7 +6312,7 @@ function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = tru
   if (c.immersive || !inset) {
     const content = inset ? [{ type: "Column", key: "cineBody", positioned: { top: 0, left: 0, right: 0, bottom: 0 }, children: [
       { type: "Spacer", key: "cineTop", h: snap(PILL_TOP + 56) },
-      { type: "Column", key: "cineContent", flex: 1, padding: { start: sp(insets.left), end: sp(insets.right), bottom: sp(insets.bottom) }, children: nodes }
+      { type: "Column", key: "cineContent", flex: 1, padding: { start: sp2(insets.left), end: sp2(insets.right), bottom: sp2(insets.bottom) }, children: nodes }
     ] }] : nodes;
     const floating = { ...nav, positioned: { top: PILL_TOP + insets.top, left: 48 + insets.left, right: TV_RIGHT + insets.right } };
     const topScrim = { type: "Image", key: "tvScrimTop", url: scrimTop(), fit: "cover", alt: "", altEn: "", h: snap(140 + insets.top), positioned: { top: 0, left: 0, right: 0, height: snap(140 + insets.top) } };
@@ -6319,27 +6416,15 @@ function moodsNode(genres) {
   ] };
 }
 
-// src/ui/teleArt.js
-var FRAME = "data:image/png;base64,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";
-var STAND = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAyAgMAAAAfG76+AAAADFBMVEUqLTgqLTgqLTgqLTiI6KxwAAAABHRSTlMAgL//HPkg4AAAAGRJREFUeNrt1DEVgFAMQ9EHA8hACjjDAo6wgBhG+OVgIZngJPtd2rRgpA8ODg4ODv4zhqHEbMCq4hu6krMw6vhg0vHJrONLn9c7sV3HjTLy1W5bA7NWZZXEqqd1GNZJWs/AeUMPWwvh/J52DYwAAAAASUVORK5CYII=";
-var SHADE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAABCAMAAAAGh4BFAAACQFBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADTcohLAAAAwHRSTlPMy8rJyMfGxcPCwcC/vr28u7q5uLe2tbOysbCvrq2sq6qpqKempaOioaCfnp2cm5qZmJeWlZOSkZCPjo2Mi4qJiIeGhYOCgYB/fn18e3p5eHd2dXNycXBvbm1sa2ppaGdmZWNiYWBfXl1cW1pZWFdWVVNSUVBPTk1MS0pJSEdGRUNCQUA/Pj08Ozo5ODc2NTMyMTAvLi0sKyopKCcmJSMiISAfHh0cGxoZGBcWFRMSERAPDg0MCwoJCAcGBQMCAQAABTuyAAAA0UlEQVR42mNgYGRiZmFlY+fg5OLm4eXjFxAUEhYRFROXkJSSlpGVk1dQVFJWUVVT19DU0tbR1dM3MDQyNjE1M7ewtLK2sbWzd3B0cnZxdXP38PTy9vH18w8IDAoOCQ0Lj4iMio6JjYtPSExKTklNS8/IzMrOyc3LLygsKi4pLSuvqKyqrqmtq29obGpuaW1r7+js6u7p7eufMHHS5ClTp02fMXPW7Dlz581fsHDR4iVLly1fsXLV6jVr163fsHHT5i1bt23fsXPX7j179+2nFAAA+yh3YVD2YocAAAAASUVORK5CYII=";
-var CARD = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAL4AAABZCAMAAAC3626VAAAA81BMVEV6Kg55Kg54KQ53KQ52KQ51KQ5zKA5yKA5xKA5wJw5vJw5uJw5tJw5sJg5rJg5qJg5oJQ5nJQ5mJQ5lJQ5kJA5jJA5iJA5hIw5gIw5fIw5dIw5cIg5bIg5aIg5ZIQ5YIQ5XIQ5WIQ5VIA5UIA5SIA5RHw5QHw5PHw5OHw9NHg9MHg9LHg9KHQ9JHQ9HHQ9GHA9FHA9EHA9DHA9CGw9BGw9AGw8/Gg8+Gg88Gg87Gg86GQ85GQ84GQ83GA82GA81GA80GA8zFw8xFw8wFw8vFg8uFg8tFg8sFg8rFQ8qFQ8pFQ8oFA8mFA8lFA8kFA8jEw8iEw8j/1eqAAAAUXRSTlP///////////////////////////////////////////////////////////////////////////////////////////////////////////9F7kdMAAAB3ElEQVR42tXOhVVDARREwY27u7u7EoK7hBD6r4bzfhd3KhjJ5XK53G63x+PxeL1en8/n8/v9gUAgEAwGQ6FQKBwORyKRSDQajcVisXg8nkgkEslkMpVKpdLpdCaTyWSz2Vwul8/n84VCoVgsFkulUrlcLlcqlWq1Wq3VavV6vd5oNJrNZrPVarXb7Xan0+l2u91er9fv9/uDwWA4HA5Ho9F4PB5PJpPpdDqdzWbz+Xy+WCyWy+VytVqt1+v1ZrPZbrfb3W633+/37P2V0Hvrg/dXQu8PQu+tD94fhN4fhN5fC723Pnh/LfT+KPTe+uD9Uej9Uej9jdB764P3N0Lvb4XeWx+8vxV6fyf03ulz99YH7++E3t8Lvbc+eH8v9P5B6L3T5+6tD94/CL1/FHpvffD+Uej9k9B7p8/dWx+8fxJ6/yz03vrg/bPQ+xeh906fu7c+eP8i9P5V6L31wftXofdvQu+dPndvffD+Tej9u9B764P370LvP4TeO33u3vrg/YfQ+0+h99YH7z+F3n8JvXf63L31wfsvofffQu+tD95/C70/Cb23Pnh/Enp/Enr/I/Te+uD9j9D7s9B764P3Z6H3Z6H3v0LvrQ/e/wq9vwi9tz54fxF6fxF6//cP111Sxx51ly4AAAAASUVORK5CYII=";
-var CHIP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUdIClksrE3AAAAAXRSTlP/beQ36wAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
-var DOT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASAgMAAAAroGbEAAAADFBMVEX/OzD/OzD/OzD/OzA/Lt8iAAAABHRSTlMAQL//jVa2oAAAAEpJREFUeNpNjTENgEAAAw8WPLAgAQvvDJy9BSQwIID5E3IkXwY6NU17hbkVGKoXTPrAohZWdWdTD6p6jnSp3p//52lmFUJoIfeXF9ziMsXPydM5AAAAAElFTkSuQmCC";
-var CLEAR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEUAAACnej3aAAAAAXRSTlMAQObYZgAAAApJREFUeNpjYAAAAAIAAeUn3vwAAAAASUVORK5CYII=";
-var TV_SET = "data:image/png;base64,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";
-var PLAY_ES = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAACMBAMAAAA90ylmAAAAG1BMVEX////////////////////ExMSIiIgRERFNTU1aMujRAAAACXRSTlMAQIC///////8trPVxAAAEfUlEQVR42s2cfVbiMBTFBWcBPQ4LqEcW4CgLoJAqC8DBBaB1AUMfCwDLsudQNXnpF0lfoff9hT0WfyY3972mSa6ummJwc/eoOo/Hh9vgqm3cnAFIg922Q5qos8bcH2swVmePmWcn3qiLhFdj3akLxYM701hdLGaATM5UF2VypPqtLhx/AJkcqIaqhwhPeOakD6h5gCRyJ7EPVU8RonXeiQ4cqd4iqm0o1WMEWCpv1PpQ9RohXkPVNFXPDVXdVOO+oWZgQ69uAI76h4oAG6rcVNcIUPdoMq+Q+lBBRIgm87LUJxhQc8Des/tvhAIV4fWe1X8DBRMBlnMW/XOMA2X8UwEFnCFwU/iFBDXFk5QRlVJ4ohpiQYVoLmWcaoQFFcl1Hi9PX2mjdMk3PBGtT11po3RRNk6I0lNX2uRk0eAjIjp1pc3wk/h5fERYF3qPSKaqqdvg2zdC7fiVhRwqcht89dI9Imz4hZW8+2ZupXD9gEqIaMsvZCQW+tzNEaiW6rnQW3l//hNnv4Eb1HZZ51MW8BOR2KdU4OQIVEtVbJlnuc6PnnDtCFWjlIKGShprl5KdoaqpCqONj8a/h8PhrZAQnRLjvZN3Uj3VwhLRk/GtOMnv+VyahBi/H5wEN3UqXL6haH/KPpl1Jvw/OSbEv1mDCgru6QNVRZVx+1xpSb3qe3b8C5ycNXKqpsw3rpvtU8s+ZhRL6yeHsTnzhCpTcRMwBrFit2z8oSZ+UCUqpm2m+ozdsbWhXPKML1TJRJkLaH9Y8Dtox6HSc0CVqBLzlxI22o6/+f494OKm/q+CUr5Qxf+V2aduNPr59KUtDXV4c0pBLaAKVEZIWl4x6SGZt9XL131vrkmxDZRNZYacHogLI/78457IKye2grJNNONK2uoeXRrkDZXK5nNDaRaLLuXjgPwqGnn36V4z/ZjTvX9Fjkx+RbJc6Frf1dZJP1C7s0KlNY80xhuoKjzqUbl5agklVdm4DVQHaUY3kbbOy0Ot66pPlpnFUNLSRdsnq2GoSujuUDNxkactgFV7xdG394WSlsO6CmZ18fHj9qDjM/aDiqQPDsoqn3alakYtaLv0hhI+Yhn7ZL27Yuk3I9p4Qk2lD6N2U/KWM1VC6gl1L31sV/whL+Utl5ps7Q0lm+DgOZnNdGgF5o9/vlChcCrIFtXabrnPlw9Wo7tDBcJJM26f7O9WPc14lFPC6UVun6zetbOfpyXMpROxVk7eFH62n5CX7oYum7K27XNX4Vx5z/tBRV29rC3Ndb6yhvKEmnb2DrI0S5DxNOA1uR52tnyj9J4ozlhN6PUWKejsFXLFG7UPPbvo976tw5ftzVOssU81Bfu6FvLFNuQSAMjFEpjLSiAX4EAuVYJc1IW5/A1yoSDkkkrIxaeYy3QhFzRDLv3GXCQPuZ0AcuMF5hYVyM08kNueMDeIQW6lw9x0CLk9E3MjK+SWX8zN0ZDbyDE33EMeTYB5iAPmcReQB4NgHqGCedgM5rE8mAcYYR71hHkoFubxYZgHrWEeSQd6eF+Pxxz+ByezdH35129UAAAAAElFTkSuQmCC";
-var PLAY_EN = "data:image/png;base64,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";
-
 // src/ui/tele.js
-var t2 = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
-var same = (s, extra) => t2(s, s, extra);
-var img = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
-var FILL = { top: 0, left: 0, right: 0, bottom: 0 };
+var t2 = (text3, textEn, extra) => ({ type: "Text", text: text3, textEn, ...extra });
+var same2 = (s, extra) => t2(s, s, extra);
+var img2 = (url, aspect, extra) => ({ type: "Image", url, fit: "cover", aspect, alt: "", altEn: "", ...extra });
+var FILL2 = { top: 0, left: 0, right: 0, bottom: 0 };
 var PAD = { start: 16, end: 16 };
-var pct = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
-var place = (x2, y, w, h, W2, H2) => ({ left: pct(x2 / W2), top: pct(y / H2), width: pct(w / W2), height: pct(h / H2) });
-var PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
+var pct2 = (v) => `${Math.min(100, Math.round(v * 1e6) / 1e4)}%`;
+var place = (x2, y, w, h, W2, H2) => ({ left: pct2(x2 / W2), top: pct2(y / H2), width: pct2(w / W2), height: pct2(h / H2) });
+var PHONE2 = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
 var box = (key, children, margin) => ({ type: "Column", key, fill: true, padding: margin, crossAxisAlignment: "stretch", children });
 var orange = (key, es, en, onTap) => ({
   type: "Row",
@@ -6352,8 +6437,8 @@ var orange = (key, es, en, onTap) => ({
   children: [t2(es, en, { style: "label", bold: true, maxLines: 1 })]
 });
 var brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "center", children: [
-  same("Tele", { style: "h3", bold: true }),
-  same("Latino", { style: "h3", bold: true, color: "primary" })
+  same2("Tele", { style: "h3", bold: true }),
+  same2("Latino", { style: "h3", bold: true, color: "primary" })
 ] });
 var menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Men\xFA", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
 var menu = (adults) => {
@@ -6370,34 +6455,34 @@ var TH = 277;
 function screenPage(i2, en, goTitle2) {
   const key = "tv-" + i2.id;
   return { type: "Stack", key, radius: "large", onTap: goTitle2(i2), children: [
-    img(i2.backdrop, "378:252", { radius: "large", alt: i2.title, altEn: i2.title }),
-    img(SHADE, "378:252", { radius: "large", positioned: FILL }),
-    { type: "Column", key: key + "-t", gap: 8, positioned: { left: pct(16 / 378), width: pct(230 / 378), bottom: pct(65 / 252) }, children: [
+    img2(i2.backdrop, "378:252", { radius: "large", alt: i2.title, altEn: i2.title }),
+    img2(SHADE, "378:252", { radius: "large", positioned: FILL2 }),
+    { type: "Column", key: key + "-t", gap: 8, positioned: { left: pct2(16 / 378), width: pct2(230 / 378), bottom: pct2(65 / 252) }, children: [
       ...i2.tag ? [{ type: "Row", key: key + "-tag", alignSelf: "start", background: "primary", radius: "small", padding: { x: 12, y: 4 }, children: [
         t2(i2.tag.es, i2.tag.en, { style: "caption", bold: true, maxLines: 1 })
       ] }] : [],
-      same(i2.title, { style: "h2", bold: true, maxLines: 2 })
+      same2(i2.title, { style: "h2", bold: true, maxLines: 2 })
     ] },
-    img(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { alt: "Ver", altEn: "Watch", positioned: place(16, 199, en ? 92 : 74, 35, 378, 252) })
+    img2(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { alt: "Ver", altEn: "Watch", positioned: place(16, 199, en ? 92 : 74, 35, 378, 252) })
   ] };
 }
 function television(slides, en, goTitle2) {
   const n = slides.length;
-  return box("tele", [{ type: "Stack", key: "teleBox", ...PHONE, fill: true, children: [
-    img(CLEAR, `${TW}:${TH}`),
-    img(FRAME, "388:262", { positioned: place(0, 0, 388, 262, TW, TH) }),
+  return box("tele", [{ type: "Stack", key: "teleBox", ...PHONE2, fill: true, children: [
+    img2(CLEAR, `${TW}:${TH}`),
+    img2(FRAME, "388:262", { positioned: place(0, 0, 388, 262, TW, TH) }),
     // el sitio del pager mide justo la página: sus puntos caen debajo y no se ven (el dibujo no los tiene)
     { type: "PageView", key: "telePages" + n, autoPlayMs: 7e3, positioned: place(5, 5, 378, 252, TW, TH), children: slides.map((i2) => screenPage(i2, en, goTitle2)) },
-    img(STAND, "120:25", { positioned: place(134, 252, 120, 25, TW, TH) })
+    img2(STAND, "120:25", { positioned: place(134, 252, 120, 25, TW, TH) })
   ] }], { start: 12, end: 12 });
 }
 var CW = 380;
 var CH = 178;
-var card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-card", radius: "large", ...PHONE, fill: true, onTap, children: [
-  img(CLEAR, `${CW}:${CH}`),
+var card = (key, onTap, children) => box(key, [{ type: "Stack", key: key + "-card", radius: "large", ...PHONE2, fill: true, onTap, children: [
+  img2(CLEAR, `${CW}:${CH}`),
   ...children
 ] }], { top: 16, ...PAD });
-var at = (x2, y, w) => ({ left: pct(x2 / CW), top: pct(y / CH), ...w ? { width: pct(w / CW) } : {} });
+var at = (x2, y, w) => ({ left: pct2(x2 / CW), top: pct2(y / CH), ...w ? { width: pct2(w / CW) } : {} });
 var playLive = (m) => ({ go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } });
 var DAYS = [["Domingo", "Sunday"], ["Lunes", "Monday"], ["Martes", "Tuesday"], ["Mi\xE9rcoles", "Wednesday"], ["Jueves", "Thursday"], ["Viernes", "Friday"], ["S\xE1bado", "Saturday"]];
 function when(start) {
@@ -6412,36 +6497,36 @@ var score = (m) => m.score ? m.score.replace("-", " \u2013 ") : "vs";
 var versus = (m, mid = "vs") => m.teamA && m.teamB ? `${m.teamA} ${mid} ${m.teamB}` : m.title;
 function matchCard(m) {
   const on = m.state === "in", at_ = on ? null : when(m.start);
-  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("\u26BD", { style: "h3" })] };
-  const crest = (url, name2, x2) => img(
+  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same2("\u26BD", { style: "h3" })] };
+  const crest = (url, name2, x2) => img2(
     String(url || "").startsWith("https://") ? url : CLEAR,
     "1:1",
     { fit: "contain", radius: "medium", alt: name2 || "", altEn: name2 || "", fallback: ball, positioned: place(x2 + 26, 40, 44, 44, CW, CH) }
   );
-  const name = (s, x2) => same(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x2, 92, 120) });
+  const name = (s, x2) => same2(s, { style: "h4", bold: true, textAlign: "center", maxLines: 1, positioned: at(x2, 92, 120) });
   const league = m.league ? " \xB7 " + m.league : "";
   const center = (es, en, y, style, key) => t2(es, en, { key, style, bold: true, textAlign: "center", maxLines: 1, positioned: at(115, y, 150) });
   const middle = on ? [center(score(m), score(m), 52, "h1", "match-mid")] : !at_ ? [center("vs", "vs", 52, "h1", "match-mid")] : [...at_.day ? [center(at_.day[0], at_.day[1], 38, "p", "match-day")] : [], center(at_.time[0], at_.time[1], 56, "h2", "match-mid")];
   const go = ["match-go", ...on ? ["Ver el partido", "Watch the match"] : ["Ver el canal", "Watch the channel"], playLive(m)];
   return card("match", playLive(m), [
-    img(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL }),
-    ...on ? [img(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) })] : [],
+    img2(CARD, `${CW}:${CH}`, { radius: "large", positioned: FILL2 }),
+    ...on ? [img2(DOT, "1:1", { positioned: place(18, 18, 9, 9, CW, CH) })] : [],
     t2(
       (on ? "EN VIVO" : "PR\xD3XIMO PARTIDO") + league,
       (on ? "LIVE" : "NEXT MATCH") + league,
       { key: "match-head", style: "p", bold: true, maxLines: 1, positioned: at(on ? 33 : 18, 13, on ? 329 : 344) }
     ),
-    ...m.teamA && m.teamB ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260), ...middle] : [same(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })],
-    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct(120 / CH) }, children: [orange(...go)] }
+    ...m.teamA && m.teamB ? [crest(m.crestA, m.teamA, 12), crest(m.crestB, m.teamB, 272), name(m.teamA, 0), name(m.teamB, 260), ...middle] : [same2(m.title, { style: "h3", bold: true, textAlign: "center", maxLines: 2, positioned: at(18, 56, 344) })],
+    { type: "Column", key: "match-b", crossAxisAlignment: "center", positioned: { left: 0, right: 0, top: pct2(120 / CH) }, children: [orange(...go)] }
   ]);
 }
 function novelaCard(n, goTitle2) {
   return card("novela", goTitle2(n), [
-    img(n.backdrop, `${CW}:${CH}`, { radius: "large", alt: n.title, altEn: n.title, positioned: FILL }),
-    img(SHADE, `${CW}:${CH}`, { radius: "large", positioned: FILL }),
-    { type: "Column", key: "novela-t", gap: 8, positioned: { left: pct(18 / CW), width: pct(260 / CW), bottom: pct(14 / CH) }, children: [
+    img2(n.backdrop, `${CW}:${CH}`, { radius: "large", alt: n.title, altEn: n.title, positioned: FILL2 }),
+    img2(SHADE, `${CW}:${CH}`, { radius: "large", positioned: FILL2 }),
+    { type: "Column", key: "novela-t", gap: 8, positioned: { left: pct2(18 / CW), width: pct2(260 / CW), bottom: pct2(14 / CH) }, children: [
       t2("LA NOVELA DE HOY", "TODAY'S SOAP", { style: "caption", bold: true, color: "primary", maxLines: 1 }),
-      same(n.title, { style: "h2", bold: true, maxLines: 2 }),
+      same2(n.title, { style: "h2", bold: true, maxLines: 2 }),
       { ...orange("novela-go", "Ver", "Watch", goTitle2(n)), alignSelf: "start" }
     ] }
   ]);
@@ -6451,18 +6536,18 @@ function smallMatch(m, i2) {
   const top = at_ ? [0, 1].map((l) => (at_.day ? at_.day[l] + " " : "") + at_.time[l]) : m.state === "in" ? ["EN VIVO", "LIVE"].map((s) => m.score ? s + " \xB7 " + score(m) : s) : [versus(m), versus(m)];
   const under = at_ || m.state === "in" ? versus(m) : m.league;
   return { type: "Stack", key, radius: "large", onTap: playLive(m), children: [
-    img(CHIP, "176:64", { h: 64, radius: "large" }),
+    img2(CHIP, "176:64", { h: 64, radius: "large" }),
     { type: "Column", key: key + "-t", positioned: { left: 12, right: 12, top: 12 }, children: [
       t2(top[0], top[1], { style: "label", bold: true, maxLines: 1 }),
-      ...under ? [same(under, { style: "caption", maxLines: 1, opacity: 0.75 })] : []
+      ...under ? [same2(under, { style: "caption", maxLines: 1, opacity: 0.75 })] : []
     ] }
   ] };
 }
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
 var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, radius: wide ? "large" : "medium", w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
-  img(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
-  ...titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : []
+  img2(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
+  ...titled ? [same2(c.title, { style: "label", bold: true, maxLines: 1 })] : []
 ] });
 var rail = (key, items, wide, goTitle2, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled)), { padding: { start: 16, end: 4 } });
 var countryPill = (p, selected) => ({
@@ -6472,7 +6557,7 @@ var countryPill = (p, selected) => ({
   ...selected ? { background: "primary" } : {},
   onTap: { event: "country", arg: p.id },
   children: [
-    ...selected ? [] : [img(CHIP, "176:64", { h: 48, positioned: FILL })],
+    ...selected ? [] : [img2(CHIP, "176:64", { h: 48, positioned: FILL2 })],
     t2(p.title, p.titleEn, { style: "p", bold: true, maxLines: 1, padding: { top: 8, bottom: 8, ...PAD } })
   ]
 });
@@ -6582,18 +6667,18 @@ function set(hero, i2, en) {
     focusData: info.focusData,
     positioned: at2(80, 292, en ? 110 : 88, en ? 110 * 35 / 92 : 88 * 35 / 74),
     children: [
-      img(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { key: "tvWatch-i", alt: "Ver", altEn: "Watch", positioned: FILL })
+      img2(en ? PLAY_EN : PLAY_ES, en ? "92:35" : "74:35", { key: "tvWatch-i", alt: "Ver", altEn: "Watch", positioned: FILL2 })
     ]
   };
   return [
-    img(TV_SET, "530:315", { key: "tvSet", positioned: at2(48, 68, 530, 315) }),
-    img(h.backdrop, "516:286", { key: "tvShot", radius: "large", alt: h.title, altEn: h.title, positioned: at2(55, 75, 516, 286) }),
-    img(SHADE, "516:286", { key: "tvShade", radius: "large", positioned: at2(55, 75, 516, 286) }),
+    img2(TV_SET, "530:315", { key: "tvSet", positioned: at2(48, 68, 530, 315) }),
+    img2(h.backdrop, "516:286", { key: "tvShot", radius: "large", alt: h.title, altEn: h.title, positioned: at2(55, 75, 516, 286) }),
+    img2(SHADE, "516:286", { key: "tvShade", radius: "large", positioned: at2(55, 75, 516, 286) }),
     { type: "Column", key: "tvText", gap: 8, positioned: { left: at2(80, 0, 0, 0).left, width: at2(0, 0, 340, 0).width, bottom: at2(0, H - 284, 0, 0).top }, children: [
       ...h.tag ? [{ type: "Row", key: "tvTag", alignSelf: "start", background: "primary", radius: "small", padding: { x: 12, y: 4 }, children: [
         t2(h.tag.es, h.tag.en, { style: "caption", bold: true, maxLines: 1 })
       ] }] : [],
-      same(h.title, { key: "tvName", style: "h2", bold: true, maxLines: 2 })
+      same2(h.title, { key: "tvName", style: "h2", bold: true, maxLines: 2 })
     ] },
     watch
   ];
@@ -6617,38 +6702,38 @@ function kickoff(m) {
 }
 var line = (key, m, extra) => ({ type: "Row", key, radius: "large", background: "surfaceVariant", gap: 12, crossAxisAlignment: "center", padding: { x: 16 }, onTap: playOn(key, m), ...extra, children: [
   t2(...kickoff(m), { key: key + "-when", style: "label", bold: true, maxLines: 1 }),
-  same(versus(m), { key: key + "-teams", style: "caption", maxLines: 1, flex: 1 })
+  same2(versus(m), { key: key + "-teams", style: "caption", maxLines: 1, flex: 1 })
 ] });
 function match(m) {
   const on = m.state === "in", d = on ? null : when(m.start), league = m.league ? " \xB7 " + m.league : "";
-  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same("\u26BD", { style: "h3" })] };
-  const crest = (key, url, name2, x2) => img(
+  const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", children: [same2("\u26BD", { style: "h3" })] };
+  const crest = (key, url, name2, x2) => img2(
     String(url || "").startsWith("https://") ? url : CLEAR,
     "1:1",
     { key, fit: "contain", radius: "medium", alt: name2, altEn: name2, fallback: ball, positioned: at2(x2, 112, 44, 44) }
   );
   const center = (key, es, en, y, style) => t2(es, en, { key, style, bold: true, textAlign: "center", maxLines: 1, positioned: spot(692, y, 130) });
-  const name = (key, s, x2) => same(s, { key, style: "label", bold: true, textAlign: "center", maxLines: 1, positioned: spot(x2, 160, 126) });
+  const name = (key, s, x2) => same2(s, { key, style: "label", bold: true, textAlign: "center", maxLines: 1, positioned: spot(x2, 160, 126) });
   const middle = on ? [center("tvScore", score(m), score(m), 108, "h1")] : !d ? [center("tvScore", "vs", "vs", 108, "h1")] : [...d.day ? [center("tvDay", d.day[0], d.day[1], 108, "caption")] : [], center("tvScore", d.time[0], d.time[1], 130, "h3")];
   return [
-    img(CARD, "310:186", { key: "tvCard", radius: "large", positioned: at2(602, 68, 310, 186) }),
-    ...on ? [img(DOT, "1:1", { key: "tvLive", positioned: at2(622, 89, 9, 9) })] : [],
+    img2(CARD, "310:186", { key: "tvCard", radius: "large", positioned: at2(602, 68, 310, 186) }),
+    ...on ? [img2(DOT, "1:1", { key: "tvLive", positioned: at2(622, 89, 9, 9) })] : [],
     t2(
       (on ? "EN VIVO" : "PR\xD3XIMO PARTIDO") + league,
       (on ? "LIVE" : "NEXT MATCH") + league,
       { key: "tvHead", style: "caption", bold: true, maxLines: 1, positioned: spot(on ? 638 : 622, 82, on ? 262 : 278) }
     ),
-    ...m.teamA && m.teamB ? [crest("tvCrestA", m.crestA, m.teamA, 644), crest("tvCrestB", m.crestB, m.teamB, 826), name("tvTeamA", m.teamA, 603), name("tvTeamB", m.teamB, 785), ...middle] : [same(m.title, { key: "tvTeams", style: "h4", bold: true, textAlign: "center", maxLines: 2, positioned: spot(622, 120, 270) })],
+    ...m.teamA && m.teamB ? [crest("tvCrestA", m.crestA, m.teamA, 644), crest("tvCrestB", m.crestB, m.teamB, 826), name("tvTeamA", m.teamA, 603), name("tvTeamB", m.teamB, 785), ...middle] : [same2(m.title, { key: "tvTeams", style: "h4", bold: true, textAlign: "center", maxLines: 2, positioned: spot(622, 120, 270) })],
     button("tvMatch", on ? "Ver el partido" : "Ver el canal", on ? "Watch the match" : "Watch the channel", playOn("tvMatch", m), at2(667, 198, 180, 44))
   ];
 }
 function novela(n) {
   return [
-    img(n.backdrop, "310:186", { key: "tvSoap", radius: "large", alt: n.title, altEn: n.title, positioned: at2(602, 68, 310, 186) }),
-    img(SHADE, "310:186", { key: "tvSoapShade", radius: "large", positioned: at2(602, 68, 310, 186) }),
+    img2(n.backdrop, "310:186", { key: "tvSoap", radius: "large", alt: n.title, altEn: n.title, positioned: at2(602, 68, 310, 186) }),
+    img2(SHADE, "310:186", { key: "tvSoapShade", radius: "large", positioned: at2(602, 68, 310, 186) }),
     { type: "Column", key: "tvSoapText", gap: 4, positioned: { left: at2(622, 0, 0, 0).left, width: at2(0, 0, 270, 0).width, bottom: at2(0, H - 192, 0, 0).top }, children: [
       t2("LA NOVELA DE HOY", "TODAY'S SOAP", { style: "caption", bold: true, color: "primary", maxLines: 1 }),
-      same(n.title, { style: "h3", bold: true, maxLines: 2 })
+      same2(n.title, { style: "h3", bold: true, maxLines: 2 })
     ] },
     button("tvNovela", "Ver", "Watch", open("tvNovela", titleGo2(n)), at2(622, 198, 120, 44))
   ];
@@ -6656,10 +6741,10 @@ function novela(n) {
 function card2(key, c, wide) {
   const info = about(c), radius = wide ? "large" : "medium";
   return { type: "Stack", key, radius, onTap: open(key, titleGo2(c)), focusData: info.focusData, ...wide ? {} : { tooltip: info.tooltip, tooltipEn: info.tooltipEn }, children: [
-    img(wide && c.backdrop || c.poster, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...wide ? { h: 120 } : { w: 96 }, alt: c.title, altEn: c.title }),
+    img2(wide && c.backdrop || c.poster, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...wide ? { h: 120 } : { w: 96 }, alt: c.title, altEn: c.title }),
     ...wide ? [
-      img(scrimDown(), "220:56", { key: key + "-s", radius, positioned: { left: 0, right: 0, bottom: 0, height: 56 } }),
-      same(c.title, { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 12, right: 12, bottom: 8 } })
+      img2(scrimDown(), "220:56", { key: key + "-s", radius, positioned: { left: 0, right: 0, bottom: 0, height: 56 } }),
+      same2(c.title, { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 12, right: 12, bottom: 8 } })
     ] : []
   ] };
 }
@@ -6706,7 +6791,7 @@ function teleTvView(ctx, { data, matches, en }) {
   const i2 = data.hero[state.teleHero] ? state.teleHero : 0, n = data.hero.length;
   const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
   const entry = { type: "Stack", key: "tvEntry", children: [
-    img(CLEAR, `${W}:${H}`, { key: "tvBox" }),
+    img2(CLEAR, `${W}:${H}`, { key: "tvBox" }),
     mark(H),
     bar(c, "home"),
     ...first ? [...match(first), ...rest.slice(0, 2).map((m, k) => line("tvNext-" + k, m, { positioned: at2(602, 266 + 52 * k, 310, 44) }))] : data.novela ? novela(data.novela) : [],
@@ -6743,11 +6828,11 @@ function teleLiveView(ctx, { matches }) {
 // src/tv/home.js
 var INFO_H = 240;
 var NAV_CLEAR = 64;
-var FILL2 = { top: 0, left: 0, right: 0, bottom: 0 };
+var FILL3 = { top: 0, left: 0, right: 0, bottom: 0 };
 var twin3 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
 var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 var rootOf = (section2, extra = {}) => ({ ...section2 === "home" ? {} : { onBack: "nav.home" }, ...extra });
-var message = (ctx, body) => tvShell(ctx, { section: "home", body: { type: "Column", key: "tvMsg", flex: 1, gap: 12, padding: { start: sp(48 + caps(ctx).insets.left), end: 16 }, children: body } });
+var message = (ctx, body) => tvShell(ctx, { section: "home", body: { type: "Column", key: "tvMsg", flex: 1, gap: 12, padding: { start: sp2(48 + caps(ctx).insets.left), end: 16 }, children: body } });
 function homeView(ctx, parts) {
   const state = ctx.state || {};
   const c = caps(ctx);
@@ -6759,7 +6844,7 @@ function homeView(ctx, parts) {
   if (!rows) return message(ctx, [0, 1, 2].map((i2) => ({ type: "Skeleton", key: "sk" + i2, shape: "card" })));
   if (!rows.length) return message(ctx, [{ type: "Text", key: "empty", color: "muted", ...twin3("No hay t\xEDtulos por ahora", "No titles for now") }]);
   const fd2 = c.focusDetails;
-  const side2 = sp(48 + c.insets.left);
+  const side2 = sp2(48 + c.insets.left);
   const featured2 = Array.isArray(state.featured) ? state.featured : [];
   const backdrops = Object.fromEntries(featured2.filter((f) => f.backdrop).map((f) => [f.id, f.backdrop]));
   let first = null;
@@ -6786,8 +6871,8 @@ function homeView(ctx, parts) {
   const slot = (name) => fd2 ? { focusSlot: name } : {};
   const backdrop = lead && (lead.backdrop || (featured2.find((f) => f.backdrop) || {}).backdrop) || "";
   const back = [
-    ...lead && backdrop ? [{ type: "Image", key: "tvBackdrop", url: backdrop, fit: "cover", alt: lead.title, altEn: lead.title, positioned: FILL2, ...slot("backdrop") }] : [],
-    { type: "Image", key: "tvScrimRight", url: scrimRight(), fit: "cover", alt: "", altEn: "", positioned: FILL2 },
+    ...lead && backdrop ? [{ type: "Image", key: "tvBackdrop", url: backdrop, fit: "cover", alt: lead.title, altEn: lead.title, positioned: FILL3, ...slot("backdrop") }] : [],
+    { type: "Image", key: "tvScrimRight", url: scrimRight(), fit: "cover", alt: "", altEn: "", positioned: FILL3 },
     { type: "Image", key: "tvScrimDown", url: scrimDown(), fit: "cover", h: 320, alt: "", altEn: "", positioned: { left: 0, right: 0, bottom: 0, height: 320 } }
   ];
   const head = { type: "Column", key: "tvHead", padding: { top: 0, bottom: 0, start: side2, end: 0 }, positioned: { top: 0, left: 0, right: 0, height: INFO_H }, children: [
@@ -6802,7 +6887,7 @@ function homeView(ctx, parts) {
     type: "SingleChildScrollView",
     key: "tvRows",
     gap: 24,
-    padding: { top: 0, bottom: 24, start: side2, end: sp(16 + c.insets.right) },
+    padding: { top: 0, bottom: 24, start: side2, end: sp2(16 + c.insets.right) },
     positioned: { top: INFO_H, left: 0, right: 0, bottom: 0 },
     children: out
   };
@@ -6813,7 +6898,7 @@ function worldView(ctx, sec) {
   const c = caps(ctx);
   const loaded = state.secId === sec.column && Array.isArray(state.secItems);
   const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }] : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }] : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin3("Sin t\xEDtulos", "No titles") }] : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...state.secNext ? [{ type: "Text", key: "secMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" }] : []];
-  const body = { type: "Column", key: "secPage", flex: 1, gap: 12, padding: { top: 0, bottom: 0, start: sp(48 + c.insets.left), end: sp(16 + c.insets.right) }, children: [
+  const body = { type: "Column", key: "secPage", flex: 1, gap: 12, padding: { top: 0, bottom: 0, start: sp2(48 + c.insets.left), end: sp2(16 + c.insets.right) }, children: [
     { type: "Text", key: "secTitle", style: "h4", bold: true, ...twin3(sec.label, sec.labelEn) },
     ...content
   ] };
@@ -6826,7 +6911,7 @@ function exploreView(ctx, parts) {
 function menuView(ctx, parts) {
   const c = caps(ctx);
   const tile2 = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin3(es, en, "title"), onTap });
-  const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
+  const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp2(8 + c.insets.left), end: sp2(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin3("M\xE1s", "More") },
     // el Inicio de tele.json no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
     ...parts.tele ? [tile2("menu-genres", "movie", "G\xE9neros", "Genres", "toGenres"), tile2("menu-kids", "face", "Infantil", "Kids", "nav.infantil"), tile2("menu-explore", "tune", "Explorar", "Explore", "nav.explore")] : [],
@@ -6982,7 +7067,7 @@ async function refreshTele() {
 }
 
 // src/screen.js
-var t3 = (text2, textEn, extra) => ({ type: "Text", text: text2, textEn, ...extra });
+var t3 = (text3, textEn, extra) => ({ type: "Text", text: text3, textEn, ...extra });
 function bar2(title, titleEn, leading) {
   return { type: "AppBar", mergeWithKinoBar: true, dense: true, title, titleEn, leading };
 }
@@ -7190,14 +7275,14 @@ function homePage(state, caps2 = [], insets = {}, device, agenda = state.home) {
   const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
   return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar2("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
 }
-var SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
+var SPACING2 = [0, 4, 8, 12, 16, 24, 32, 48];
 function teleHome(state, data, { immersive, insets, device, search: search3 }) {
   const top = Number(insets.top) || 0;
   const header = immersive ? [{
     type: "Row",
     key: "header",
     crossAxisAlignment: "center",
-    padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 },
+    padding: { top: SPACING2.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 },
     // end: el Close flotante de Kino
     children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, menuButton]
   }] : [];
@@ -7211,7 +7296,7 @@ function teleHome(state, data, { immersive, insets, device, search: search3 }) {
     pin: askPin(device) && !homeBusy(state) ? LOGO : null,
     adults: adultsSupported(),
     goTitle,
-    bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24
+    bottom: immersive ? SPACING2.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24
   });
   if (immersive) return { type: "Scaffold", immersive: true, body };
   return { type: "Scaffold", appBar: { ...bar2("TeleLatino", "TeleLatino", closeBtn), divider: false, title: brand(), actions: [search3, menuButton] }, body };
@@ -7622,7 +7707,7 @@ async function screen2(args) {
   if (args.state && args.state.bgLoad && tree && !tree.every) tree.every = { ms: 1200, event: "bgLoad" };
   return tree;
 }
-async function screenTree({ state: full, route, caps: caps2, insets, device }) {
+async function screenTree({ state: full, route, caps: caps2, insets, device, size }) {
   const state = Array.isArray(full?.home) ? { ...full, home: oneGroupRows(full.home) } : full;
   if (route && route.name === "settings" && state.account) return settingsPage(state.account);
   if (route && route.name === "filtrar" && state.account) return filterPage(state);
@@ -7654,8 +7739,8 @@ async function screenTree({ state: full, route, caps: caps2, insets, device }) {
       [{ type: "titleGrid", key: "cat-" + row.id, items: row.items, columns: device === "tv" ? 6 : 3 }]
     );
   }
-  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, busy: !state.ready || !!state.bgLoad });
-  if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, busy: true });
+  if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: !state.ready || !!state.bgLoad });
+  if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: true });
   if (state.constsError) return constsPage(state.constsError);
   if (!state.ready) return page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (state.loadError) {
@@ -8621,8 +8706,8 @@ function parseTimeline(data) {
       if (!name) continue;
       const n = name.toLowerCase();
       const kind = KINDS[str3(e.eventType)] || (/yellow/.test(n) ? "yellow" : /red card/.test(n) ? "red" : /substitution/.test(n) ? "sub" : /goal/.test(n) ? "goal" : "other");
-      const text2 = name.replace(/\s+(Goal|Yellow Card|Red Card|Substitution)$/i, "");
-      out.push({ min: minOf(e.eventTime), time: str3(e.eventTime), team: side2, kind, text: text2 });
+      const text3 = name.replace(/\s+(Goal|Yellow Card|Red Card|Substitution)$/i, "");
+      out.push({ min: minOf(e.eventTime), time: str3(e.eventTime), team: side2, kind, text: text3 });
     }
   }
   return out.sort((x2, y) => x2.min - y.min);
@@ -8685,7 +8770,7 @@ var TABS = [
 var ICON = { goal: "\u26BD", yellow: "\u{1F7E8}", red: "\u{1F7E5}", sub: "\u{1F501}", other: "\u2022" };
 var STATE = { in: ["EN VIVO", "LIVE", "error"], pre: ["POR COMENZAR", "UPCOMING", "muted"], post: ["FINALIZADO", "FULL TIME", "muted"] };
 var tname = (t4) => t4.name || t4.alias || "?";
-var T2 = (text2, textEn, extra) => ({ type: "Text", text: text2, ...textEn != null ? { textEn } : {}, ...extra });
+var T2 = (text3, textEn, extra) => ({ type: "Text", text: text3, ...textEn != null ? { textEn } : {}, ...extra });
 var logoNode = (u, alt) => String(u).startsWith("https://") ? { type: "Image", url: u, aspect: "1:1", fit: "contain", h: 48, alt, altEn: alt } : { type: "Column", w: 48, h: 48, children: [] };
 function headerNode(m, bg = {}) {
   const [es, en, col] = STATE[m.state] || ["", "", "muted"];
