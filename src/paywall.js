@@ -1,6 +1,6 @@
 // Bienvenida con donación voluntaria: "La señal es de todos", un televisor viejo con las barras de colores. Se muestra una vez;
-// "Encender la tele" guarda kino.storage "welcomed". Vista pura: medidas del dibujo (404 dp en el teléfono, 960 x 540 en la TV).
-import { SET_OLD, GLOW, GLOW_TV, POWER, CLEAR } from "./ui/teleArt.js";
+// "Ingresar ahora" guarda kino.storage "welcomed". Vista pura: medidas del dibujo (404 dp en el teléfono, 960 x 540 en la TV).
+import { SET_OLD, GLOW, GLOW_TV, CLEAR } from "./ui/teleArt.js";
 
 export const KOFI = "https://ko-fi.com/xuperplugins";
 export const CAFECITO = "https://cafecito.app/xuperpluginx";
@@ -12,13 +12,13 @@ const T = {
   es: {
     title: "Esta señal es de todos",
     body: "Novelas, partidos y cine en español. Si TeleLatino te sirve, ayúdanos a mantenerla al aire. Es voluntario, desde 1 dólar.",
-    enter: "Encender la tele", busy: "Cargando…", enterHint: "Puedes entrar ahora, apoyes o no.",
+    enter: "Ingresar ahora", busy: "Cargando…", enterHint: "Puedes entrar ahora, apoyes o no.",
     scan: "Para apoyar, escanea con tu celular:", onAir: "SEÑAL AL AIRE",
   },
   en: {
     title: "This signal belongs to everyone",
     body: "Telenovelas, matches and movies in Spanish. If you like TeleLatino, help us keep it on the air. It is voluntary, from 1 dollar.",
-    enter: "Turn on the TV", busy: "Loading…", enterHint: "You can come in now, whether you support or not.",
+    enter: "Enter now", busy: "Loading…", enterHint: "You can come in now, whether you support or not.",
     scan: "To support, scan with your phone:", onAir: "ON AIR",
   },
 };
@@ -36,7 +36,6 @@ const same = (key, s, style, extra) => ({ type: "Text", key, style, text: s, tex
 /** El botón grande; su clave es la del evento (screenEvent "open" deja ahí el foco de la TV). Ocupado sigue enfocable. */
 const enterButton = (busy, extra) => ({ type: "Row", key: "pwEnter", background: "primary", radius: "full", gap: 8, justify: "center", crossAxisAlignment: "center",
   autofocus: true, onTap: "pwEnter", ...extra, children: [
-    img("pwPower", POWER, "1:1", { w: 16, h: 16 }),
     text("pwEnterT", busy ? "busy" : "enter", "h5", { bold: true, maxLines: 1 })] });
 
 /** El letrero en la pantalla del televisor: `x`, `y`, `w` en el dibujo de `W` x `H` que lo contiene. */

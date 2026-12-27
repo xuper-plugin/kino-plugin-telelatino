@@ -425,7 +425,7 @@ test("bienvenida: solo la primera vez; primer cuadro, open carga detrás, Ingres
   tree = await screen({ state: open.state, device: "tv" });
   assert.ok(has(tree, "pwEnter") && !has(tree, "pwKofi") && !has(tree, "pwLogo") && has(tree, "pwQr"));
   assert.equal(enterBtn(tree).loading, undefined);
-  assert.ok(has(tree, "Encender la tele") && has(tree, "Turn on the TV"));
+  assert.ok(has(tree, "Ingresar ahora") && has(tree, "Enter now"));
   const st = { ...open.state, ...(await screenEvent({ name: "pwEnter", state: open.state })).state };
   assert.equal(isWelcomedT(), true);
   tree = await screen({ state: st });

@@ -1,4 +1,4 @@
-// La bienvenida "La señal es de todos": voluntaria; "Encender la tele" (pwEnter) deja entrar sin pagar ni tocar la red.
+// La bienvenida "La señal es de todos": voluntaria; "Ingresar ahora" (pwEnter) deja entrar sin pagar ni tocar la red.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkScreenTree, countNodes } from "../sdk/screen.mjs";
@@ -47,7 +47,7 @@ test("válida en todas las formas y en los dos idiomas: sin descartes, un solo a
   }
 });
 
-test("mismos eventos: Ko-fi y Cafecito abren su dirección; Encender la tele guarda y entra", async () => {
+test("mismos eventos: Ko-fi y Cafecito abren su dirección; Ingresar ahora guarda y entra", async () => {
   store.clear();
   assert.deepEqual(await screenEvent({ name: "pwKofi", state: {} }), { go: { url: { href: "https://ko-fi.com/xuperplugins", title: "TeleLatino" } } });
   assert.equal((await screenEvent({ name: "pwCafecito", state: {} })).go.url.href, "https://cafecito.app/xuperpluginx");
