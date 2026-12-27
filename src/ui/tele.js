@@ -129,7 +129,8 @@ const across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", 
 const heading = (key, es, en) => t(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
 
 // 236x134 (w 240 menos 4 de padding) y 108x162 (w 120 menos 12): Kino no admite 236 ni 108 como tamaño.
-const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, radius: wide ? "large" : "medium", w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
+// con el nombre debajo va sin radio: la esquina redonda le corta la primera letra
+const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, ...(titled ? {} : { radius: wide ? "large" : "medium" }), w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
   img((wide && c.backdrop) || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
   ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
 const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });

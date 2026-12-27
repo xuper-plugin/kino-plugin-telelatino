@@ -6543,7 +6543,7 @@ function smallMatch(m, i2) {
 }
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
-var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, radius: wide ? "large" : "medium", w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
+var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, ...titled ? {} : { radius: wide ? "large" : "medium" }, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
   img2(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
   ...titled ? [same2(c.title, { style: "label", bold: true, maxLines: 1 })] : []
 ] });

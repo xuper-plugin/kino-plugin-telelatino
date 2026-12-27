@@ -159,7 +159,10 @@ test("toda tarjeta abre al tocarla: ninguna Image con onTap, cada parada es una 
   assert.deepEqual(nodes(tree).filter((n) => n.type === "Image" && n.onTap).map((n) => n.key), []);
   const stops = nodes(tree).filter((n) => n.onTap && n.key);
   assert.equal(new Set(stops.map((n) => n.key)).size, stops.length);
-  for (const n of stops) assert.ok(["Stack", "Row", "Column"].includes(n.type) && n.radius, n.key);
+  // la tarjeta con su nombre debajo va sin radio: la esquina redonda le cortaba la primera letra (visto en un teléfono)
+  const named = (n) => n.type === "Column" && n.children.some((x) => x.type === "Text");
+  assert.ok(stops.some(named));
+  for (const n of stops) assert.ok(["Stack", "Row", "Column"].includes(n.type) && !n.radius === named(n), n.key);
 });
 
 test("sin tele.json: la pantalla de hoy, y el tic lo pide una vez", async () => {
