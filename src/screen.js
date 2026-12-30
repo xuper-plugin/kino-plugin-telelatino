@@ -55,7 +55,7 @@ const heading = (es, en) => t(es, en, { style: "h4", bold: true });
 // Rosa sólido 1x1 (#EC407A): el background de una caja solo acepta roles de color, así que para el rosa del tile +18 usamos una imagen.
 const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 
-function genreTiles(rows) {
+function genreTiles(rows, adults = adultsSupported()) {
   const tile = (r) => {
     const label = t(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
     const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t("⚽", "⚽", { style: "hero" })] };
@@ -73,7 +73,7 @@ function genreTiles(rows) {
       { type: "Image", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       t("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } }),
     ] }] };
-  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), ...(adultsSupported() ? [adultTile] : [])] }];
+  return [heading("Géneros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile), ...(adults ? [adultTile] : [])] }];
 }
 
 const isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
@@ -142,18 +142,21 @@ function phoneHome(state, content, { caps = [], insets = {}, device }) {
   const top = Number(insets.top) || 0;
   const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
     onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
+  // solo lo que puede funcionar: Géneros pide filas, lo demás sesión; sin nada, sin botón
+  const menu = teleMenu({ genres: !!state.home?.length, account: !noAccount(state), adults: adultsSupported() });
+  const menuBtns = menu ? [menuButton] : [];
   const header = immersive ? [{ type: "Row", key: "header", crossAxisAlignment: "center",
     padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 }, // end: el Close flotante de Kino
-    children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, menuButton] }] : [];
+    children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, ...menuBtns] }] : [];
   const body = !content.data ? teleWait({ header, ...content })
     : telePage({ data: content.data, matches: content.matches, country: state.country, en: lang() === "en",
       header: content.notice ? [...header, teleNotice(content.notice)] : header,
-      pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
+      pin: askPin(device) && !homeBusy(state) ? LOGO : null, menu, goTitle,
       bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24 });
   // sin datos no hay tarjetas, pero el menú de la cabecera sigue abriendo
-  if (!content.data) body.items.push(teleMenu(adultsSupported()));
+  if (!content.data && menu) body.items.push(menu);
   if (immersive) return { type: "Scaffold", immersive: true, body };
-  return { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), divider: false, title: teleBrand(), actions: [search, menuButton] }, body };
+  return { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), divider: false, title: teleBrand(), actions: [search, ...menuBtns] }, body };
 }
 
 /** El Inicio en el teléfono o la TV. */
@@ -165,7 +168,7 @@ function homeTree(state, content, { caps, insets, device }) {
 
 // El menú "Géneros" del Inicio nuevo: lo que el de antes tenía a la vista (mosaicos, Top 10 y Para ver hoy).
 function genresPage(state) {
-  return page(bar("Géneros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
+  return page(bar("Géneros", "Genres", backBtn), [...genreTiles(state.home, adultsSupported() && !noAccount(state)).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 
 // el fondo de un título para la TV, corto porque el estado de Kino tope 64 KB: de TMDB solo "/<id>.jpg"
@@ -517,7 +520,7 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
   const home = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
-    tree = device === "tv"
+    tree = device === "tv" && !state.constsError // con un constsError la TV es solo la primera página
       ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] })
       : home();
   } catch (e) { // la vista falló: la página de fallo del diseño, con Reintentar

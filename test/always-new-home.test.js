@@ -388,3 +388,49 @@ test("without a session the menu entries do not push a page of their own", async
     assert.equal(await screenEvent({ name, state: { ready: true, account: null, constsError: "not_member" }, adultsUnlocked: true }), null, name);
   }
 });
+
+// ── under an error, only what can work is offered ──
+const menuOf = (t) => byKey(t, "teleMenu")?.items.map((i) => i.label);
+const tabsOf = (t) => byKey(t, "tvNav").children.map((n) => n.key.replace("tvNav-", ""));
+const rows = [{ id: "A", title: "Acción", ref: "g:A", items: [item(1)] }];
+const account = { email: "a@b.co" };
+
+test("phone menu: only the entries that can work, and no button when none is left", async () => {
+  (await import("../src/adultGate.js")).noteAdults({ adultsUnlocked: false });
+  const shown = async (state) => {
+    const tree = await draw({ ready: true, welcomed: true, ...state }, "phone");
+    design(tree, "phone", JSON.stringify(state));
+    return [menuOf(tree), !!byKey(tree, "teleMenuBtn")];
+  };
+  assert.deepEqual(await shown({ account, home: rows }), [["Géneros", "Filtrar", "+18", "Ajustes"], true]);
+  assert.deepEqual(await shown({ account, home: null, homeError: "x" }), [["Filtrar", "+18", "Ajustes"], true]);
+  for (const error of [{ loadError: "x" }, { constsError: "not_member" }]) {
+    assert.deepEqual(await shown({ account: null, home: rows, ...error }), [["Géneros"], true]);
+    assert.deepEqual(await shown({ account: null, ...error }), [undefined, false]);
+  }
+  const bare = await screen({ state: { ready: true, welcomed: true, account: null, loadError: "x" }, route: { name: "main" }, device: "phone" });
+  assert.deepEqual(bare.appBar.actions.map((a) => a.icon), ["search"]);
+  // the Géneros page it opens has no +18 tile without a session
+  const genres = await screen({ state: { ready: true, welcomed: true, account: null, loadError: "x", home: rows }, route: { name: "generos" }, device: "phone" });
+  assert.ok(byKey(genres, "genre-A") && !byKey(genres, "genre-adult"));
+});
+
+test("TV under a constsError shows only the first page, its bar without what needs a session", async () => {
+  for (const code of Object.keys(CODES)) {
+    for (const tvSection of [undefined, "peliculas", "series", "anime", "envivo", "explore", "menu", "infantil"]) {
+      const tree = await draw({ ready: true, welcomed: true, account: null, constsError: code, home: rows, tvSection }, "tv");
+      design(tree, "tv", `${code} ${tvSection}`);
+      assert.deepEqual(tabsOf(tree), ["home"], `${code} ${tvSection}`);
+    }
+  }
+});
+
+test("TV without a session (loadError): the menu keeps only Géneros, and goes away with no rows", async () => {
+  const st = { ready: true, welcomed: true, account: null, loadError: "x", home: rows };
+  const full = ["search", "home", "envivo", "peliculas", "series", "anime", "menu"];
+  assert.deepEqual(tabsOf(await draw(st, "tv")), full);
+  const menu = await draw({ ...st, tvSection: "menu" }, "tv");
+  assert.deepEqual(byKey(menu, "menu").children.filter((n) => n.type === "ListTile").map((n) => n.onTap), ["toGenres"]);
+  assert.deepEqual(tabsOf(await draw({ ...st, home: null }, "tv")), full.slice(0, -1));
+  for (const gone of [{ tvSection: "menu", home: null }, { tvSection: "explore" }]) design(await draw({ ...st, ...gone }, "tv"), "tv", JSON.stringify(gone));
+});

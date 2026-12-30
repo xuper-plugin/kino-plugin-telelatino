@@ -30,13 +30,15 @@ function exploreView(ctx, parts) {
 /** "Más": Ajustes and Adultos +18 (the existing gate answers toAdult). */
 function menuView(ctx) {
   const c = caps(ctx);
+  const lost = !!ctx.state?.loadError; // sin sesión solo Géneros puede abrir algo
   const tile = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin(es, en, "title"), onTap });
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp(8 + c.insets.left), end: sp(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin("Más", "More") },
     // el Inicio no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
-    tile("menu-genres", "movie", "Géneros", "Genres", "toGenres"), tile("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"), tile("menu-explore", "tune", "Explorar", "Explore", "nav.explore"),
-    tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
-    ...(adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []), // +18: solo si Kino informa su bloqueo
+    ...(ctx.state?.home?.length ? [tile("menu-genres", "movie", "Géneros", "Genres", "toGenres")] : []),
+    ...(lost ? [] : [tile("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"), tile("menu-explore", "tune", "Explorar", "Explore", "nav.explore"),
+      tile("menu-settings", "settings", "Ajustes", "Settings", "toSettings")]),
+    ...(!lost && adultsSupported() ? [tile("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []), // +18: solo si Kino informa su bloqueo
   ] };
   return tvShell(ctx, { section: "menu", body, root: rootOf("menu") });
 }
@@ -44,6 +46,8 @@ function menuView(ctx) {
 /** The TV's tree for route "main"; `ctx` is the screen's context (state, caps, insets). */
 export function tvMain(ctx, parts) {
   const id = (ctx.state && ctx.state.tvSection) || "home";
+  // sin sesión, Explorar y un Menú vacío no tienen nada: el Inicio
+  if (ctx.state?.loadError && (id === "explore" || (id === "menu" && !ctx.state.home?.length))) return parts.home();
   if (id === "menu") return menuView(ctx);
   if (id === "envivo") return teleLiveView(ctx, { matches: parts.matches });
   if (id === "explore") return exploreView(ctx, parts);

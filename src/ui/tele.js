@@ -23,10 +23,12 @@ export const brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignm
 
 export const menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Menú", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
 
-export const teleMenu = (adults) => {
+/** El menú de la cabecera con lo que puede funcionar, o null si no queda nada. */
+export const teleMenu = ({ genres, account, adults }) => {
   const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
-  return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
-    item("Géneros", "Genres", "toGenres"), item("Filtrar", "Filter", "toFilter"), ...(adults ? [item("+18", "+18", "toAdult")] : []), item("Ajustes", "Settings", "toSettings")] };
+  const items = [...(genres ? [item("Géneros", "Genres", "toGenres")] : []),
+    ...(account ? [item("Filtrar", "Filter", "toFilter"), ...(adults ? [item("+18", "+18", "toAdult")] : []), item("Ajustes", "Settings", "toSettings")] : [])];
+  return items.length ? { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items } : null;
 };
 
 // El televisor, 388 x 277 del dibujo: marco de 388 x 262, pantalla de 378 x 252 a 5 del borde y la base de 120 x 10 debajo.
@@ -173,7 +175,7 @@ export const countNodes = (n) => (Array.isArray(n) ? n.reduce((a, x) => a + coun
   : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x) => a + countNodes(x), 0) : 0);
 
 /** El árbol de la página. `data` = readTele(), `matches` los ítems en vivo, `header` los nodos de arriba (vacío sin immersive). */
-export function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle }) {
+export function telePage({ data, matches, country, en, header, pin, bottom, menu, goTitle }) {
   // solo lo que dice si ya empezó: nunca "EN VIVO" de un partido sin `state`
   const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
   const others = rest.slice(0, 10);
@@ -184,7 +186,7 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
       : data.novela ? [novelaCard(data.novela, goTitle)] : []),
     ...(pin ? [pinRow(pin)] : []),
     ...countries(data.paises, country, goTitle),
-    teleMenu(adults),
+    ...(menu ? [menu] : []),
   ];
   const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle, false, r)]);
   let used = countNodes(head) + rows.reduce((n, r) => n + countNodes(r), 0) + 4; // 4: Scaffold, barra, lista y el espacio del final

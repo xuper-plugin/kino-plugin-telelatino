@@ -28,10 +28,12 @@ const button = (key, es, en, onTap, positioned) => ({ type: "Row", key, radius: 
 const retryButton = () => ({ ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } });
 
 /** La barra de secciones, dentro de la página (se va al bajar). Un Row: como las filas, así Kino conserva la columna. */
-function bar(c, current) {
+// con un constsError solo queda Inicio; sin sesión, Menú solo si hay géneros que abrir
+function bar(c, state, current) {
+  const shown = (id) => (state.constsError ? id === "home" : id !== "menu" || !state.loadError || !!state.home?.length);
   const items = [["search", "Buscar", "Search"], ["home", "Inicio", "Home"], ["envivo", "En vivo", "Live"], ["peliculas", "Películas", "Movies"],
     ["series", "Series", "Series"], ["anime", "Anime", "Anime"], ["menu", "Menú", "Menu"]];
-  return { type: "Row", key: "tvNav", gap: 4, positioned: { top: 18, right: SIDE - 8 }, children: items.map(([id, es, en]) => {
+  return { type: "Row", key: "tvNav", gap: 4, positioned: { top: 18, right: SIDE - 8 }, children: items.filter(([id]) => shown(id)).map(([id, es, en]) => {
     const key = "tvNav-" + id;
     const action = id === "search" ? { go: c.searchHere ? { search: { q: "" } } : { searchScreen: true } } : { event: "nav." + id };
     return { type: "Stack", key, radius: "medium", onTap: open(key, action), children: [
@@ -163,7 +165,7 @@ export function teleTvView(ctx, { data, matches, en, notice }) {
   // los puntos van de últimos: al subir desde las píldoras Kino mira la última parada de la entrada y, al ser un Row, elige por geometría
   const entry = { type: "Stack", key: "tvEntry", children: [
     img(CLEAR, `${W}:${H}`, { key: "tvBox" }),
-    mark(H), bar(c, "home"),
+    mark(H), bar(c, state, "home"),
     ...(first ? [...match(first), ...rest.slice(0, 2).map((m, k) => line("tvNext-" + k, m, { positioned: at(602, 266 + 52 * k, 310, 44) }))]
       : data.novela ? novela(data.novela) : []),
     ...(n ? set(data.hero, i, en) : []),
@@ -190,7 +192,7 @@ export function teleTvWait(ctx, { title, sorry, retry = true }) {
   const c = caps(ctx);
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });
   const line = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
-  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
+  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, ctx.state || {}, "home")] };
   const body = sorry
     ? [...(title ? [t(...title, { key: "teleTitle", style: "h2", bold: true, padding: { top: 48, start: SIDE, end: SIDE } })] : []),
       t(...sorry, { key: "teleSorry", style: "h4", padding: { top: title ? 12 : 48, bottom: 16, start: SIDE, end: SIDE } }),
@@ -212,7 +214,7 @@ export function teleLiveView(ctx, { matches }) {
   for (let k = 0; k < boxes.length; k += 2) rows.push({ type: "Row", key: "tvGames-" + k / 2, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 },
     children: [boxes[k], boxes[k + 1] || { type: "SizedBox", key: "tvGamesGap", weight: 1 }] });
   return screen(c, { onBack: "nav.home" }, [
-    { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "envivo")] },
+    { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, ctx.state || {}, "envivo")] },
     heading("tvGamesT", "Partidos en vivo y por jugar", "Matches: live and upcoming"),
     ...(rows.length ? rows : [t("Ahora no hay partidos.", "There are no matches right now.", { key: "tvNoGames", color: "muted", padding: { x: SIDE } })]),
   ]);
