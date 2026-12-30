@@ -104,13 +104,9 @@ test("resolve camino feliz", async () => {
   resetSession();
 });
 
-test("resolve arma url + alternatives: mejor pista en cada CDN/servidor, luego las demás pistas", async () => {
+// Lo que Kino lista para un título con estas versiones: [nombre, servidor/archivo] por fila, la que arranca primero.
+async function rowsOf(tracks) {
   resetSession();
-  const tracks = [
-    { contentId: "M480", quality: "480p", encodeFormat: "h264", videoFormat: "mp4" },
-    { contentId: "M1080", quality: "1080p", encodeFormat: "h264", videoFormat: "mp4" },
-    { contentId: "M720", quality: "720p", encodeFormat: "h265", videoFormat: "mp4" },
-  ];
   const play = { episodeList: [{ totalMovieList: [{ movieList: tracks }] }] };
   const f = async (url) => {
     const u = String(url);
@@ -120,11 +116,41 @@ test("resolve arma url + alternatives: mejor pista en cada CDN/servidor, luego l
     return { status: 200, headers: {}, text: async () => JSON.stringify(o) };
   };
   const r = await resolve("v:C1:1", { fetchImpl: f });
-  const all = [r, ...r.alternatives].map((x) => new URL(x.url).host + "/" + x.url.split("/vod/")[1].split("_")[0]);
-  assert.deepEqual(all.slice(0, 4), ["goog.x/M1080", "goog2.x/M1080", "aws.x/M1080", "goog.x/M720"]);
-  assert.ok(r.alternatives.length <= 8);
-  assert.ok([r, ...r.alternatives].every((x) => x.mime === "video/mp4" && x.url.includes("token=")));
   resetSession();
+  const all = [r, ...(r.alternatives || [])];
+  assert.ok(all.length <= 9);
+  assert.ok(all.every((x) => x.url.includes("token=")));
+  // Kino borra un nombre vacío o de más de 48 caracteres y muestra "Opción N"; dos iguales no se distinguen.
+  assert.ok(all.every((x) => x.label && x.label.length <= 48), JSON.stringify(all.map((x) => x.label)));
+  assert.equal(new Set(all.map((x) => x.label)).size, all.length, "ningún nombre repetido");
+  return all.map((x) => [x.label, new URL(x.url).host + "/" + x.url.split("/vod/")[1].split("_")[0]]);
+}
+const track = (contentId, quality, codec, audioInfo) => ({ contentId, quality, encodeFormat: codec, videoFormat: codec === "h265" ? "ts" : "mp4", audioInfo });
+
+test("resolve: una fila por calidad y su respaldo en el otro servidor, con nombre desde la primera", async () => {
+  const audio = "por,spa,eng,hin";
+  assert.deepEqual(await rowsOf([
+    track("M480", "480p", "h264", audio), track("H1080", "1080p", "h265", audio), track("M1080", "1080p", "h264", audio),
+    track("H720", "720p", "h265", audio), track("M720", "720p", "h264", audio),
+  ]), [
+    ["1080p", "goog.x/M1080"], ["1080p · Respaldo", "aws.x/M1080"],
+    ["720p", "goog.x/M720"], ["720p · Respaldo", "aws.x/M720"],
+    ["480p", "goog.x/M480"], ["480p · Respaldo", "aws.x/M480"],
+  ]);
+});
+
+test("resolve: de dos versiones de la misma calidad queda la que trae más idiomas", async () => {
+  assert.deepEqual(await rowsOf([
+    track("SOLO-ES", "1080p", "h264", "spa"), track("ES-EN", "1080p", "h264", "spa,eng"), track("SOLO-EN", "1080p", "h264", "eng"),
+  ]), [["1080p", "goog.x/ES-EN"], ["1080p · Respaldo", "aws.x/ES-EN"]]);
+});
+
+test("resolve: si las versiones traen idiomas distintos, el nombre dice cuáles", async () => {
+  assert.deepEqual(await rowsOf([track("EN", "1080p", "h264", "eng"), track("ES", "720p", "h264", "spa"), track("LARGO", "480p", "h264", "por,spa,fre,ger,ita")]), [
+    ["1080p · Inglés", "goog.x/EN"], ["1080p · Respaldo · Inglés", "aws.x/EN"],
+    ["720p · Español", "goog.x/ES"], ["720p · Respaldo · Español", "aws.x/ES"],
+    ["480p · Portugués, Español, Francés, Alemán, Ital", "goog.x/LARGO"], ["480p · Respaldo · Portugués, Español, Francés, A", "aws.x/LARGO"],
+  ]);
 });
 
 test("resolve devuelve expiresInSeconds cuando hay expired", async () => {

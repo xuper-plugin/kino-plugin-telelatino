@@ -1,7 +1,7 @@
 {
   "id": "telelatino-tv",
   "name": "TeleLatino TV",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "apiVersion": 35,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -105,6 +105,6 @@
   },
   "signature": {
     "authorKey": "6693946bd5c56196960959c4b9665fad5094374bcb85ddb282f8bf762c835263",
-    "value": "2be851e604b6683c40aad6e8790e874072b3c9a3edf1067c3dedf716035a5a727f6fbae854b8bca21fe9cb24edb3a552ec1343ac5b41fbc4b97263ead7e9420f"
+    "value": "eefec4f3af72ebf8761ef62a5125d273763d9065c6980bc8eda848fb409c52a65139e1c4fc1e13a1c7a876f297d106ceae9cca3a770fbd504ba795c32f14480d"
   }
 }
