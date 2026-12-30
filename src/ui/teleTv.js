@@ -25,6 +25,8 @@ const about = (c) => {
 const button = (key, es, en, onTap, positioned) => ({ type: "Row", key, radius: "full", background: "primary", justify: "center", crossAxisAlignment: "center",
   positioned, onTap, children: [t(es, en, { style: "label", bold: true, maxLines: 1 })] });
 
+const retryButton = () => ({ ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } });
+
 /** La barra de secciones, dentro de la página (se va al bajar). Un Row: como las filas, así Kino conserva la columna. */
 function bar(c, current) {
   const items = [["search", "Buscar", "Search"], ["home", "Inicio", "Home"], ["envivo", "En vivo", "Live"], ["peliculas", "Películas", "Movies"],
@@ -168,8 +170,10 @@ export function teleTvView(ctx, { data, matches, en, notice }) {
     ...(n > 1 ? [dots(n, i)] : []),
   ] };
   // sin sesión: la copia guardada, con el aviso y Reintentar bajo la entrada
-  const warn = notice ? [{ type: "Row", key: "teleNotice", gap: 16, crossAxisAlignment: "center", padding: { start: SIDE, end: SIDE, bottom: 8 }, children: [
-    t(...notice, { key: "teleSorry", style: "p", maxLines: 2 }), { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } }] }] : [];
+  const warn = notice ? [{ type: "Column", key: "teleNotice", gap: 8, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: [
+    ...(notice.title ? [t(...notice.title, { key: "teleTitle", style: "h4", bold: true, maxLines: 1 })] : []),
+    t(...notice.sorry, { key: "teleSorry", style: "p", maxLines: 3 }),
+    ...(notice.retry === false ? [] : [{ type: "Row", key: "teleRetry", children: [retryButton()] }])] }] : [];
   const head = [entry, ...warn, ...countries(data.paises, state.country)];
   const rows = data.rows.map((r) => [heading("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
   let used = countNodes(head) + rows.reduce((k, r) => k + countNodes(r), 0) + 3; // 3: Scaffold, scroll y el espacio del final
@@ -177,18 +181,20 @@ export function teleTvView(ctx, { data, matches, en, notice }) {
   const tree = screen(c, {}, [...head, ...rows.flat()]);
   // sin estreno no hay botón "Ver": el foco empieza en el partido o en "Inicio"
   if (!n) openOn(first ? "tvMatch" : data.novela ? "tvNovela" : "tvNav-home", tree);
+  if (notice && notice.retry !== false) openOn("retry", tree); // con aviso, el foco va a Reintentar
   return openOn("tvNav-" + state.tvFrom, tree);
 }
 
 /** El Inicio de la TV sin nada que mostrar: la barra y bloques grises, o una frase y Reintentar. */
-export function teleTvWait(ctx, { sorry }) {
+export function teleTvWait(ctx, { title, sorry, retry = true }) {
   const c = caps(ctx);
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });
   const line = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
   const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
   const body = sorry
-    ? [t(...sorry, { key: "teleSorry", style: "h4", padding: { top: 48, bottom: 16, start: SIDE, end: SIDE } }),
-      line("Retry", { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 }, autofocus: true })]
+    ? [...(title ? [t(...title, { key: "teleTitle", style: "h2", bold: true, padding: { top: 48, start: SIDE, end: SIDE } })] : []),
+      t(...sorry, { key: "teleSorry", style: "h4", padding: { top: title ? 12 : 48, bottom: 16, start: SIDE, end: SIDE } }),
+      ...(retry ? [line("Retry", { ...retryButton(), autofocus: true })] : [])]
     : [line("Set", block("tvSkTv", 320, 560), block("tvSkMatch", 160, 320)),
       ...[1, 2].flatMap((k) => [line("Head" + k, block("tvSkTitle" + k, 24, 240)), line("Row" + k, ...[0, 1, 2, 3, 4, 5].map((i) => block(`tvSk${k}-${i}`, 160, 96)))])];
   return screen(c, {}, [top, ...body]);

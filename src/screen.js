@@ -6,7 +6,7 @@ import { mintOnOpen } from "./relay/mint.js";
 import { currentBearer, notMemberActive } from "./relay/api.js";
 import { relayMode, clearRelayMode } from "./relay/mode.js";
 import { lang } from "./relay/config.js";
-import { kinoTooOld, updateKinoView } from "./relay/kinoGate.js";
+import { kinoTooOld, updateKinoView, updateKinoTextIn } from "./relay/kinoGate.js";
 import { home, featured, browse } from "./catalog.js";
 import { makeTmdb, esTitle } from "./tmdb.js";
 import { cachedArt, rememberArt, saveArt } from "./artCache.js";
@@ -109,11 +109,16 @@ const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enri
 
 const RETRY_MS = 3 * 60 * 1000; // con la página abierta, lo que falló se vuelve a pedir solo
 const NO_HOME = ["No se pudo cargar el catálogo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
-// lo que una red caída también produce: el Inicio se dibuja igual (los demás constsError piden algo a la persona y tienen su página)
+const NOT_ACTIVE = ["TeleLatino TV no está activo", "TeleLatino TV is not active"];
+// sin red Kino también contesta not_available: la frase nombra las dos cosas
 const NO_ACTIVATION = ["No se pudo activar TeleLatino TV. Revisa tu internet y valida tu Telegram en Kino.", "Could not activate TeleLatino TV. Check your internet and validate your Telegram in Kino."];
-const RETRYABLE = { unavailable: NO_HOME, session_expired: NO_HOME, not_available: NO_ACTIVATION };
-/** Sin sesión y sin ser cosa de la persona: la frase, o null. */
-const noSession = (state) => (state.loadError ? NO_HOME : RETRYABLE[state.constsError] || null);
+/** Un constsError en el Inicio: el título, la frase y el botón de su página (constsPage), dibujados con el diseño. */
+const blocked = (code) => (code === "update_kino"
+  ? { title: ["Actualiza Kino", "Update Kino"], sorry: [updateKinoTextIn("es"), updateKinoTextIn("en")], retry: false }
+  : { title: NOT_ACTIVE, sorry: code === "not_available" ? NO_ACTIVATION : constsMsg(code) });
+// el tic lento no abre el vault (pide un toque) ni arregla lo que solo la persona puede
+const canRetry = (code) => !["not_member", "region", "update_kino"].includes(code) && hasConsts();
+const noAccount = (state) => !!(state.loadError || state.constsError);
 /** Las filas guardadas (snapshot) para dibujar sin sesión. */
 const keptHome = () => { const sn = readHomeSnap(); return sn ? { home: sn.home, featured: sn.featured } : {}; };
 const NO_TITLES = ["No hay títulos por ahora.", "No titles for now."];
@@ -140,7 +145,7 @@ function phoneHome(state, content, { caps = [], insets = {}, device }) {
   const header = immersive ? [{ type: "Row", key: "header", crossAxisAlignment: "center",
     padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 }, // end: el Close flotante de Kino
     children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, menuButton] }] : [];
-  const body = !content.data ? teleWait({ header, sorry: content.sorry })
+  const body = !content.data ? teleWait({ header, ...content })
     : telePage({ data: content.data, matches: content.matches, country: state.country, en: lang() === "en",
       header: content.notice ? [...header, teleNotice(content.notice)] : header,
       pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
@@ -155,7 +160,7 @@ function phoneHome(state, content, { caps = [], insets = {}, device }) {
 function homeTree(state, content, { caps, insets, device }) {
   if (device !== "tv") return phoneHome(state, content, { caps, insets, device });
   const ctx = { state, caps, insets };
-  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, { sorry: content.sorry });
+  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, content);
 }
 
 // El menú "Géneros" del Inicio nuevo: lo que el de antes tenía a la vista (mosaicos, Top 10 y Para ver hoy).
@@ -489,7 +494,7 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
   // primera vez: la bienvenida desde el primer cuadro (no espera la clave ni la carga del "open")
   if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: true });
   const main = !route || route.name === "main";
-  if (state.constsError && !(main && RETRYABLE[state.constsError])) return constsPage(state.constsError);
+  if (state.constsError && !main) return constsPage(state.constsError);
   const capList = Array.isArray(caps) ? caps : [];
   const where = { caps: capList, insets: insets || {}, device };
   // antes de estar listo, el Inicio es la carga del diseño
@@ -501,13 +506,13 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  const lost = noSession(state);
+  const lost = state.constsError ? blocked(state.constsError) : state.loadError ? { sorry: NO_HOME } : null;
   if (!state.account && !lost) return waiting();
   // sin sesión o sin catálogo: la copia guardada con el aviso y Reintentar, o la página de fallo con la frase
   const content = () => {
-    const c = homeContent(lost ? { ...state, homeError: lost[0] } : state, full.home);
-    const sorry = lost || (state.homeError && !state.home?.length ? NO_HOME : null);
-    return !sorry ? c : c.data ? { ...c, notice: sorry } : { sorry };
+    const c = homeContent(state, full.home);
+    const fail = lost || (state.homeError && !state.home?.length ? { sorry: NO_HOME } : null);
+    return !fail ? c : c.data ? { ...c, notice: fail } : fail;
   };
   const home = () => homeTree(state, content(), where);
   let tree, broken = false;
@@ -517,11 +522,12 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
       : home();
   } catch (e) { // la vista falló: la página de fallo del diseño, con Reintentar
     try { kino.log("error: inicio: " + String(e?.stack || e)); } catch (_) { /* sin log */ }
-    tree = homeTree(state, { sorry: NO_HOME }, where);
+    tree = homeTree(state, lost || { sorry: NO_HOME }, where);
     broken = true;
   }
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
-  else if (broken || lost || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
+  else if (broken || (state.constsError ? canRetry(state.constsError) : state.loadError || (state.homeError && !state.home?.length))) tree.every = { ms: RETRY_MS, event: "homeRetry" };
+  else if (state.constsError) { /* reintentar solo no serviría */ }
   else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta: primero, se pintó sin él
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
@@ -537,11 +543,12 @@ const CONSTS_MSG = {
   update_kino: ["Actualiza Kino para seguir usando TeleLatino TV.", "Update Kino to keep using TeleLatino TV."], // respaldo: constsPage manda este código a updateKinoView() (página completa)
   session_expired: ["La sesión venció. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."],
 };
+const constsMsg = (code) => CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
 function constsPage(code) {
   if (code === "update_kino") return updateKinoView(); // qué Kino hace falta y dónde actualizarlo
-  const m = CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
+  const m = constsMsg(code);
   return page(bar("TeleLatino", "TeleLatino", closeBtn), [
-    { type: "MaterialBanner", role: "warning", title: "TeleLatino TV no está activo", titleEn: "TeleLatino TV is not active", text: m[0], textEn: m[1] },
+    { type: "MaterialBanner", role: "warning", title: NOT_ACTIVE[0], titleEn: NOT_ACTIVE[1], text: m[0], textEn: m[1] },
     { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
   ]);
 }
@@ -763,7 +770,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "teleLoad": // tic: tele.json de fondo (o el reintento lento)
       return { state: { telePending: false, ...((await refreshTele()) ? { teleAt: Date.now() } : {}) } }; // teleAt: redibuja con lo que llegó
     case "homeRetry": { // tic lento de la página de fallo: catálogo y archivo otra vez (sin vault)
-      if (noSession(state)) { // se pide otra vez; si no sale, la página queda como está (sin constantes solo "retry" puede: el vault pide un toque)
+      if (noAccount(state)) { // se pide otra vez; si no sale, la página queda como está (sin constantes solo "retry" puede: el vault pide un toque)
         const out = await load(undefined);
         return out.state.account ? { state: { ...out.state, loadError: null, constsError: null } } : null;
       }
@@ -810,7 +817,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
     }
     case "toFilter": {
-      if (noSession(state)) return null; // sin sesión no hay filtro
+      if (noAccount(state)) return null; // sin sesión no hay filtro
       if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
       const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };
       const [secs, facets, res] = await Promise.all([filterSections().catch(() => []), filterFacets().catch(() => null), runFilter(filter)]);
@@ -833,6 +840,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "toAdult":
     case "adultUnlock": { // "adultUnlock": el botón del aviso viejo (una pantalla vieja aún puede mandarlo): hace lo mismo que entrar
       forgetOldUnlock();
+      if (noAccount(state)) return null;
       if (!adultsSupported()) return null; // un Kino sin la función no muestra el +18; por si llega igual
       // Bloqueado en Kino: un aviso; "Desbloquear" abre el pedido de código +18 nativo de Kino (adultGate).
       if (!adultsOpen()) return { dialog: {
@@ -871,7 +879,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }
     }
     case "toSettings":
-      return noSession(state) ? null : { route: { push: "settings" } };
+      return noAccount(state) ? null : { route: { push: "settings" } };
     default:
       return null;
   }

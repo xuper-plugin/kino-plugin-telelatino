@@ -436,7 +436,7 @@ test("open sin constantes (vault no disponible) muestra la página de activació
     assert.match(JSON.stringify(await screen({ state: ans.state, route: null })), /pwEnter/); // sin storage: bienvenida primero
     const tree = JSON.stringify(await screen({ state: { ...ans.state, welcomed: true }, route: null, caps: [], insets: {} }));
     assert.match(tree, /miembros del grupo de Kino/);
-    assert.match(tree, /"onPressed":"retry"/);
+    assert.match(tree, /"onTap":"retry"/);
   } finally {
     globalThis.kino = prev;
     _resetConsts();
@@ -513,7 +513,7 @@ test("relayBlock: not_member muestra el aviso del grupo", async () => {
     assert.equal(ans.state.constsError, "not_member");
     const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" }, caps: [], insets: {} }));
     assert.match(tree, /miembros del grupo de Kino/);
-    assert.match(tree, /"onPressed":"retry"/);
+    assert.match(tree, /"onTap":"retry"/);
   });
 });
 
@@ -524,8 +524,9 @@ test("kinoTooOld → updateKinoView", async () => {
     await inRelayMode(async () => {
       const ans = await screenEvent({ name: "open", state: {} });
       assert.equal(ans.state.constsError, "update_kino");
-      const { updateKinoView } = await import("../src/relay/kinoGate.js");
-      assert.deepEqual(await screen({ state: ans.state, route: { name: "main" }, caps: [], insets: {} }), updateKinoView());
+      const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" }, caps: [], insets: {} }));
+      assert.match(tree, /necesitas Kino .* o más reciente/);
+      assert.doesNotMatch(tree, /"retry"/);
     });
   } finally { if (had === undefined) delete globalThis.kino.appVersion; else globalThis.kino.appVersion = had; }
 });

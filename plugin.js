@@ -6424,12 +6424,12 @@ function smallMatch(m, i2) {
 }
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
 var heading = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
-var box2 = (key, wide, titled, onTap, picture, name) => ({ type: "Column", key, gap: 4, ...titled ? {} : { radius: wide ? "large" : "medium" }, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap, children: [
+var box2 = (key, wide, titled2, onTap, picture, name) => ({ type: "Column", key, gap: 4, ...titled2 ? {} : { radius: wide ? "large" : "medium" }, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap, children: [
   picture,
-  ...titled ? [name] : []
+  ...titled2 ? [name] : []
 ] });
-var tile = (key, c, wide, goTitle2, titled) => {
-  const named2 = titled || !c.poster;
+var tile = (key, c, wide, goTitle2, titled2) => {
+  const named2 = titled2 || !c.poster;
   return box2(
     key,
     wide,
@@ -6441,8 +6441,8 @@ var tile = (key, c, wide, goTitle2, titled) => {
 };
 var browseRow = (r) => ({ go: { browse: { ref: r.ref, title: r.title, titleEn: r.titleEn || r.title } } });
 var moreArt = (wide) => wide ? MORE_BACKDROP : MORE_POSTER;
-var rail = (key, items, wide, goTitle2, titled, row) => across(key, wide ? 8 : 0, [
-  ...items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled)),
+var rail = (key, items, wide, goTitle2, titled2, row) => across(key, wide ? 8 : 0, [
+  ...items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled2)),
   ...row?.ref ? [box2(
     key + "-more",
     wide,
@@ -6506,14 +6506,21 @@ function telePage({ data, matches, country, en, header, pin, bottom, adults, goT
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }
-var teleNotice = (sorry) => box("teleNotice", [
+var retryPill = () => box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")]);
+var titled = (title, extra) => title ? [t2(...title, { key: "teleTitle", style: "h3", bold: true, textAlign: "center", ...extra })] : [];
+var teleNotice = ({ title, sorry, retry = true }) => box("teleNotice", [
+  ...titled(title, { padding: { top: 8, ...PAD } }),
   t2(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 8, bottom: 8, ...PAD } }),
-  box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])
+  ...retry ? [retryPill()] : []
 ], { bottom: 12 });
-function teleWait({ header, sorry }) {
+function teleWait({ header, title, sorry, retry = true }) {
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
   const row = (k) => ({ type: "Row", key: "teleSkRow" + k, gap: 12, padding: PAD, children: [0, 1, 2].map((i2) => block(`teleSk${k}-${i2}`, 160, 96)) });
-  const items = sorry ? [t2(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 48, bottom: 16, ...PAD } }), box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])] : [
+  const items = sorry ? [
+    ...titled(title, { padding: { top: 48, ...PAD } }),
+    t2(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: title ? 12 : 48, bottom: 16, ...PAD } }),
+    ...retry ? [retryPill()] : []
+  ] : [
     box("teleSkSet", [block("teleSkTv", 240)], { start: 12, end: 12 }),
     box("teleSkCard", [block("teleSkMatch", 160)], { top: 16, ...PAD }),
     box("teleSkHead1", [block("teleSkTitle1", 24, 160)], { top: 24, bottom: 8, ...PAD }),
@@ -6556,6 +6563,7 @@ var button = (key, es, en, onTap, positioned) => ({
   onTap,
   children: [t2(es, en, { style: "label", bold: true, maxLines: 1 })]
 });
+var retryButton = () => ({ ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } });
 function bar(c, current) {
   const items = [
     ["search", "Buscar", "Search"],
@@ -6728,9 +6736,10 @@ function teleTvView(ctx, { data, matches, en, notice }) {
     ...n ? set(data.hero, i2, en) : [],
     ...n > 1 ? [dots(n, i2)] : []
   ] };
-  const warn = notice ? [{ type: "Row", key: "teleNotice", gap: 16, crossAxisAlignment: "center", padding: { start: SIDE, end: SIDE, bottom: 8 }, children: [
-    t2(...notice, { key: "teleSorry", style: "p", maxLines: 2 }),
-    { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } }
+  const warn = notice ? [{ type: "Column", key: "teleNotice", gap: 8, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: [
+    ...notice.title ? [t2(...notice.title, { key: "teleTitle", style: "h4", bold: true, maxLines: 1 })] : [],
+    t2(...notice.sorry, { key: "teleSorry", style: "p", maxLines: 3 }),
+    ...notice.retry === false ? [] : [{ type: "Row", key: "teleRetry", children: [retryButton()] }]
   ] }] : [];
   const head = [entry, ...warn, ...countries2(data.paises, state.country)];
   const rows = data.rows.map((r) => [heading2("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
@@ -6738,16 +6747,18 @@ function teleTvView(ctx, { data, matches, en, notice }) {
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   const tree = screen(c, {}, [...head, ...rows.flat()]);
   if (!n) openOn(first ? "tvMatch" : data.novela ? "tvNovela" : "tvNav-home", tree);
+  if (notice && notice.retry !== false) openOn("retry", tree);
   return openOn("tvNav-" + state.tvFrom, tree);
 }
-function teleTvWait(ctx, { sorry }) {
+function teleTvWait(ctx, { title, sorry, retry = true }) {
   const c = caps(ctx);
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
   const line2 = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
   const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
   const body = sorry ? [
-    t2(...sorry, { key: "teleSorry", style: "h4", padding: { top: 48, bottom: 16, start: SIDE, end: SIDE } }),
-    line2("Retry", { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 }, autofocus: true })
+    ...title ? [t2(...title, { key: "teleTitle", style: "h2", bold: true, padding: { top: 48, start: SIDE, end: SIDE } })] : [],
+    t2(...sorry, { key: "teleSorry", style: "h4", padding: { top: title ? 12 : 48, bottom: 16, start: SIDE, end: SIDE } }),
+    ...retry ? [line2("Retry", { ...retryButton(), autofocus: true })] : []
   ] : [
     line2("Set", block("tvSkTv", 320, 560), block("tvSkMatch", 160, 320)),
     ...[1, 2].flatMap((k) => [line2("Head" + k, block("tvSkTitle" + k, 24, 240)), line2("Row" + k, ...[0, 1, 2, 3, 4, 5].map((i2) => block(`tvSk${k}-${i2}`, 160, 96)))])
@@ -7072,9 +7083,11 @@ var askPin = (device) => device !== "tv" && (() => {
 var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
 var RETRY_MS2 = 3 * 60 * 1e3;
 var NO_HOME = ["No se pudo cargar el cat\xE1logo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
+var NOT_ACTIVE = ["TeleLatino TV no est\xE1 activo", "TeleLatino TV is not active"];
 var NO_ACTIVATION = ["No se pudo activar TeleLatino TV. Revisa tu internet y valida tu Telegram en Kino.", "Could not activate TeleLatino TV. Check your internet and validate your Telegram in Kino."];
-var RETRYABLE = { unavailable: NO_HOME, session_expired: NO_HOME, not_available: NO_ACTIVATION };
-var noSession = (state) => state.loadError ? NO_HOME : RETRYABLE[state.constsError] || null;
+var blocked = (code) => code === "update_kino" ? { title: ["Actualiza Kino", "Update Kino"], sorry: [updateKinoTextIn("es"), updateKinoTextIn("en")], retry: false } : { title: NOT_ACTIVE, sorry: code === "not_available" ? NO_ACTIVATION : constsMsg(code) };
+var canRetry = (code) => !["not_member", "region", "update_kino"].includes(code) && hasConsts();
+var noAccount = (state) => !!(state.loadError || state.constsError);
 var keptHome = () => {
   const sn = readHomeSnap();
   return sn ? { home: sn.home, featured: sn.featured } : {};
@@ -7106,7 +7119,7 @@ function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
     // end: el Close flotante de Kino
     children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, menuButton]
   }] : [];
-  const body = !content.data ? teleWait({ header, sorry: content.sorry }) : telePage({
+  const body = !content.data ? teleWait({ header, ...content }) : telePage({
     data: content.data,
     matches: content.matches,
     country: state.country,
@@ -7124,7 +7137,7 @@ function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
 function homeTree(state, content, { caps: caps2, insets, device }) {
   if (device !== "tv") return phoneHome(state, content, { caps: caps2, insets, device });
   const ctx = { state, caps: caps2, insets };
-  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, { sorry: content.sorry });
+  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, content);
 }
 function genresPage(state) {
   return page(bar2("G\xE9neros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
@@ -7491,7 +7504,7 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
   if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: !state.ready || !!state.bgLoad });
   if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: true });
   const main = !route || route.name === "main";
-  if (state.constsError && !(main && RETRYABLE[state.constsError])) return constsPage(state.constsError);
+  if (state.constsError && !main) return constsPage(state.constsError);
   const capList = Array.isArray(caps2) ? caps2 : [];
   const where = { caps: capList, insets: insets || {}, device };
   const waiting = () => main ? homeTree(state, {}, where) : page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -7502,12 +7515,12 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  const lost = noSession(state);
+  const lost = state.constsError ? blocked(state.constsError) : state.loadError ? { sorry: NO_HOME } : null;
   if (!state.account && !lost) return waiting();
   const content = () => {
-    const c = homeContent(lost ? { ...state, homeError: lost[0] } : state, full.home);
-    const sorry = lost || (state.homeError && !state.home?.length ? NO_HOME : null);
-    return !sorry ? c : c.data ? { ...c, notice: sorry } : { sorry };
+    const c = homeContent(state, full.home);
+    const fail = lost || (state.homeError && !state.home?.length ? { sorry: NO_HOME } : null);
+    return !fail ? c : c.data ? { ...c, notice: fail } : fail;
   };
   const home3 = () => homeTree(state, content(), where);
   let tree, broken = false;
@@ -7518,12 +7531,13 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
       kino.log("error: inicio: " + String(e?.stack || e));
     } catch (_) {
     }
-    tree = homeTree(state, { sorry: NO_HOME }, where);
+    tree = homeTree(state, lost || { sorry: NO_HOME }, where);
     broken = true;
   }
   if (tree.every) {
-  } else if (broken || lost || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
-  else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" };
+  } else if (broken || (state.constsError ? canRetry(state.constsError) : state.loadError || state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
+  else if (state.constsError) {
+  } else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" };
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
@@ -7538,11 +7552,12 @@ var CONSTS_MSG = {
   // respaldo: constsPage manda este código a updateKinoView() (página completa)
   session_expired: ["La sesi\xF3n venci\xF3. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."]
 };
+var constsMsg = (code) => CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
 function constsPage(code) {
   if (code === "update_kino") return updateKinoView();
-  const m = CONSTS_MSG[code] || ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
+  const m = constsMsg(code);
   return page(bar2("TeleLatino", "TeleLatino", closeBtn), [
-    { type: "MaterialBanner", role: "warning", title: "TeleLatino TV no est\xE1 activo", titleEn: "TeleLatino TV is not active", text: m[0], textEn: m[1] },
+    { type: "MaterialBanner", role: "warning", title: NOT_ACTIVE[0], titleEn: NOT_ACTIVE[1], text: m[0], textEn: m[1] },
     { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
   ]);
 }
@@ -7770,7 +7785,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return { state: { telePending: false, ...await refreshTele() ? { teleAt: Date.now() } : {} } };
     // teleAt: redibuja con lo que llegó
     case "homeRetry": {
-      if (noSession(state)) {
+      if (noAccount(state)) {
         const out = await load2(void 0);
         return out.state.account ? { state: { ...out.state, loadError: null, constsError: null } } : null;
       }
@@ -7823,7 +7838,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
     }
     case "toFilter": {
-      if (noSession(state)) return null;
+      if (noAccount(state)) return null;
       if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
       const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };
       const [secs, facets, res] = await Promise.all([filterSections().catch(() => []), filterFacets().catch(() => null), runFilter(filter)]);
@@ -7846,6 +7861,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "toAdult":
     case "adultUnlock": {
       forgetOldUnlock();
+      if (noAccount(state)) return null;
       if (!adultsSupported()) return null;
       if (!adultsOpen()) return { dialog: {
         title: "Contenido para adultos",
@@ -7897,7 +7913,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
     }
     case "toSettings":
-      return noSession(state) ? null : { route: { push: "settings" } };
+      return noAccount(state) ? null : { route: { push: "settings" } };
     default:
       return null;
   }

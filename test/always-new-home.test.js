@@ -293,8 +293,7 @@ for (const device of DEVICES) {
     assert.match(said(tree).text, /internet.*Telegram/);
     assert.match(said(tree).textEn, /internet.*Telegram/);
     assert.ok(byKey(tree, "retry"));
-    assert.deepEqual(tree.every, { ms: 180000, event: "homeRetry" });
-    assert.equal(await screenEvent({ name: "homeRetry", state: st, device }), null); // a tick cannot open the vault
+    assert.equal(tree.every, undefined); // a tick cannot open the vault
     net.down = false; net.vault = null;
     const back = await open(device, "retry", st);
     assert.ok(back.account && !back.constsError);
@@ -313,16 +312,6 @@ for (const device of DEVICES) {
     net.down = false;
     const back = { ...st, ...(await screenEvent({ name: "homeRetry", state: st, device })).state };
     assert.ok(back.account && !back.constsError);
-  });
-
-  test(`${device}: session_expired draws the design; codes only a person can solve keep their page`, async () => {
-    const tree = await draw({ ready: true, welcomed: true, account: null, constsError: "session_expired" }, device);
-    design(tree, device, "session_expired");
-    assert.ok(said(tree));
-    for (const code of ["not_member", "region"]) {
-      const page = await draw({ ready: true, welcomed: true, account: null, constsError: code }, device);
-      assert.equal(byKey(page, ROOT[device]), undefined, code);
-    }
   });
 
   test(`${device}: catalogue failed with a kept file: the copy with the notice and Retry`, async () => {
@@ -349,4 +338,53 @@ test("a file dated in the future is not kept for good", async () => {
   net.tele = teleFile(0, { hero: many(50, 5) });
   assert.equal(await refreshTele(true), true);
   assert.equal(readTele().hero[0].id, hex(50));
+});
+
+// ── every constsError on the first page: the design, with that code's title, sentence and button ──
+const { updateKinoView } = await import("../src/relay/kinoGate.js");
+const NOT_ACTIVE = ["TeleLatino TV no está activo", "TeleLatino TV is not active"];
+const GENERIC = ["No se pudo activar TeleLatino TV. Reintenta.", "Could not activate TeleLatino TV. Retry."];
+const CODES = {
+  not_member: ["TeleLatino TV solo funciona para miembros del grupo de Kino en Telegram.", "TeleLatino TV only works for members of Kino's Telegram group."],
+  not_available: ["No se pudo activar TeleLatino TV. Revisa tu internet y valida tu Telegram en Kino.", "Could not activate TeleLatino TV. Check your internet and validate your Telegram in Kino."],
+  region: ["TeleLatino TV no está disponible en tu región.", "TeleLatino TV is not available in your region."],
+  session_expired: ["La sesión venció. Pulsa Reintentar para reconectarte.", "The session expired. Tap Retry to reconnect."],
+  unavailable: GENERIC,
+  something_new: GENERIC,
+  update_kino: null,
+};
+const PERSON_ONLY = ["not_member", "region", "update_kino"];
+
+for (const device of DEVICES) {
+  for (const [code, words] of Object.entries(CODES)) {
+    for (const kept of [false, true]) {
+      test(`${device}: ${code} ${kept ? "with a kept copy" : "with nothing kept"}: the design with its words and button`, async () => {
+        if (kept) await keep();
+        const st = { ready: true, welcomed: true, account: null, constsError: code };
+        const tree = await draw(st, device);
+        design(tree, device, code);
+        const old = updateKinoView().body.children;
+        const [title, sentence] = words ? [NOT_ACTIVE, words] : [1, 2].map((i) => [old[i].text, old[i].textEn]);
+        for (const [key, want] of [["teleTitle", title], ["teleSorry", sentence]]) assert.deepEqual([byKey(tree, key).text, byKey(tree, key).textEn], want);
+        const button = byKey(tree, "retry");
+        if (code === "update_kino") assert.equal(button, undefined);
+        else {
+          assert.equal(button.onTap.event || button.onTap, "retry");
+          if (device === "tv") assert.deepEqual(nodes(tree).filter((n) => n.autofocus).map((n) => n.key), ["retry"]);
+        }
+        if (kept) assert.ok(row(tree, device, "cine"));
+        // the slow retry only where a tick can succeed: not what only the person can solve, and not without constants (the vault needs a press)
+        assert.deepEqual(tree.every, PERSON_ONLY.includes(code) ? undefined : { ms: 180000, event: "homeRetry" });
+        store.delete("tltv:consts"); _resetConsts();
+        assert.equal((await draw(st, device)).every, undefined);
+        assert.ok(countNodes(tree) <= 590);
+      });
+    }
+  }
+}
+
+test("without a session the menu entries do not push a page of their own", async () => {
+  for (const name of ["toFilter", "toSettings", "toAdult"]) {
+    assert.equal(await screenEvent({ name, state: { ready: true, account: null, constsError: "not_member" }, adultsUnlocked: true }), null, name);
+  }
 });

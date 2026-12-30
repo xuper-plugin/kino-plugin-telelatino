@@ -193,17 +193,21 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }
 
-/** El aviso sobre una copia guardada: la misma frase y Reintentar de la página de fallo. */
-export const teleNotice = (sorry) => box("teleNotice", [
+const retryPill = () => box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")]);
+const titled = (title, extra) => (title ? [t(...title, { key: "teleTitle", style: "h3", bold: true, textAlign: "center", ...extra })] : []);
+/** El aviso sobre una copia guardada: el mismo título, frase y Reintentar de la página de fallo. */
+export const teleNotice = ({ title, sorry, retry = true }) => box("teleNotice", [
+  ...titled(title, { padding: { top: 8, ...PAD } }),
   t(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 8, bottom: 8, ...PAD } }),
-  box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])], { bottom: 12 });
+  ...(retry ? [retryPill()] : [])], { bottom: 12 });
 
 /** El cuerpo mientras no hay nada que mostrar: bloques grises donde irán el televisor, el partido y las filas, o una frase y Reintentar. */
-export function teleWait({ header, sorry }) {
+export function teleWait({ header, title, sorry, retry = true }) {
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });
   const row = (k) => ({ type: "Row", key: "teleSkRow" + k, gap: 12, padding: PAD, children: [0, 1, 2].map((i) => block(`teleSk${k}-${i}`, 160, 96)) });
   const items = sorry
-    ? [t(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 48, bottom: 16, ...PAD } }), box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])]
+    ? [...titled(title, { padding: { top: 48, ...PAD } }),
+      t(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: title ? 12 : 48, bottom: 16, ...PAD } }), ...(retry ? [retryPill()] : [])]
     : [box("teleSkSet", [block("teleSkTv", 240)], { start: 12, end: 12 }), box("teleSkCard", [block("teleSkMatch", 160)], { top: 16, ...PAD }),
       box("teleSkHead1", [block("teleSkTitle1", 24, 160)], { top: 24, bottom: 8, ...PAD }), row(1),
       box("teleSkHead2", [block("teleSkTitle2", 24, 160)], { top: 24, bottom: 8, ...PAD }), row(2)];

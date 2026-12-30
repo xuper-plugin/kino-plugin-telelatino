@@ -79,7 +79,7 @@ export function updateKinoView() {
   };
 }
 
-function updateKinoTextIn(lng) {
+export function updateKinoTextIn(lng) {
   const need = minKino();
   return lng === "en"
     ? `TeleLatino TV needs Kino ${need} or newer. Open Settings ▸ App ▸ Settings for all profiles ▸ Updates and tap "Check for updates".`
