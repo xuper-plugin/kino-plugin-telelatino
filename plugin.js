@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.15.3";
+var PLUGIN_VERSION = "0.15.4";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -6320,14 +6320,13 @@ var brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "cen
   same2("Latino", { style: "h3", bold: true, color: "primary" })
 ] });
 var menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Men\xFA", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
-var teleMenu = (adults) => {
+var teleMenu = ({ genres, account, adults }) => {
   const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
-  return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
-    item("G\xE9neros", "Genres", "toGenres"),
-    item("Filtrar", "Filter", "toFilter"),
-    ...adults ? [item("+18", "+18", "toAdult")] : [],
-    item("Ajustes", "Settings", "toSettings")
-  ] };
+  const items = [
+    ...genres ? [item("G\xE9neros", "Genres", "toGenres")] : [],
+    ...account ? [item("Filtrar", "Filter", "toFilter"), ...adults ? [item("+18", "+18", "toAdult")] : [], item("Ajustes", "Settings", "toSettings")] : []
+  ];
+  return items.length ? { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items } : null;
 };
 var TW = 388;
 var TH = 277;
@@ -6490,7 +6489,7 @@ var pinRow = (logo) => ({
 });
 var NODE_BUDGET = 560;
 var countNodes = (n) => Array.isArray(n) ? n.reduce((a, x2) => a + countNodes(x2), 0) : n && typeof n === "object" ? (n.type ? 1 : 0) + Object.values(n).reduce((a, x2) => a + countNodes(x2), 0) : 0;
-function telePage({ data, matches, country, en, header, pin, bottom, adults, goTitle: goTitle2 }) {
+function telePage({ data, matches, country, en, header, pin, bottom, menu, goTitle: goTitle2 }) {
   const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
   const others = rest.slice(0, 10);
   const head = [
@@ -6499,7 +6498,7 @@ function telePage({ data, matches, country, en, header, pin, bottom, adults, goT
     ...first ? [matchCard(first), ...others.length ? [across("matches", 8, others.map(smallMatch), { padding: { top: 12, ...PAD } })] : []] : data.novela ? [novelaCard(data.novela, goTitle2)] : [],
     ...pin ? [pinRow(pin)] : [],
     ...countries(data.paises, country, goTitle2),
-    teleMenu(adults)
+    ...menu ? [menu] : []
   ];
   const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle2, false, r)]);
   let used = countNodes(head) + rows.reduce((n, r) => n + countNodes(r), 0) + 4;
@@ -6564,7 +6563,8 @@ var button = (key, es, en, onTap, positioned) => ({
   children: [t2(es, en, { style: "label", bold: true, maxLines: 1 })]
 });
 var retryButton = () => ({ ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } });
-function bar(c, current) {
+function bar(c, state, current) {
+  const shown = (id) => state.constsError ? id === "home" : id !== "menu" || !state.loadError || !!state.home?.length;
   const items = [
     ["search", "Buscar", "Search"],
     ["home", "Inicio", "Home"],
@@ -6574,7 +6574,7 @@ function bar(c, current) {
     ["anime", "Anime", "Anime"],
     ["menu", "Men\xFA", "Menu"]
   ];
-  return { type: "Row", key: "tvNav", gap: 4, positioned: { top: 18, right: SIDE - 8 }, children: items.map(([id, es, en]) => {
+  return { type: "Row", key: "tvNav", gap: 4, positioned: { top: 18, right: SIDE - 8 }, children: items.filter(([id]) => shown(id)).map(([id, es, en]) => {
     const key = "tvNav-" + id;
     const action = id === "search" ? { go: c.searchHere ? { search: { q: "" } } : { searchScreen: true } } : { event: "nav." + id };
     return { type: "Stack", key, radius: "medium", onTap: open(key, action), children: [
@@ -6731,7 +6731,7 @@ function teleTvView(ctx, { data, matches, en, notice }) {
   const entry = { type: "Stack", key: "tvEntry", children: [
     img2(CLEAR, `${W}:${H}`, { key: "tvBox" }),
     mark(H),
-    bar(c, "home"),
+    bar(c, state, "home"),
     ...first ? [...match(first), ...rest.slice(0, 2).map((m, k) => line("tvNext-" + k, m, { positioned: at2(602, 266 + 52 * k, 310, 44) }))] : data.novela ? novela(data.novela) : [],
     ...n ? set(data.hero, i2, en) : [],
     ...n > 1 ? [dots(n, i2)] : []
@@ -6754,7 +6754,7 @@ function teleTvWait(ctx, { title, sorry, retry = true }) {
   const c = caps(ctx);
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
   const line2 = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
-  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
+  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, ctx.state || {}, "home")] };
   const body = sorry ? [
     ...title ? [t2(...title, { key: "teleTitle", style: "h2", bold: true, padding: { top: 48, start: SIDE, end: SIDE } })] : [],
     t2(...sorry, { key: "teleSorry", style: "h4", padding: { top: title ? 12 : 48, bottom: 16, start: SIDE, end: SIDE } }),
@@ -6780,7 +6780,7 @@ function teleLiveView(ctx, { matches }) {
     children: [boxes[k], boxes[k + 1] || { type: "SizedBox", key: "tvGamesGap", weight: 1 }]
   });
   return screen(c, { onBack: "nav.home" }, [
-    { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "envivo")] },
+    { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, ctx.state || {}, "envivo")] },
     heading2("tvGamesT", "Partidos en vivo y por jugar", "Matches: live and upcoming"),
     ...rows.length ? rows : [t2("Ahora no hay partidos.", "There are no matches right now.", { key: "tvNoGames", color: "muted", padding: { x: SIDE } })]
   ]);
@@ -6806,21 +6806,25 @@ function exploreView(ctx, parts) {
 }
 function menuView(ctx) {
   const c = caps(ctx);
+  const lost = !!ctx.state?.loadError;
   const tile2 = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin2(es, en, "title"), onTap });
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp2(8 + c.insets.left), end: sp2(8 + c.insets.right) }, children: [
     { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin2("M\xE1s", "More") },
     // el Inicio no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
-    tile2("menu-genres", "movie", "G\xE9neros", "Genres", "toGenres"),
-    tile2("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"),
-    tile2("menu-explore", "tune", "Explorar", "Explore", "nav.explore"),
-    tile2("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
-    ...adultsSupported() ? [tile2("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
+    ...ctx.state?.home?.length ? [tile2("menu-genres", "movie", "G\xE9neros", "Genres", "toGenres")] : [],
+    ...lost ? [] : [
+      tile2("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"),
+      tile2("menu-explore", "tune", "Explorar", "Explore", "nav.explore"),
+      tile2("menu-settings", "settings", "Ajustes", "Settings", "toSettings")
+    ],
+    ...!lost && adultsSupported() ? [tile2("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
     // +18: solo si Kino informa su bloqueo
   ] };
   return tvShell(ctx, { section: "menu", body, root: rootOf("menu") });
 }
 function tvMain(ctx, parts) {
   const id = ctx.state && ctx.state.tvSection || "home";
+  if (ctx.state?.loadError && (id === "explore" || id === "menu" && !ctx.state.home?.length)) return parts.home();
   if (id === "menu") return menuView(ctx);
   if (id === "envivo") return teleLiveView(ctx, { matches: parts.matches });
   if (id === "explore") return exploreView(ctx, parts);
@@ -7012,7 +7016,7 @@ var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find(
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var heading3 = (es, en) => t3(es, en, { style: "h4", bold: true });
 var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
-function genreTiles(rows) {
+function genreTiles(rows, adults = adultsSupported()) {
   const tile2 = (r) => {
     const label = t3(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
     const ball = { type: "Column", mainAxisAlignment: "center", crossAxisAlignment: "center", positioned: { left: 0, top: 0, right: 0, bottom: 0 }, children: [t3("\u26BD", "\u26BD", { style: "hero" })] };
@@ -7043,7 +7047,7 @@ function genreTiles(rows) {
       t3("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
-  return [heading3("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile2), ...adultsSupported() ? [adultTile] : []] }];
+  return [heading3("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile2), ...adults ? [adultTile] : []] }];
 }
 var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function top10Rows(items) {
@@ -7111,13 +7115,15 @@ function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
     labelTextEn: "Search",
     onPressed: { go: caps2.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
+  const menu = teleMenu({ genres: !!state.home?.length, account: !noAccount(state), adults: adultsSupported() });
+  const menuBtns = menu ? [menuButton] : [];
   const header = immersive ? [{
     type: "Row",
     key: "header",
     crossAxisAlignment: "center",
     padding: { top: SPACING2.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 },
     // end: el Close flotante de Kino
-    children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, menuButton]
+    children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, ...menuBtns]
   }] : [];
   const body = !content.data ? teleWait({ header, ...content }) : telePage({
     data: content.data,
@@ -7126,13 +7132,13 @@ function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
     en: lang() === "en",
     header: content.notice ? [...header, teleNotice(content.notice)] : header,
     pin: askPin(device) && !homeBusy(state) ? LOGO : null,
-    adults: adultsSupported(),
+    menu,
     goTitle,
     bottom: immersive ? SPACING2.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24
   });
-  if (!content.data) body.items.push(teleMenu(adultsSupported()));
+  if (!content.data && menu) body.items.push(menu);
   if (immersive) return { type: "Scaffold", immersive: true, body };
-  return { type: "Scaffold", appBar: { ...bar2("TeleLatino", "TeleLatino", closeBtn), divider: false, title: brand(), actions: [search3, menuButton] }, body };
+  return { type: "Scaffold", appBar: { ...bar2("TeleLatino", "TeleLatino", closeBtn), divider: false, title: brand(), actions: [search3, ...menuBtns] }, body };
 }
 function homeTree(state, content, { caps: caps2, insets, device }) {
   if (device !== "tv") return phoneHome(state, content, { caps: caps2, insets, device });
@@ -7140,7 +7146,7 @@ function homeTree(state, content, { caps: caps2, insets, device }) {
   return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, content);
 }
 function genresPage(state) {
-  return page(bar2("G\xE9neros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
+  return page(bar2("G\xE9neros", "Genres", backBtn), [...genreTiles(state.home, adultsSupported() && !noAccount(state)).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 var TMDB_BD = "https://image.tmdb.org/t/p/w780";
 var TMDB_PS = "https://image.tmdb.org/t/p/w342";
@@ -7525,7 +7531,7 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
   const home3 = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
-    tree = device === "tv" ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home: home3, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] }) : home3();
+    tree = device === "tv" && !state.constsError ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home: home3, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] }) : home3();
   } catch (e) {
     try {
       kino.log("error: inicio: " + String(e?.stack || e));
