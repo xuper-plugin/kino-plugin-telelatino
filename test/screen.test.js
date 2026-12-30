@@ -59,11 +59,10 @@ test("open activa el trial anónimo, carga las filas reales del portal y main di
   assert.deepEqual(ans.state.home.map((r) => r.title), ["2026 Películas", "Telenovelas"]);
   const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
   assert.match(tree, /titleRail/);
-  // Configuración (sin icono en el UI, pero el handler/página siguen): sesión anónima y días de prueba
+  // Configuración (sin icono en el UI, pero el handler/página siguen): sesión anónima
   assert.deepEqual((await screenEvent({ name: "toSettings", state: ans.state })).route, { push: "settings" });
   const set = JSON.stringify(await screen({ state: ans.state, route: { name: "settings" } }));
-  assert.match(set, /días restantes/);
-  assert.match(set, /"text":"3"/);
+  assert.doesNotMatch(set, /días|days|prueba|trial/i, "ya no se anuncian días de prueba");
   assert.match(set, /Sesión anónima/);
 });
 

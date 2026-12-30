@@ -46,13 +46,6 @@ function gridPage(appBar, children) {
   return { type: "Scaffold", appBar, body: { type: "Column", key: "gridPage", flex: 1, padding: { compact: 16, expanded: 32 }, gap: 16, children } };
 }
 
-function fmtPortalDay(s) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
-}
-
-
-
 // ── Home helpers ──
 
 const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
@@ -412,24 +405,6 @@ function settingsPage(a) {
       t("TeleLatino TV · plugin de Kino", "TeleLatino TV · Kino plugin", { style: "caption", color: "muted", textAlign: "center" }),
     ]);
   }
-  const until = fmtPortalDay(a.memberUntil);
-  const days = a.remainingDays;
-  const membershipCard = days != null && days > 0
-    ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
-        { type: "Column", padding: 16, gap: 12, children: [
-          { type: "Row", mainAxisAlignment: "spaceBetween", children: [
-            t("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
-            ...(until ? [t("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []),
-          ] },
-          { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
-            t(String(days), String(days), { style: "hero", bold: true }),
-            t("días restantes", "days left", { color: "muted" }),
-          ] },
-          { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, days / 3)) },
-        ] },
-      ] }
-    : { type: "MaterialBanner", role: "warning", title: "Prueba vencida", titleEn: "Trial expired",
-        text: "Se acabaron los 3 días de esta sesión.", textEn: "This session's 3 days are over." };
   const children = [
     { type: "Card", key: "account", radius: "large", background: "surface", children: [
       { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
@@ -440,7 +415,6 @@ function settingsPage(a) {
         ] },
       ] },
     ] },
-    membershipCard,
   ];
   children.push(t("TeleLatino TV · plugin de Kino", "TeleLatino TV · Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar("Configuración", "Settings", backBtn), children);

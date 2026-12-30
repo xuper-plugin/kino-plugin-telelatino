@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.15.0";
+var PLUGIN_VERSION = "0.15.1";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -7082,10 +7082,6 @@ function page(appBar, children) {
 function gridPage(appBar, children) {
   return { type: "Scaffold", appBar, body: { type: "Column", key: "gridPage", flex: 1, padding: { compact: 16, expanded: 32 }, gap: 16, children } };
 }
-function fmtPortalDay(s) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
-}
 var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
@@ -7521,28 +7517,6 @@ function settingsPage(a) {
       t3("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" })
     ]);
   }
-  const until = fmtPortalDay(a.memberUntil);
-  const days = a.remainingDays;
-  const membershipCard = days != null && days > 0 ? { type: "Card", key: "membership", radius: "large", background: "surface", children: [
-    { type: "Column", padding: 16, gap: 12, children: [
-      { type: "Row", mainAxisAlignment: "spaceBetween", children: [
-        t3("Prueba gratis", "Free trial", { style: "caption", color: "muted" }),
-        ...until ? [t3("hasta el " + until, "until " + until, { style: "caption", color: "muted" })] : []
-      ] },
-      { type: "Row", crossAxisAlignment: "end", gap: 8, children: [
-        t3(String(days), String(days), { style: "hero", bold: true }),
-        t3("d\xEDas restantes", "days left", { color: "muted" })
-      ] },
-      { type: "LinearProgressIndicator", key: "trialbar", value: Math.max(0, Math.min(1, days / 3)) }
-    ] }
-  ] } : {
-    type: "MaterialBanner",
-    role: "warning",
-    title: "Prueba vencida",
-    titleEn: "Trial expired",
-    text: "Se acabaron los 3 d\xEDas de esta sesi\xF3n.",
-    textEn: "This session's 3 days are over."
-  };
   const children = [
     { type: "Card", key: "account", radius: "large", background: "surface", children: [
       { type: "Row", padding: 16, gap: 12, crossAxisAlignment: "center", children: [
@@ -7552,8 +7526,7 @@ function settingsPage(a) {
           t3("TeleLatino TV", "TeleLatino TV", { style: "caption", color: "muted" })
         ] }
       ] }
-    ] },
-    membershipCard
+    ] }
   ];
   children.push(t3("TeleLatino TV \xB7 plugin de Kino", "TeleLatino TV \xB7 Kino plugin", { style: "caption", color: "muted", textAlign: "center" }));
   return page(bar2("Configuraci\xF3n", "Settings", backBtn), children);
