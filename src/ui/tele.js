@@ -193,6 +193,11 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }
 
+/** El aviso sobre una copia guardada: la misma frase y Reintentar de la página de fallo. */
+export const teleNotice = (sorry) => box("teleNotice", [
+  t(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 8, bottom: 8, ...PAD } }),
+  box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])], { bottom: 12 });
+
 /** El cuerpo mientras no hay nada que mostrar: bloques grises donde irán el televisor, el partido y las filas, o una frase y Reintentar. */
 export function teleWait({ header, sorry }) {
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });

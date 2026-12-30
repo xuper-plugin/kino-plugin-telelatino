@@ -222,3 +222,58 @@ test("TV with nothing but the live agenda: the match is the big picture and take
   assert.equal(byKey(tree, "tvMatch").autofocus, true);
   assert.equal(byKey(tree, "tvShot"), undefined);
 });
+
+// ── loadError: the session cannot be had (no network and an expired or missing one) ──
+async function offline(device, kept) {
+  if (kept) { net.tele = teleFile(); await open(device); }
+  resetSession(); net.down = true; calls = [];
+  const st = await open(device, "open", { welcomed: true });
+  assert.ok(st.loadError && !st.account);
+  return st;
+}
+const sorry = (t) => nodes(t).filter((n) => n.key === "teleSorry").length;
+
+for (const device of DEVICES) {
+  test(`${device}: load error with nothing kept: the design with one sentence and Retry`, async () => {
+    const tree = await draw(await offline(device, false), device);
+    design(tree, device, "load error");
+    assert.equal(sorry(tree), 1);
+    assert.equal(byKey(tree, "retry").onTap.event || byKey(tree, "retry").onTap, "retry");
+    assert.equal(nodes(tree).filter((n) => n.type === "MaterialBanner").length, 0);
+    assert.deepEqual(tree.every, { ms: 180000, event: "homeRetry" });
+  });
+
+  for (const [what, drop] of [["file and rows", null], ["only the file", "homeSnap"], ["only the rows", "tltv:tele"]]) {
+    test(`${device}: load error with ${what} kept: the copy, the notice and Retry`, async () => {
+      net.tele = teleFile(); await open(device);
+      if (drop) { store.delete(drop); resetTele(); }
+      const tree = await draw(await offline(device, false), device);
+      design(tree, device, what);
+      const row = (k) => byKey(tree, device === "tv" ? `tvr-${k}-row` : `rrow-${k}`);
+      assert.ok(row(drop === "tltv:tele" ? "Fila_0" : "cine"), what);
+      assert.equal(sorry(tree), 1);
+      assert.ok(byKey(tree, "retry"));
+      assert.ok(countNodes(checkScreenTree(tree, "es", undefined, { apiVersion: 35 }).tree) <= 590);
+    });
+  }
+
+  test(`${device}: Retry after a load error asks for the session again and the error is gone`, async () => {
+    const st = await offline(device, true);
+    net.down = false; calls = [];
+    const back = await open(device, "retry", st);
+    assert.ok(back.account && !back.loadError);
+    assert.ok(calls.some((u) => epOf(u) === "v8/active"), calls.join());
+    const tree = await draw(back, device);
+    design(tree, device, "back");
+    assert.equal(sorry(tree), 0);
+  });
+
+  test(`${device}: a load error is tried again by itself with the page open`, async () => {
+    const st = await offline(device, false);
+    assert.equal(await screenEvent({ name: "homeRetry", state: st, device }), null);
+    net.down = false;
+    const back = { ...st, ...(await screenEvent({ name: "homeRetry", state: st, device })).state };
+    assert.ok(back.account && back.home.length && !back.loadError);
+    assert.equal(sorry(await draw(back, device)), 0);
+  });
+}

@@ -24,7 +24,7 @@ import { navEvent, secMore } from "./tv/nav.js";
 import { fitList, STATE_BUDGET } from "./fitState.js";
 import { utf8Encode } from "./crypto.js";
 import { COUNTRIES, readTele, teleStale, refreshTele, teleFromRows, teleData } from "./tele.js";
-import { telePage, teleWait, teleMenu, menuButton, brand as teleBrand } from "./ui/tele.js";
+import { telePage, teleWait, teleNotice, teleMenu, menuButton, brand as teleBrand } from "./ui/tele.js";
 import { teleTvView, teleTvWait } from "./ui/teleTv.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
@@ -134,7 +134,8 @@ function phoneHome(state, content, { caps = [], insets = {}, device }) {
     padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 }, // end: el Close flotante de Kino
     children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, menuButton] }] : [];
   const body = !content.data ? teleWait({ header, sorry: content.sorry })
-    : telePage({ data: content.data, matches: content.matches, country: state.country, en: lang() === "en", header,
+    : telePage({ data: content.data, matches: content.matches, country: state.country, en: lang() === "en",
+      header: content.notice ? [...header, teleNotice(content.notice)] : header,
       pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
       bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24 });
   // sin datos no hay tarjetas, pero el menú de la cabecera sigue abriendo
@@ -487,14 +488,16 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
   // antes de estar listo, el Inicio es la carga del diseño
   const waiting = () => (main ? homeTree(state, {}, where) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]));
   if (!state.ready) return waiting();
-  if (state.loadError) {
+  if (state.loadError && !main) {
     return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
       { type: "MaterialBanner", role: "error", title: "Sin conexión con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  if (!state.account) return waiting();
-  const home = () => homeTree(state, homeContent(state, full.home), where);
+  if (!state.account && !state.loadError) return waiting();
+  // sin sesión (loadError): la copia guardada con el aviso y Reintentar, o la página de fallo
+  const content = () => (state.loadError ? { ...homeContent({ ...state, homeError: state.loadError }, full.home), notice: NO_HOME } : homeContent(state, full.home));
+  const home = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
     tree = device === "tv"
@@ -506,7 +509,7 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
     broken = true;
   }
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
-  else if (broken || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
+  else if (broken || state.loadError || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
   else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta: primero, se pintó sin él
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
@@ -614,8 +617,9 @@ async function load(hint, { snap = false, direct = false } = {}) {
     const ok = Array.isArray(home.home) && home.home.length > 0;
     if (ok && !sn) writeHomeSnap(home);
     return { state: { ready: true, account: c.sess.meta, ...home, ...pend, enrichPending: ok && !home.fromCache, livePending: ok && !!home.fromCache } };
-  } catch (e) {
-    return { state: { ready: true, account: null, loadError: errorText(e) } };
+  } catch (e) { // sin sesión: el Inicio se dibuja con lo que haya guardado (tele.json y el snapshot)
+    const sn = readHomeSnap();
+    return { state: { ready: true, account: null, loadError: errorText(e), ...(sn ? { home: sn.home, featured: sn.featured } : {}) } };
   }
 }
 
@@ -704,7 +708,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, loadError: out.state.loadError || null, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
@@ -730,7 +734,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "bgLoad": { // tic: conexión/trial + home mientras se ve la bienvenida
       if (!state.bgLoad) return null;
       const out = await load(state.mintBlock, { snap: true });
-      return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
+      return { state: { ...out.state, loadError: out.state.loadError || null, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
       return enrichTick(state);
@@ -747,7 +751,11 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return liveTick(state);
     case "teleLoad": // tic: tele.json de fondo (o el reintento lento)
       return { state: { telePending: false, ...((await refreshTele()) ? { teleAt: Date.now() } : {}) } }; // teleAt: redibuja con lo que llegó
-    case "homeRetry": { // tic lento de la página de fallo: catálogo y archivo otra vez (sin vault ni sesión nueva)
+    case "homeRetry": { // tic lento de la página de fallo: catálogo y archivo otra vez (sin vault)
+      if (state.loadError) { // sin sesión: se pide otra vez; si no sale, la página queda como está
+        const out = await load(undefined);
+        return out.state.account ? { state: { ...out.state, loadError: null } } : null;
+      }
       const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
       const r = await loadHome(Date.now() + 12000, false, null, hc);
       if (r.homeError || !r.home?.length) return { state: { homeError: r.homeError || state.homeError || null, teleAt: Date.now() } };

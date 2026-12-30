@@ -154,7 +154,7 @@ const screen = (c, root, children) => ({ type: "Scaffold", ...(c.immersive ? { i
   body: { type: "SingleChildScrollView", key: "tvHome", gap: 0, children: [...children, { type: "SizedBox", key: "tvEnd", h: 24 }] } });
 
 /** El Inicio de la TV. `data` = readTele(), `matches` la agenda en vivo. */
-export function teleTvView(ctx, { data, matches, en }) {
+export function teleTvView(ctx, { data, matches, en, notice }) {
   const c = caps(ctx), state = ctx.state || {};
   const i = data.hero[state.teleHero] ? state.teleHero : 0, n = data.hero.length;
   const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
@@ -167,7 +167,10 @@ export function teleTvView(ctx, { data, matches, en }) {
     ...(n ? set(data.hero, i, en) : []),
     ...(n > 1 ? [dots(n, i)] : []),
   ] };
-  const head = [entry, ...countries(data.paises, state.country)];
+  // sin sesión: la copia guardada, con el aviso y Reintentar bajo la entrada
+  const warn = notice ? [{ type: "Row", key: "teleNotice", gap: 16, crossAxisAlignment: "center", padding: { start: SIDE, end: SIDE, bottom: 8 }, children: [
+    t(...notice, { key: "teleSorry", style: "p", maxLines: 2 }), { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } }] }] : [];
+  const head = [entry, ...warn, ...countries(data.paises, state.country)];
   const rows = data.rows.map((r) => [heading("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
   let used = countNodes(head) + rows.reduce((k, r) => k + countNodes(r), 0) + 3; // 3: Scaffold, scroll y el espacio del final
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());

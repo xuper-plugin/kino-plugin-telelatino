@@ -6506,6 +6506,10 @@ function telePage({ data, matches, country, en, header, pin, bottom, adults, goT
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
 }
+var teleNotice = (sorry) => box("teleNotice", [
+  t2(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 8, bottom: 8, ...PAD } }),
+  box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])
+], { bottom: 12 });
 function teleWait({ header, sorry }) {
   const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
   const row = (k) => ({ type: "Row", key: "teleSkRow" + k, gap: 12, padding: PAD, children: [0, 1, 2].map((i2) => block(`teleSk${k}-${i2}`, 160, 96)) });
@@ -6712,7 +6716,7 @@ var screen = (c, root, children) => ({
   ...root,
   body: { type: "SingleChildScrollView", key: "tvHome", gap: 0, children: [...children, { type: "SizedBox", key: "tvEnd", h: 24 }] }
 });
-function teleTvView(ctx, { data, matches, en }) {
+function teleTvView(ctx, { data, matches, en, notice }) {
   const c = caps(ctx), state = ctx.state || {};
   const i2 = data.hero[state.teleHero] ? state.teleHero : 0, n = data.hero.length;
   const [first, ...rest] = [...matches.filter((m) => m.state === "in"), ...matches.filter((m) => m.state === "pre")];
@@ -6724,7 +6728,11 @@ function teleTvView(ctx, { data, matches, en }) {
     ...n ? set(data.hero, i2, en) : [],
     ...n > 1 ? [dots(n, i2)] : []
   ] };
-  const head = [entry, ...countries2(data.paises, state.country)];
+  const warn = notice ? [{ type: "Row", key: "teleNotice", gap: 16, crossAxisAlignment: "center", padding: { start: SIDE, end: SIDE, bottom: 8 }, children: [
+    t2(...notice, { key: "teleSorry", style: "p", maxLines: 2 }),
+    { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 } }
+  ] }] : [];
+  const head = [entry, ...warn, ...countries2(data.paises, state.country)];
   const rows = data.rows.map((r) => [heading2("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
   let used = countNodes(head) + rows.reduce((k, r) => k + countNodes(r), 0) + 3;
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
@@ -7096,7 +7104,7 @@ function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
     matches: content.matches,
     country: state.country,
     en: lang() === "en",
-    header,
+    header: content.notice ? [...header, teleNotice(content.notice)] : header,
     pin: askPin(device) && !homeBusy(state) ? LOGO : null,
     adults: adultsSupported(),
     goTitle,
@@ -7481,14 +7489,15 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
   const where = { caps: capList, insets: insets || {}, device };
   const waiting = () => main ? homeTree(state, {}, where) : page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
   if (!state.ready) return waiting();
-  if (state.loadError) {
+  if (state.loadError && !main) {
     return page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [
       { type: "MaterialBanner", role: "error", title: "Sin conexi\xF3n con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  if (!state.account) return waiting();
-  const home3 = () => homeTree(state, homeContent(state, full.home), where);
+  if (!state.account && !state.loadError) return waiting();
+  const content = () => state.loadError ? { ...homeContent({ ...state, homeError: state.loadError }, full.home), notice: NO_HOME } : homeContent(state, full.home);
+  const home3 = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
     tree = device === "tv" ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home: home3, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] }) : home3();
@@ -7501,7 +7510,7 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
     broken = true;
   }
   if (tree.every) {
-  } else if (broken || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
+  } else if (broken || state.loadError || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
   else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" };
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
@@ -7603,7 +7612,8 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
     if (ok && !sn) writeHomeSnap(home3);
     return { state: { ready: true, account: c.sess.meta, ...home3, ...pend, enrichPending: ok && !home3.fromCache, livePending: ok && !!home3.fromCache } };
   } catch (e) {
-    return { state: { ready: true, account: null, loadError: errorText(e) } };
+    const sn = readHomeSnap();
+    return { state: { ready: true, account: null, loadError: errorText(e), ...sn ? { home: sn.home, featured: sn.featured } : {} } };
   }
 }
 async function enrichTick(state = {}) {
@@ -7691,7 +7701,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const welcomed = isWelcomed();
       const done = (out2) => {
         const w = isWelcomed();
-        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, loadError: out2.state.loadError || null, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       let lazy = null;
@@ -7726,7 +7736,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "bgLoad": {
       if (!state.bgLoad) return null;
       const out = await load2(state.mintBlock, { snap: true });
-      return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
+      return { state: { ...out.state, loadError: out.state.loadError || null, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
       return enrichTick(state);
@@ -7749,6 +7759,10 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return { state: { telePending: false, ...await refreshTele() ? { teleAt: Date.now() } : {} } };
     // teleAt: redibuja con lo que llegó
     case "homeRetry": {
+      if (state.loadError) {
+        const out = await load2(void 0);
+        return out.state.account ? { state: { ...out.state, loadError: null } } : null;
+      }
       const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
       const r = await loadHome(Date.now() + 12e3, false, null, hc);
       if (r.homeError || !r.home?.length) return { state: { homeError: r.homeError || state.homeError || null, teleAt: Date.now() } };
