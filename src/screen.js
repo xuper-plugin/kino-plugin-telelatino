@@ -9,22 +9,23 @@ import { lang } from "./relay/config.js";
 import { kinoTooOld, updateKinoView } from "./relay/kinoGate.js";
 import { home, featured, browse } from "./catalog.js";
 import { makeTmdb, esTitle } from "./tmdb.js";
-import { cachedArt, rememberArt, saveArt, cachedLogo, rememberLogo, saveLogos } from "./artCache.js";
+import { cachedArt, rememberArt, saveArt } from "./artCache.js";
 import { PortalError } from "./portal.js";
 import { LOGO } from "./logo.js";
 import { filterSections, filterFacets, filterResults, DEFAULT_SECTION } from "./filters.js";
 import { adultCategories, adultTitles, adultSearch } from "./adult.js";
 import { KOFI, CAFECITO, paywallView, isWelcomed, markWelcomed } from "./paywall.js";
 import { refreshConsts, hasConsts, constsFresh } from "./consts.js";
-import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroup, oneGroupRows } from "./homeCache.js";
+import { fetchHomeCache, liveRow, writeLiveCache, readLiveCache, oneGroupRows } from "./homeCache.js";
 import { liveNow } from "./live.js";
 import { tvMain } from "./tv/home.js";
 import { navSection } from "./tv/shell.js";
 import { navEvent, secMore } from "./tv/nav.js";
 import { fitList, STATE_BUDGET } from "./fitState.js";
 import { utf8Encode } from "./crypto.js";
-import { COUNTRIES, readTele, teleStale, refreshTele } from "./tele.js";
-import { telePage, menuButton, brand as teleBrand } from "./ui/tele.js";
+import { COUNTRIES, readTele, teleStale, refreshTele, teleFromRows, teleData } from "./tele.js";
+import { telePage, teleWait, teleMenu, menuButton, brand as teleBrand } from "./ui/tele.js";
+import { teleTvView, teleTvWait } from "./ui/teleTv.js";
 
 const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 
@@ -50,7 +51,6 @@ function gridPage(appBar, children) {
 
 const fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 const goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
-const titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
 const heading = (es, en) => t(es, en, { style: "h4", bold: true });
 // Rosa sólido 1x1 (#EC407A): el background de una caja solo acepta roles de color, así que para el rosa del tile +18 usamos una imagen.
 const PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
@@ -77,22 +77,6 @@ function genreTiles(rows) {
 }
 
 const isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
-
-// Fila de partidos en vivo con tarjetas propias (escudo vs escudo + nombres); go.play reproduce el canal al tocar.
-function footballSection(row) {
-  // fallback balón: si el escudo no carga (URL muerta del portal) o no hay, dibuja ⚽ en vez de la imagen rota.
-  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t("⚽", "⚽", { style: "h3" })] };
-  const logo = (u, alt) => ({ type: "Image", ...(String(u).startsWith("https://") ? { url: u } : {}), aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
-  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
-    logo(crest, name), t(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" }) ] });
-  const card = (m) => ({ type: "Card", key: "live-" + m.id, radius: "large", background: "surfaceVariant",
-    onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
-    children: [...(m.league ? [t(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : []),
-      { type: "Row", align: "center", padding: 12, gap: 4, children: [
-      teamCol(m.crestA, m.teamA), t("vs", "vs", { color: "muted", bold: true }), teamCol(m.crestB, m.teamB) ] }] });
-  return [heading(row.title, row.titleEn || row.title),
-    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card) }];
-}
 
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
@@ -121,95 +105,49 @@ const askPin = (device) => device !== "tv" && (() => { try { return !globalThis.
 // Kino atiende una llamada a la vez y descarta un go.addShortcut que llega más de 5 s después del toque: la tarjeta espera a
 // que el home no tenga tics de fondo pendientes, así "Agregar" nunca queda en fila detrás de uno.
 const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
-// plano a propósito (Column, sin Card): Kino limita la profundidad de nodos
-const pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
-  { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
-    { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
-    { type: "Text", key: "home-pin-h", style: "p", bold: true, flex: 1, text: "Agrega TeleLatino TV a tu pantalla de inicio", textEn: "Add TeleLatino TV to your home screen" },
-  ] },
-  { type: "Text", key: "home-pin-s", style: "caption", color: "muted", text: "Ábrelo de un toque, sin buscarlo en Kino.", textEn: "Open it with one tap, without looking for it in Kino." },
-  { type: "Row", key: "home-pin-b", fill: true, justify: "end", gap: 8, children: [
-    { type: "TextButton", key: "home-pin-no", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } },
-    { type: "Button", variant: "primary", key: "home-pin-yes", icon: "add", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } },
-  ] },
-] });
+// ── Inicio: siempre "la tele en vivo" ──
 
-function homePage(state, caps = [], insets = {}, device, agenda = state.home) {
-  const immersive = caps.includes("immersive");
-  const top = Number(insets.top) || 0;
+const RETRY_MS = 3 * 60 * 1000; // con la página abierta, lo que falló se vuelve a pedir solo
+const NO_HOME = ["No se pudo cargar el catálogo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
+const NO_TITLES = ["No hay títulos por ahora.", "No titles for now."];
+
+/**
+ * Lo que dibuja el Inicio: `{ data, matches }` (el archivo, completado o reemplazado por las filas del catálogo) o, si no hay nada,
+ * `{ sorry }` (una frase) y sin ella la carga. `agenda` son las filas con la agenda en vivo completa.
+ */
+function homeContent(state, agenda) {
   const rows = Array.isArray(state.home) ? state.home : null;
-  const featured = Array.isArray(state.featured) ? state.featured : [];
-  const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
-    onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
-  const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-
-  // Con tele.json (solo teléfono): el Inicio "la tele en vivo"; sin él, todo lo de abajo sigue igual.
-  const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
-  if (tele) return teleHome({ ...state, home: agenda }, tele, { immersive, insets, device, search });
-
-  const heroH = immersive ? fit(top + 440) : 280;
-  const slides = featured.map((f) => ({
-    type: "heroCard", key: "hero-" + f.id, title: f.title, h: heroH, image: f.backdrop,
-    text: [f.year, f.genre].filter(Boolean).join(" · ") + (f.score ? ` · ★ ${f.score.toFixed(1)}` : ""),
-    buttons: [
-      { type: "ElevatedButton", icon: "play", labelText: "Ver ahora", labelTextEn: "Watch now", onPressed: { go: { play: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
-      { type: "TextButton", labelText: "Detalles", labelTextEn: "Details", onPressed: { go: { title: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
-    ],
-  }));
-  const pager = { type: "PageView", key: "featured", autoPlayMs: 6000, viewportFraction: 1, children: slides };
-  const heroKids = [];
-  if (slides.length) heroKids.push(pager);
-  else if (immersive) heroKids.push({ type: "Column", background: "surface", h: fit(top + 56), children: [] });
-  if (immersive) {
-    const y = top + 8;
-    const pill = (key, extra, children) => ({ type: "Row", key, gap: 4, crossAxisAlignment: "center", h: 48, radius: "full", background: "surface",
-      padding: { top: 0, bottom: 0, start: 12, end: 16 }, ...extra, children });
-    heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
-      { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
-        { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search] },
-        { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] },
-      ] },
-    );
-  }
-
-  const children = [];
-  const pin = askPin(device) && !homeBusy(state); // una vez, solo en el celular, ya dentro (esta vista es la del home con sesión)
-  if (pin && !immersive) children.push(pinInvite()); // con barra: lo primero bajo ella
-  if (heroKids.length) children.push({ type: "Stack", key: "hero", ...(slides.length ? { h: heroH } : {}), children: heroKids });
-  if (pin && immersive) children.push(pinInvite()); // inmersivo: la cabecera flota sobre el hero, la tarjeta va justo debajo
-  if (state.homeError) {
-    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el catálogo", titleEn: "Could not load the catalog", text: state.homeError });
-    children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
-  } else if (!rows) {
-    for (let i = 0; i < 3; i++) children.push({ type: "Skeleton", key: "sk" + i, shape: "card" });
-  } else if (!rows.length) {
-    children.push(t("No hay títulos por ahora", "No titles for now", { color: "muted" }));
-  } else {
-    const railOrLive = (r, size) => isLiveRow(r) ? footballSection(r) : [titleRail(r, size)];
-    children.push(...genreTiles(rows));
-    children.push(...railOrLive(rows[0], "large"));
-    children.push(...top10Rows(state.top10), ...picksRow(state.picks));
-    for (const r of rows.slice(1)) children.push(...railOrLive(r, "medium"));
-  }
-  const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...(immersive ? { padding: { bottom: 32 } } : {}), children }] };
-  return immersive
-    ? { type: "Scaffold", immersive: true, body }
-    : { type: "Scaffold", appBar: { ...bar("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search, filter] }, body };
+  const matches = (Array.isArray(agenda) ? agenda : []).find(isLiveRow)?.items || [];
+  const data = teleData(readTele(), teleFromRows(rows, state.featured));
+  if (data.hero.length || data.rows.length || data.paises.length || data.novela || matches.some((m) => m.state)) return { data, matches }; // la tarjeta solo dibuja partidos con state
+  return { sorry: state.homeError ? NO_HOME : rows ? NO_TITLES : null };
 }
 
 const SPACING = [0, 4, 8, 12, 16, 24, 32, 48];
-function teleHome(state, data, { immersive, insets, device, search }) {
+/** El Inicio del teléfono con `content` (homeContent). */
+function phoneHome(state, content, { caps = [], insets = {}, device }) {
+  const immersive = caps.includes("immersive");
   const top = Number(insets.top) || 0;
+  const search = { type: "IconButton", icon: "search", labelText: "Buscar", labelTextEn: "Search",
+    onPressed: { go: caps.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } } };
   const header = immersive ? [{ type: "Row", key: "header", crossAxisAlignment: "center",
     padding: { top: SPACING.find((v) => v >= top + 8) || 48, bottom: 12, start: 16, end: 48 }, // end: el Close flotante de Kino
     children: [{ ...teleBrand(), flex: 1 }, { ...search, key: "teleSearch" }, menuButton] }] : [];
-  const live = state.home.find(isLiveRow);
-  const body = telePage({ data, matches: live ? live.items : [], country: state.country, en: lang() === "en", header,
-    pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
-    bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24 });
+  const body = !content.data ? teleWait({ header, sorry: content.sorry })
+    : telePage({ data: content.data, matches: content.matches, country: state.country, en: lang() === "en", header,
+      pin: askPin(device) && !homeBusy(state) ? LOGO : null, adults: adultsSupported(), goTitle,
+      bottom: immersive ? SPACING.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24 });
+  // sin datos no hay tarjetas, pero el menú de la cabecera sigue abriendo
+  if (!content.data) body.items.push(teleMenu(adultsSupported()));
   if (immersive) return { type: "Scaffold", immersive: true, body };
   return { type: "Scaffold", appBar: { ...bar("TeleLatino", "TeleLatino", closeBtn), divider: false, title: teleBrand(), actions: [search, menuButton] }, body };
+}
+
+/** El Inicio en el teléfono o la TV. */
+function homeTree(state, content, { caps, insets, device }) {
+  if (device !== "tv") return phoneHome(state, content, { caps, insets, device });
+  const ctx = { state, caps, insets };
+  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, { sorry: content.sorry });
 }
 
 // El menú "Géneros" del Inicio nuevo: lo que el de antes tenía a la vista (mosaicos, Top 10 y Para ver hoy).
@@ -217,12 +155,8 @@ function genresPage(state) {
   return page(bar("Géneros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 
-// el fondo de un título para la cabecera de TV (focusData), corto porque el estado de Kino tope 64 KB: de TMDB solo "/<id>.jpg"
+// el fondo de un título para la TV, corto porque el estado de Kino tope 64 KB: de TMDB solo "/<id>.jpg"
 export const TMDB_BD = "https://image.tmdb.org/t/p/w780";
-const TMDB_LG = "https://image.tmdb.org/t/p/w500";
-const lgOf = (u) => (typeof u === "string" && u.startsWith(TMDB_LG + "/") ? u.slice(TMDB_LG.length) : undefined); // el logo del título, corto como bd (home.json trae la URL completa)
-// el de home.json primero; si no trae, el ya pintado o el de la cache de logos (tic logoEnrich)
-const lgField = (i) => { const p = lgOf(i.logo) || i.lg || (i.kind !== "live" && cachedLogo(i.id)); return typeof p === "string" && p ? { lg: p } : {}; };
 // El estado tiene tope de 64 KB y ~200 títulos: cada uno se guarda compacto y screen() lo rearma igual antes de dibujar. Póster TMDB
 // w342 como "/<id>.jpg"; el ref "v:<id>:<1 película|0 serie>" se omite cuando se deduce; en vivo, el póster que repite el escudo.
 const TMDB_PS = "https://image.tmdb.org/t/p/w342";
@@ -246,8 +180,8 @@ export function unpackItem(i) {
 }
 const mapItems = (rows, f) => (Array.isArray(rows) ? rows.map((r) => (r && Array.isArray(r.items) ? { ...r, items: r.items.map(f) } : r)) : rows);
 const mapList = (l, f) => (Array.isArray(l) ? l.map(f) : l);
-// destacado: solo lo que dibujan el hero y la cabecera de TV (sin overview, poster, backdropLarge ni la URL del logo, ya en lg)
-const slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...(f.score ? { score: f.score } : {}), genre: f.genre, backdrop: f.backdrop, ...lgField(f) });
+// destacado: solo lo que dibuja el televisor (sin overview, poster, backdropLarge ni logo)
+const slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...(f.score ? { score: f.score } : {}), genre: f.genre, backdrop: f.backdrop });
 const bdOf = (u) => (typeof u !== "string" ? undefined : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : undefined); // shortcut: un fondo que no es de TMDB y es largo no se guarda
 
 export function slimHome(rows) {
@@ -259,18 +193,18 @@ export function slimHome(rows) {
     const i = r.items.find((x) => x[key] && !featured.some((f) => f.id === x.id));
     if (i && featured.length < 5) {
       featured.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, ...(i.score ? { score: i.score } : {}),
-        backdrop: anyBackdrop ? i.backdropLarge || i.backdrop : i.poster, genre: r.title, ...lgField(i) });
+        backdrop: anyBackdrop ? i.backdropLarge || i.backdrop : i.poster, genre: r.title });
     }
   }
   const seen = new Set();
   const top10 = rows.flatMap((r) => r.items).filter((i) => i.score && i.poster && !seen.has(i.id) && seen.add(i.id))
     .sort((a, b) => b.score - a.score).slice(0, 10)
-    .map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, score: i.score, ...lgField(i) }));
+    .map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, score: i.score }));
   const picks = [], used = new Set(featured.map((f) => f.id));
   for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
     for (const r of rows) {
       const i = r.items.filter((x) => x.backdrop && !used.has(x.id))[0];
-      if (i && picks.length < 8) { used.add(i.id); picks.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, genre: r.title, backdrop: i.backdrop, ...lgField(i) }); }
+      if (i && picks.length < 8) { used.add(i.id); picks.push({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, year: i.year, genre: r.title, backdrop: i.backdrop }); }
     }
   }
   return {
@@ -279,7 +213,6 @@ export function slimHome(rows) {
       id: r.id, title: r.title, titleEn: r.titleEn || r.title, ref: r.ref,
       img: (pick(r, "backdrop") || pick(r, "poster") || {})[pick(r, "backdrop") ? "backdrop" : "poster"] || "",
       items: r.items.slice(0, 15).map((i) => ({ id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: i.poster, year: i.year,
-        ...lgField(i),
         ...(bdOf(i.backdrop) ? { bd: bdOf(i.backdrop) } : {}), // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...(i.kind === "live" ? { teamA: i.teamA, teamB: i.teamB, crestA: i.crestA, crestB: i.crestB, ...(i.league ? { league: i.league } : {}), state: i.state, score: i.score, start: i.start } : {}) })).map(packItem),
     })),
@@ -337,41 +270,6 @@ async function enrichRound(state, key, p) {
   const left = await enrichArt([{ items }], [], undefined, Date.now() + 9000, TMDB_PER_ROUND).catch(() => 0);
   const round = (state[p + "Round"] || 0) + 1, more = left > 0 && round < ENRICH_ROUNDS;
   return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
-}
-// Logos del título (TV con caps focusLogo): tic de fondo "logoEnrich", mismas rondas que enrichRound. Respaldo de home.json: solo
-// los títulos sin `lg` (destacados y filas). El id de TMDB sale de la cache de arte (se busca si falta); lo ya cacheado se pinta sin consultas.
-export async function logoRound(state, tmdb = makeTmdb()) {
-  const p = "logoEnrich", home = state.home;
-  if (!Array.isArray(home) || !home.length) return { state: { [p + "Pending"]: false } };
-  if (state[p + "At"] && Date.now() - state[p + "At"] < TMDB_WINDOW_MS) return null;
-  const seen = new Set(), todo = [];
-  const add = (i) => { if (i && i.id && !i.lg && i.kind !== "live" && !seen.has(i.id)) { seen.add(i.id); if (cachedLogo(i.id) === undefined) todo.push(i); } };
-  (Array.isArray(state.featured) ? state.featured : []).forEach(add);
-  home.forEach((r) => add(r.items && r.items[0]));
-  home.forEach((r) => (r.items || []).forEach(add));
-  const deadline = Date.now() + 9000, cap = todo.slice(0, TMDB_PER_ROUND);
-  let answered = 0;
-  await Promise.all(cap.map(async (i) => {
-    try {
-      let id = (cachedArt(i.id) || {}).tmdbId;
-      if (!id) {
-        const a = await tmdb.artRaw({ title: i.title, year: i.year, kind: i.kind, imdb: i.ids && i.ids.imdb }, deadline);
-        if (a === undefined) return;
-        rememberArt(i.id, a);
-        id = a && a.tmdbId;
-      }
-      const l = id ? await tmdb.logo({ tmdbId: id, kind: i.kind }, deadline) : null;
-      if (l === undefined) return;
-      answered++; rememberLogo(i.id, l);
-    } catch (_) { /* se reintenta en la próxima ronda */ }
-  }));
-  if (answered) { saveLogos(); saveArt(); }
-  const paintLg = (i) => ({ ...i, ...lgField(i) });
-  const round = (state[p + "Round"] || 0) + 1, left = cap.length - answered + (todo.length - cap.length), more = left > 0 && round < ENRICH_ROUNDS;
-  return { state: {
-    home: home.map((r) => ({ ...r, items: (r.items || []).map(paintLg) })),
-    ...(Array.isArray(state.featured) ? { featured: state.featured.map(paintLg) } : {}),
-    [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
 }
 const ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
 
@@ -527,6 +425,7 @@ function adultCatPage(state, id, device) {
 // borra; el ajuste "parental" ya no existe.
 const OLD_ADULT_FLAG = "tltv:adultOk";
 const forgetOldUnlock = () => { try { globalThis.kino?.storage?.remove?.(OLD_ADULT_FLAG); } catch (_) {} };
+const OLD_LOGO_KEY = "tltv:logo1"; // los logos del Inicio de TV de antes (~22 KB): se borran
 const UNLOCK = { go: { adultUnlock: true } }; // abre el pedido de código +18 nativo de Kino (solo desde un toque de la persona)
 /** La sección +18 con el contenido bloqueado en Kino: el aviso y "Desbloquear" (el código de Kino); al aceptarlo Kino redibuja. */
 function adultLockedPage() {
@@ -582,27 +481,37 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
   // primera vez: la bienvenida desde el primer cuadro (no espera la clave ni la carga del "open")
   if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: true });
   if (state.constsError) return constsPage(state.constsError);
-  if (!state.ready) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  const main = !route || route.name === "main";
+  const capList = Array.isArray(caps) ? caps : [];
+  const where = { caps: capList, insets: insets || {}, device };
+  // antes de estar listo, el Inicio es la carga del diseño
+  const waiting = () => (main ? homeTree(state, {}, where) : page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]));
+  if (!state.ready) return waiting();
   if (state.loadError) {
     return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [
       { type: "MaterialBanner", role: "error", title: "Sin conexión con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  if (!state.account) return page(bar("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
-  const capList = Array.isArray(caps) ? caps : [];
-  // TV con tele.json: "la tele en vivo", con la agenda completa como el teléfono
-  const tvData = device === "tv" && !state.homeError && state.home?.length ? readTele() : null;
-  const tree = device === "tv"
-    ? tvMain({ state, caps: capList, insets: insets || {} }, { footballSection, filterPage,
-      tele: tvData && { data: tvData, matches: full.home.find(isLiveRow)?.items || [], en: lang() === "en" } })
-    : homePage(state, capList, insets || {}, device, full.home);
+  if (!state.account) return waiting();
+  const home = () => homeTree(state, homeContent(state, full.home), where);
+  let tree, broken = false;
+  try {
+    tree = device === "tv"
+      ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] })
+      : home();
+  } catch (e) { // la vista falló: la página de fallo del diseño, con Reintentar
+    try { kino.log("error: inicio: " + String(e?.stack || e)); } catch (_) { /* sin log */ }
+    tree = homeTree(state, { sorry: NO_HOME }, where);
+    broken = true;
+  }
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
+  else if (broken || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
+  else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta: primero, se pintó sin él
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" }; // dispara el enriquecido TMDB de fondo una vez
-  else if (state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta o tiene >= 2 h
-  else if (device === "tv" && !tvData && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" }; // logos del título de fondo (los que home.json no trae)
+  else if (teleStale()) tree.every = { ms: RETRY_MS, event: "teleLoad" }; // no llegó: se vuelve a pedir
   return tree;
 }
 
@@ -681,12 +590,14 @@ export async function prefetchHomeSnap() {
 // snap: el open puede usar el snapshot del home; "retry" lo ignora.
 // hint: el bloqueo del mint de esta apertura (código, promesa del código o función que lo saca: mint no lanzado); solo el
 // modo relay lo espera, el directo nunca. direct: prueba el directo aunque el modo relay siga vigente (Reintentar).
+// El tele.json se pide junto con el catálogo (home.json o portal); con snapshot no se espera: sale en el primer tic.
 async function load(hint, { snap = false, direct = false } = {}) {
   const deadline = Date.now() + 15000; // reloj único desde el arranque: activación + carga + enriquecido, con margen bajo los 20s de Kino
   try {
+    try { globalThis.kino?.storage?.remove?.(OLD_LOGO_KEY); } catch (_) { /* sin storage */ }
     const sn = snap ? readHomeSnap() : null;
-    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]); // el JSON baja en paralelo a la activación; el home no espera al portal
-    const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale, telePending: teleStale() }; // tele.json se baja en un tic
+    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache(), sn ? null : refreshTele(direct)]); // los JSON bajan en paralelo a la activación; el home no espera al portal
+    const stale = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale, telePending: !!sn && teleStale() };
     // Dibujo rápido: imágenes del portal, sin TMDB. El enriquecido TMDB corre después en el tic de fondo "enrich".
     const loadH = async () => (sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc));
     if (c.relay) { // modo alterno: catálogo por el backend (src/relay)
@@ -709,12 +620,12 @@ async function load(hint, { snap = false, direct = false } = {}) {
 }
 
 // Tic de fondo (una vez): re-carga el home CON enriquecido TMDB y reemplaza el estado por imágenes livianas, sin bloquear el primer dibujado.
-async function enrichTick(state = {}, device) {
+async function enrichTick(state = {}) {
   const r = await loadHome(Date.now() + 15000, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r); // el snapshot guarda el home ya con pósters TMDB: la próxima apertura sale enriquecida
-  // sin home.json la fila en vivo sale del portal sin state: el teléfono pide aquí su agenda
-  const agenda = !wholeAgenda(device) ? null : (await liveTick({ home: r.home }, device)).state;
+  // sin home.json la fila en vivo sale del portal sin state: aquí se pide la agenda
+  const agenda = (await liveTick({ home: r.home })).state;
   return { state: { ...r, ...agenda, enrichPending: false } };
 }
 
@@ -734,22 +645,19 @@ async function homeRefreshTick(state = {}) {
 // Al abrir: la última fila "En vivo" guardada, si tiene < 15 min (más vieja podría mostrar partidos ya terminados), se pinta
 // ya con el home; el tic liveLoad la reemplaza con la fresca.
 const LIVE_SHOW_MS = 15 * 60 * 1000;
-// La agenda completa (en juego y próximos) es de "la tele en vivo": el teléfono, y la TV cuando tiene tele.json
-const wholeAgenda = (device) => device !== "tv" || !!readTele();
-function withCachedLive(st, device) {
+function withCachedLive(st) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
-  const cached = readLiveCache(LIVE_SHOW_MS);
-  const row = liveRow(wholeAgenda(device) ? cached : oneGroup(cached));
+  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
 
-async function liveTick(state, device) {
+async function liveTick(state) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null); // medido aparte: la sesión (heartbeat/cookies) vs. la programación
     const t1 = Date.now();
-    const live = (await liveNow({ all: wholeAgenda(device) })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: true })).map((i) => ({ ...i, kind: "live" })).slice(0, 15);
     try { kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`); } catch (_) { /* sin log */ }
     writeLiveCache(live);
     const row = liveRow(live);
@@ -796,7 +704,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const retry = name === "retry", t0 = Date.now();
       const rawBlob = () => { try { return JSON.stringify(globalThis.kino.storage.get("tltv:consts")); } catch (_) { return null; } };
       const welcomed = isWelcomed();
-      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state, device), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
+      const done = (out) => { const w = isWelcomed(); return { ...out, state: { ...withCachedLive(out.state), welcomed: w, constsError: out.state.constsError || null, bgLoad: false }, ...(w ? {} : { focus: "pwEnter" }) }; }; // se mira al terminar: Ingresar pudo pulsarse durante la carga // la TV abre con el foco en Ingresar
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       // Con aportes apagados y en directo no se pide identity: load() lo saca solo si cae al relay (una vez por apertura).
       let lazy = null;
@@ -825,7 +733,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
-      return enrichTick(state, device);
+      return enrichTick(state);
     case "homeRefresh":
       return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
     case "pwEnter":
@@ -835,13 +743,17 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "pinNo": // invitación "agrega TeleLatino TV a tu pantalla de inicio" (celular): se pregunta una vez
       try { globalThis.kino.storage.set(PIN_KEY, "1"); } catch { /* sin storage: la tarjeta sigue */ }
       return name === "pinYes" ? { state: { pinDone: 1 }, go: { addShortcut: true } } : { state: { pinDone: 1 } }; // un estado nuevo redibuja sin la tarjeta
-    case "logoEnrich":
-      return logoRound(state);
     case "liveLoad":
-      return liveTick(state, device);
-    case "teleLoad": // tic: tele.json de fondo
-      await refreshTele(); // en la TV, recién llegado el archivo se pide la agenda completa
-      return { state: { telePending: false, ...(device === "tv" && readTele() ? { livePending: true } : {}) } };
+      return liveTick(state);
+    case "teleLoad": // tic: tele.json de fondo (o el reintento lento)
+      return { state: { telePending: false, ...((await refreshTele()) ? { teleAt: Date.now() } : {}) } }; // teleAt: redibuja con lo que llegó
+    case "homeRetry": { // tic lento de la página de fallo: catálogo y archivo otra vez (sin vault ni sesión nueva)
+      const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
+      const r = await loadHome(Date.now() + 12000, false, null, hc);
+      if (r.homeError || !r.home?.length) return { state: { homeError: r.homeError || state.homeError || null, teleAt: Date.now() } };
+      writeHomeSnap(r);
+      return { state: { ...r, telePending: false, enrichPending: !r.fromCache, livePending: true } };
+    }
     case "teleHero": // los puntos de la TV
       return { state: { teleHero: Number(arg ?? value) || 0 } };
     case "country": { // píldora México/España/Brasil: sale de la copia guardada, sin red

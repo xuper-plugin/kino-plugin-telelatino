@@ -420,10 +420,10 @@ function abytes(value, length, title = "") {
   const bytes = isBytes(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message2 = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message = atitle(title) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
-    throw new TypeError(message2);
-  throw new RangeError(message2);
+    throw new TypeError(message);
+  throw new RangeError(message);
 }
 function aexists(instance, checkFinished = true) {
   if (checkFinished !== true && checkFinished !== false)
@@ -2284,10 +2284,10 @@ function abytes3(value, length, title = "") {
   const bytes = isBytes3(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message2 = atitle3(title) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message = atitle3(title) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
-    throw new TypeError(message2);
-  throw new RangeError(message2);
+    throw new TypeError(message);
+  throw new RangeError(message);
 }
 var aobject2 = (value, label) => {
   if (value === null || typeof value !== "object" || Array.isArray(value) || ArrayBuffer.isView(value) || Object.prototype.toString.call(value) !== "[object Object]")
@@ -2440,15 +2440,15 @@ var sbox = /* @__PURE__ */ (() => {
   const t4 = new Uint8Array(256);
   for (let i2 = 0, x2 = 1; i2 < 256; i2++, x2 ^= mul2(x2))
     t4[i2] = x2;
-  const box2 = new Uint8Array(256);
-  box2[0] = 99;
+  const box3 = new Uint8Array(256);
+  box3[0] = 99;
   for (let i2 = 0; i2 < 255; i2++) {
     let x2 = t4[255 - i2];
     x2 |= x2 << 8;
-    box2[t4[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
+    box3[t4[i2]] = (x2 ^ x2 >> 4 ^ x2 >> 5 ^ x2 >> 6 ^ x2 >> 7 ^ 99) & 255;
   }
   clean(t4);
-  return box2;
+  return box3;
 })();
 var invSbox = /* @__PURE__ */ (() => {
   const inv = new Uint8Array(256);
@@ -3284,11 +3284,11 @@ function isTransport(e) {
   return !(e instanceof PortalError) || /^(http|decode)/.test(String(e.returnCode));
 }
 var PortalError = class extends Error {
-  constructor(returnCode, message2, path2) {
-    super(`${path2}: returnCode=${returnCode} ${JSON.stringify(message2)}`);
+  constructor(returnCode, message, path2) {
+    super(`${path2}: returnCode=${returnCode} ${JSON.stringify(message)}`);
     this.name = "PortalError";
     this.returnCode = returnCode;
-    this.detail = message2;
+    this.detail = message;
   }
 };
 function buildRequestBody(sess, endpoint, bean, { authed: authed2 = true, host } = {}) {
@@ -5035,20 +5035,8 @@ function makeTmdb({ now = () => Date.now() } = {}) {
     const r = tv2 ? pickRaw(body, title, "name", "original_name", !hasYear) : pickRaw(body, title, "title", "original_title", !hasYear);
     return r === null ? null : pub(r);
   }
-  async function logo({ tmdbId, kind } = {}, deadline) {
-    if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
-    const body = await read(`/${kind === "series" ? "tv" : "movie"}/${tmdbId}/images`, { include_image_language: "es,en,null" }, deadline);
-    if (body === null) return void 0;
-    const list = (Array.isArray(body.logos) ? body.logos : []).filter((l) => isObj2(l) && typeof l.file_path === "string" && !blank(l.file_path));
-    for (const lang2 of ["es", "en", null]) {
-      const of = list.filter((l) => lang2 === null ? !l.iso_639_1 : l.iso_639_1 === lang2);
-      const pick = of.find((l) => /\.png$/i.test(l.file_path)) || of[0];
-      if (pick) return pick.file_path;
-    }
-    return null;
-  }
   const art = async (q, deadline) => await artRaw(q, deadline) ?? null;
-  return { art, artRaw, logo, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
+  return { art, artRaw, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
 }
 
 // src/vod.js
@@ -5862,35 +5850,6 @@ function saveArt() {
   } catch (_) {
   }
 }
-var LKEY = "tltv:logo1";
-var LMAX = 300;
-var logos = null;
-var loadLogos = () => {
-  if (logos) return logos;
-  logos = /* @__PURE__ */ new Map();
-  try {
-    const o = JSON.parse(store3()?.get(LKEY) || "{}");
-    for (const [k, v] of Object.entries(o)) if (typeof v === "string") logos.set(k, v);
-  } catch (_) {
-  }
-  return logos;
-};
-function cachedLogo(id) {
-  const v = loadLogos().get(String(id));
-  return v === void 0 ? void 0 : v || null;
-}
-function rememberLogo(id, p) {
-  const m = loadLogos(), k = String(id);
-  m.delete(k);
-  m.set(k, typeof p === "string" ? p : "");
-  while (m.size > LMAX) m.delete(m.keys().next().value);
-}
-function saveLogos() {
-  try {
-    store3()?.set(LKEY, JSON.stringify(Object.fromEntries(loadLogos())));
-  } catch (_) {
-  }
-}
 
 // src/homeCache.js
 var HOME_URL = "https://github.com/xuper-plugin/kino-plugin-telelatino/releases/download/home/home.json";
@@ -6244,28 +6203,10 @@ function paywallView(ctx = {}) {
 // src/tv/art.js
 var SCRIM_DOWN = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAABACAMAAACz1PXOAAAAilBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhPH7034AAAALnRSTlMABgwRFx0jKC40OkBFS1FXXWJobnR5f4WLkZacoqits7m/xcrQ1tzi5+3z+f7/wVStEAAAAN5JREFUeNrt1As2QgEABcDbo4SE/EL+Esr+t9c2nHNnFjEJ0GsE1MoA1MoBUCuHQK2MgVqZALVyBNTKFKiVY6BWToBaOQVqZQbUyhlQK3OgVs6BWrkAauUSqJUFUCtXQK1cA7VyA9TKLVArd0CtLIFauQdq5QGolUegVlZArTwBtfIM1MoLUCuvQK28AbXyDtTKB1Arn0CtrIFa+QJqZQPUyjdQKz9ArfwCtbIFamUH1MofUGsIUEsAIABAAIAAAAEAAgAEAAgAEAAgAEAAgAAAAQACAAQACAAQAPCP7AGUwi0VwR7qHwAAAABJRU5ErkJggg==";
 var SCRIM_TOP = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAABACAMAAACz1PXOAAAAwFBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMEApogAAAAQHRSTlMABQsQFhsgJisxNjtBRkxRVlxhZ2xxd3yCh4ySl5qcnqGjpaepq62vsbO1t7m7vb/BxMbIyszO0NLU1tja3N7g3FmP2QAAAOpJREFUeNrtwYNhAAAAA7DOtm3b3v7/aoc0Sf6AWvkFauUHqJVvoFa+gFr5BGrlA6iVd6BW3oBaeQVq5QWolWegVp6AWnkEauUBqJV7oFbugFq5BWrlBqiVa6BWroBauQRq5QKolXOgVs6AWjkFauUEqJVjoFaOgFo5BGrlAKiVfaBW9oBa2QVqZQeolW2gVraAWtkEamUDqJV1oFbWgFpZBWplBaiVZaBWloBaWQRqZQGolXmgVuaAWpkFamUGqJVpoFamgFqZBGplAqiVcaBWxoBaGQVqZQSolWGgVoaAWhkEamUAqBWg1z/c3oHSGYPitgAAAABJRU5ErkJggg==";
-var SCRIM_RIGHT = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAEACAMAAAA0mIA0AAAAilBMVEUNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhMNDhPH7034AAAALnRSTlMAAQwXISw3QkxXYm13go2Yoq24w83Y2tzd3+Hi5OXn6ers7e/x8vT19/n6/P3/IHZCjAAAAIZJREFUeNrtzFkCgVAAAMCnSLZQ2Sn77v7XcwCfPps5wITP+/V83G/Xy/l0POzrarfdrFfLxXxWFvl0Ms5Gw0G/l3aTTjuOWuFXFP4kEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBoOnBF57SBgp9IujEAAAAAElFTkSuQmCC";
-var NUMBERS = [
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAACc0lEQVR42u3aa1LCMBAH8D48AIM9AKMcwAcHEFnAA1ThADh6AHwcQCXHdpoWaNMm2X+q44yz+cxvNs1uOg3ZKOozkug3x3BCNLsaBNl4THrMRiG6wkQ06oNpBk8+odq4RfWkUPP7xzxk7qeFeVBKqdccDh4XeKX0+MrR4BkRLVQ1vohoii7Z+16rDRGB2VoesA4+gkLPj6F18CmUrXUNq09g1dMidB2rHf/B4yL0c0OrnGgQkK1qbLnLpgvFCK0+iC5CsnVYtpuAQjlmfMoNvVKBup0tRLcKBdGnHdli685ssXVmCc3S3dni6s5C4erWtoa0JVs8bSkUnu7a1nxtzRZHWwuFpe3ZYmh7oXB097Zm6sSRLb8e2wvFrxNXtrw6c2XLqyee0E4d+0I7depecI/OXGXm1WPfxJ3aWaQ+HXsf26MX4TrxLppLp0R3AbrfyeIv9Y+sWpfe9cr3CqpU8wtrydcTc5fs8iW0x9bGhyWgT4wH3xGiE2OLbiAdtQ8SiB43Pjk2oE7rv38hUOtPltVx3qDODme/V8J1XB5aH6pDK6j1kx8PzKhuHNaHsC7nXv7PkMC6/idFgK79QRKkHS+b//VGFi1atGjRokWLFi1atGjRokWLFi1atGjRokX/J20b7QvST+C+pH0Zz+1A06N1vbrldr9F5VVds41ggzQstq5Xid31V16vLo1rohmQSmPZtlCPaWw0y+TIoukHXzTyRUhrbtoInkOPXU79cLe7JaRWqqnvub7ZxXqKdXfU/Empt0cCG2uj5v0oHLrqCtuPS3zz92iF3jc0axzUQz4sL3evQt8xw/Prs8GvvL56vhW/AZveFvYaNvu/AAAAAElFTkSuQmCC", "122:198"],
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAAEc0lEQVR42u1aa3LiMAwmYQ+QQg6QbnMASnOALjHQA4S2B0gLB6AdDkAex97Jw8QPyZFDO9PZjf4m31j6JEuWrcnkGnEn3yPO7wfGGIuXt541dlZDW1na4Z2QyWKDn0VMlfiWCr5jkNzTwJ3Wu91ul9jB+crP+7KW4vONDm/Bz6eykyIlwuf1b+t9KctnY0DQE3r1T5tTqUpRw2Oz42pXbUpAGvjKBPZRMDf+vkdvBMxX94x6r0tUcqPu0+rrAUeXmYF3p1r6pTRJii8+NxktmB6gS5/M6Fr3GPPWtuyTSvcFQvipF53Dlk9JSzeLB9CuXp8I6GrxP1CYvZQlcXGIsxMJnQO8RTSrK0k03qY9Mar63NM4I4LLQlOdMfZKRZdHRXWXzBnnzZMZ35R0UVSPbBRXVXesFG9Yl/y1tgDXrAeiv7Y26CpaH0WzD1boTDC8MtsKXPksFsyGy8f7ju32mM+4x38x9gQt0FQ+cNenncdD0Ns5r/prgJNzlyIiyNt5d+YAVu9oc0Bvp8KRZQN63EBa1pyU2lPbAUoRHk5awk9ZM3jxlEebD5CWdQcFF1z8yEkPgY9ivQLrW8ZjNdQpl5N2yMA/VtxhgF5C9nCBvFXwWAXQiVwvQkB17jIdnSu1asrABTwYfVbzPcB6iqKlzd+q/qRTE8CcJ2qRBcLx3Dpc83ehVUlX3wocrcVarh8PdI/zcJmqOfGs13c9HvP2J02tVC/Q+l7gaLUWFMBpVN+HhRCqT7JFMXAmwtC+rHoKH2u2CFreBdC5pPplg6Ar1bvMl0CHcMeA9oX9n0LnMQBdilm1bWWa9iGwQjf9CHt+f8NaFxAdC3WwE88S3TQVhobR0Su8GBXzC3iFdEuYvyX4Emt4jOimZceadD3Oc9Wxzo1naBJfe9Dmjv4wHB2huYVyB6LnNQu0IacSxMfzOc3sV6z8UxTXSnBiasVVf6E1tP8WzVS/KZzhZ4degTrUjBpqYK92pgYL2KulxGBxwV6N6jCwvy2oDgO7eirlcH97JlIO97dHGmkwZ/q5yIIzMmnwTUhGIw25E0hpkYbcCTCS2QhnOc1s5B7lSDMbuT1KSN5GOMsZaYsgnKWkrIRwVjBSkCOcZSR/OThnq6s4W4yc/T+ceSNn/x5nm5/F2fnHcxaNnI2cjZyNnOmcwW9KI2cjZyNnBs4AUQeMDJyBckvljPUOGBk4wyQgcYZJ3MvZOyw7WXeX2T1/y0M2vu07cA1fmDnreQCP7WcduHxcaA/tRgYuiz8OGRmQLy5cy5EB+dJkOkDx7p7Kh9/OCYMDC+QhlyDtpWY0xOzL3X1kO3AgvVlYzll8Dbp9qxnmsAZ97YzotZpfw9pAj7X+DodFS3v97g/ZoPUWfWwer7bDdkkAv20Tk4s3YKBIeSyOhqh+eSz2iVNzcGF37fN5Xdi9blrQLr18CC+fU2R4B5VPsQY377h7qu3Fm/zoOmf2EigDtVay0oZ5LUQe73WvAU8mro3yK/3wObt7oMny5ovm46/LqX8B2uy51b0NBmsAAAAASUVORK5CYII=", "122:198"],
-  ["data:image/png;base64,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", "122:198"],
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAAD50lEQVR42u2aW1bbQAyGkzgLSNssIBQvgIsXQIgCLMBcFhAoCzA0CyjOLLvHNo4vkUa/xvSlJ/PUh35n5h/9UoRHo9GQNRn98zU+TYhWJ4HnS6hc17MBMNHKjo/3MNG1mZ5Ta51Zz11S64fnNOTscQH9cs65t+JfS5vqAnl1rsZXZtWP7nNlVuUJ0U0Nu11qu/ZJc+56cwM9JVo3sNsR0cJ047ct2m2IrnC6e3DnPizCC9lt2OWWmE3bN14uy7XFRE9dekM0Mxht26Uz/NKjbryM9LwXL+fcH9yryYFsA83INtCMbAPNyDbQSc+mJvrApib60KYWOia6C6eJkQ3TEyZeOD3nZMM0Y1Oc5myK0xErG6U5m+I0LxukBdkgHbHxQmnWpjDN2hSl2eyE6akgG6Ml2RgtyYZoPjtRWrApSAs2xWjJphgdibIRWpaN0LJsgPbIBmgpOzFatClEizZFaDE7IXrqka3TsRwvnR77ZKu0x6YA7bEpQCc+2Rrts6lO+2VrtF+2Rie+eGm016Yq7bWpSvuyU6fJL9tPa7L9tCbbT3uzU6MVmyq0YlOFVmyq0Ikm20frsn20LttH67J9tJKdfpq16StKszaFaS47c5jmsjNDabbF26A09wfYjlCas+kHSrM2zVCatWmK0pxNd4TSvGyQZmVvUJpt8VKUZm1KKE385xGMZrNzg9JsdhJKS7Ixms1OlJ7wNgVpwaYgLdgUo4XsBGkhOymBaEn2HKIF2St274tvWHbyuvuPNpFkU4HuPnyINpXoDi5lp0y3vsGL2emhm2/RaovXC+VzZ3O1xeuv99bmY9Jbht56azYHeh32VmZor+O4eJ6BLR6/+RJs8Zj18flwMgmQXWXgrIr2rZ0ujr6oLu0pgM6q96Y4RHYpfFldeQBcxGxZJtg6hN5VbgukXRUyW4J16aHv30NPPuTWAiPW0NvweMfmylKXx6vK53dhWXKmfMnzrLTKsUlQdcjrh9GgypTVRTUOOHpRWq7qimy+9bf9z0FRFtdb89ar1tu+6ezFC/6+ASlHGm62Nrh5TC5nGuj+hVu9G8lfXu7L/33eHWoQlvD73X5D/2GmOw/Rp0b6vFthTk30wZjN90uYvgDf7qdKpzmsph7pI32kj/SR/j9o9bfkKXgSi6ENU2BFO3UXPL9WdDS3Bw0mTI/7rf/ONLDY72Fz07Bk/6NCZpoS7f9ln5rGPKPu0XMyXFrVyT124mUaUI3bm+fW4dio1QGX/enCZPVinvihgjf2meJyoPjmt3PvKZm37gwzB4wzR216YU7yuIHPA2pEPATeN9CBA+ij8c/Ly5PZV9e9YTX1L3BFm7pGbht/AAAAAElFTkSuQmCC", "122:198"],
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAAFHElEQVR42uVa7XniMAwmpQPAlQEozQBcywCFCNoB0pYBAscAlGaAkmTsezBfiSTbkuHufpz/wvtIcmzp1Su3Wpesm/8UjVfUdS8n9gE8K7m3hzEC/5p0LJYlYIAJj5aBAcYcuAfS1Wf8Nj+8Ld0rtfhuTP+qfOuTNW5Mr6pKBCfG2wDwUUlWBgD4q8UAUxG4KgBgSB2fy9A748j1GwAQgo3xJvoW4EWKrlK867HcceP6EJ/SXIze4tMq3vFD4BO05TM5ugRI0JbLN62qLkOnzU/WBnj9a+jsyrbn4ejbv4lGX0yHxmdNh8bnvCfLaYe1BngOR+P7rUIXOC2q0Guc12JFcigBha1CZ8CktVz+uXBClqM3QItBTLL5F7s2C0M/aOFnorOt4SXoScuLTu20qUPRUymagpliYEM/MoSLRQ/oumfJGodOxPSUokGOZsqYCH0Nhs3anoSjSwWallAZ+t/3JdTzwkLDLejXcHQ7EH2NuKntLc7ZbvQ8HH0biL5G3KztYTj6W4GmBViGvkbcrO1+OHoN0O8OHp4sOdhTgNe1AvB0fwna3rHL0AD3KnQmFQxY6kDLd2L9Bmzxf1t+VdXXZvFmL7029KLWx5cLN5yim9tQpG61w9cJLhxwQR9ZGPjPQPQB3g9E79WOSSh6Dx9KyreVHSfB6DLlNk7cfZud64SizdUbewuwq6vAxhW9O2NcgTYb1wlFm7ZkGIze0d9J4J4fjHfC1Ra4SOlZ4+OqUpkKfFFjbQONm/dXletYMFEEXiLXI1C5niHXRyqVaosOzE7IzVWud5CkOVPteh+r3yrl4RkLwbPgwI1xLPeUm10ZtQROVOgpk7+nv6R6bEPELo8E4F0QuNn2+lc7s4cPQeDmm8+abh/WnLtniUO9L+qUZcqmCJTW787w4jCY6Q5GvO8ZLcbmn+/5kaiYihXFwJ3iNa2mbVYYibnIv5nOI+ZUlYiLfMv0a7VJUY1e9Zg7UHA04jSlqjPDiLn9Jass7DcJsdIe4zr9ZGZ1B0+DLh1o5PSkd4S9w4jueiZvPXo08LW85WIytqJhi+gkR9Pm0kKnQdNCp5EWemTTNejbS2UNKgZpJBVOSrruDPqPiGAC8e/Hk7Xf9aKPeYVtOH3oc1LiWj6Gizbijp0Dbo/4d+dSuDkhqkRZdze/frP47pbQesd6sy8jY9UtiWqz70+u6aI3tHa/G+PrjNf27dmhMb4uCfu3ZKYhO75ek8alTQ/LOSuilFkS15mMfEbjHzOGjs1pPu+fflzhxsVXibJTdPhH7DpXBU9jyYj8iFwHVwWmV2DbYP93zurPXoHzefMwD2YInNUOu431DK3DUMPXHs8Xn2NcffsoNfOwvTN14NBypsmOcessd+V6N8CPzqUMu802Yyd2/+Fm9zeWhkbWWUTWLtTV1XRq51jeCJLGItbN7U3Y4/oNnKnQjYaqrXhYQx/XaB71MP1UrHskkjWZns71y5SDb8zs44uUJo3oQd9SKZ9SJbTEzuR7NmbawJX0Y3OyptB4ytGiWGh8y7IiqeKS8uNlmfFPy4tDkXFOjXVUHCbRTmz835ehCqvpvfGZb8v40cHR+ItHEkxcPZtr3z9tY4c6R8+1U4eG79PcDnZ37IamT1e6aQtuET74JzXeHurQnrw3vd+kIvAhdIDpMhdPuBpd2YlvLPOq/NosFyAHW98VJ0KBhH1ZLAW3Wi36JPpR0/P+GHmf47jxD6Ng7ElxGnS7Qdg//0rkN3gCwtjrUSyOAAAAAElFTkSuQmCC", "122:198"],
-  ["data:image/png;base64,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", "122:198"],
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAACLElEQVR42u2aXVLCMBRGg7AAZFgAYBeAyAKEfhUXwCgLQGEBjHYBYLNsJ00rqfQn93bUB+/33DNJTm6SPlyl2uTqn9JOrn1Twg7m8E04/sZ2AlAyK9I0GLh14SGomTriQU+/OO/o1TMva/P5ojD0s/ZOsnUHD2iw1np7HrwD4IEE62QNhJbuAtjTaH0CMMonThxaa73Op84YWusjsMyMR2RYJwCyZdMnnk59ZKt0w6APtloDzrJT6/dKqTkQM+gPK30OMGCjbZluWPT7tLa1ytuwMx39Cd3eGnPHsv3m19qidZ33gBWD3tozxjvf5oT2s0txz1Ee5vfaiqM8vZnMwuln9JTfildglPrh6yE0b8mGpzx7DrBjKVe2WIGn3XtNqpTng9fmoUq514/Hqkp5+ow2/TBtKpX74PtK5Ra/qaXjauUZP5hU5PIYucqbfmUblNen26C8PsMm5bUJGpXXZe6hvDIdUS7KRbkoF+WiXJSLclEuykW5KBflolyUi3JRLspFuSgX5aJclItyUS7KRbkoP6fXSvmwlfIS2l+52e6YrbyEJigvoQnKS2iC8hJrBOUlR4yg3FTLI1v5ZaVSlF+26RwJytMWwPibtKk/HRS1JSAoT6VHxVrxl2bbdPYlTY3+F1tUaKicUuih0zBqVg0K7Darmk5Q2sSzPpunWCdv62IHrf/gXyEOXWwQDvtU2u0RGpFhp8lnrBjJmnzCkeLlenI3G6sfTrvu9U+nZ59JxlcgsQAAAABJRU5ErkJggg==", "122:198"],
-  ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAADGBAMAAADvf4nZAAAAG1BMVEUAAACgcFqgcFqgcFqgcFp7WEhXPzcyJyUNDhOqLEC6AAAACXRSTlMAQIC///////8trPVxAAAFSUlEQVR42uVa63niOhDlVQCwFACJCyCBAi5Yhi3ASSgACAVwEwoAW2Xfzw/A9pyRRmizf65+hhzmKc2ZYVotn9P5n6LNZzAYPIp8mqnszJ76ztj2XN3PqyN+qGonnLgIDlTzvD6m9fUs+67gt/1+/3aDy9Cl2u8nXZzvXfGHFzk4Ouj7+Yql8F+FYF07aSF+bM3c/N8+dfP8mwfO5rncYx9aY/jCDO5yYK23dt0z0SsI1mlsC1vmsuikGbhFeJ4nB82di1n4SCm11vzJTJ+yojPVTgZ0kkXN5HCT6EL4mHd4dDKiEz7mWZpttLYK73M+iyzgXPiUU3xtQ2fCl5ziByv6wqgeCBQvEu4fHOyNHZ2pHuJgnwToBKo+Yi9X48TI63OZ4lofQcK0hYrnqocgXpEInHu9T81ey9CZ16c02hshGhguNjtPt/BRs5HhPbnZecTHTadtxOhj020BvF9fcb0a3g1fNDPthIsP+NakeceR0y5l2T8At4WNPF0h5+SHfqKUagRsjfWGwuN6yLpK/UaiwxkUvq2HDAQsKYpWXtpO5pCBgB3LjEKv/Ln+tgX0++NrUAOqelIP+FwpNpm7NJoEHdFgL9nrl9bThX79+f719Opb0ZWg9Gg468lGHVNJiC5NpRoaJGolGTvoUxs6rHwaUc1MaV7zC4/+Ax2VRTbNpe1fk23xGvS5Hzo0fBpb4h3LswXnuTRTAbry+Izc71jlhs7Js9VA03y484u29XWg6OySTYbPs9fJyPoygVdxW+lg1+YyOKIv8rmCPphf5B59s9M7OLIUcBDSiuroo379mqwQIS3OSZvSHD4+Wu/2nyedfu0+QAUOm4RLTFua4WaYh4GpLgSshznnZnswAuVfTlS7Um4PiEdxFRzMVrQ1kBp+oS1ZIDf8SHsqB8Nj2ge7dRakIiip4RfUiQZShr5FrWRPqHoK2/+OUPUL10mK0VPkNXEfukQtsNjnRPVAnC0pnXtIe/cyU8PHevfrHRs3r5jT/V48Euw78X8k0XC6BS5taJ7qi0cuGLpmHSfFmz10z03xxvMSuPTP5GlzNLtuuKvZ9bet55JoxPDApYgRw3Ed2b1/ZvcGlv+K4biG5e13VMz9N5pv/xFpqVIm6NOb2xBhqpE9NBO/0SbQKVYIE0ObjlenA6LYEA0sv7EPQFIzq8P28HmmZk+TAbL8RlUBQb7U7v8vkMnXiQ1ievWJbRtMea8hAwFLG9UGTZjLkIGAJXSYg6YafRywIxhibXDIADcndA7MLM/F/4BwkzrXhU0TRqekUIGLdCnShSZLQkeelEOz6AvlNZRDJze0beqIuslSQTgXGFNq8VuO7kunA3NzZ29Bq59Hs7MF21zAhPadt/hq7uO1uSfaL1t8MtXvlnjfUI/Xwe9l8nsV/V5kv2rgV4n8qqBfBfar/izzqAabZx4c61lWli941sMyrpf7tgrPuHi2F04GT3ML2/NjmgaWy3G96kXCDHtrYKnV1gKz+/T6+9i7md1znUVB0T8tnQXb1aTf+2/7xMaro/Ls5vw6Sb8u1q+D9uze/SYHflMLv4mJ57TGb1LkN6XynJD5Tec8J4MdmfD8xenjjbuNKFMWzCZVJHE4XmiSCD+yy1QdJdrEYnapcuErq8teTBtoH+Z7zW+g5TE3wPP3fWrZ0DyYwEvbwiHjucS+Lhmw8ESyqhkwm5Y70ZZpuZy6qotPYuGKaqesuxXx5YaofcmzAldv5a9r1+3YULRbO1TwhGNZf9fx2epttVrPBOyykNwUv3Rdph7ObtjZ5JH+dpD/itxv/dTx67//A4PQhxCh1koOAAAAAElFTkSuQmCC", "122:198"],
-  ["data:image/png;base64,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", "122:198"],
-  ["data:image/png;base64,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", "240:198"]
-];
 
 // src/tv/brand.js
 var scrimDown = () => SCRIM_DOWN;
 var scrimTop = () => SCRIM_TOP;
-var scrimRight = () => SCRIM_RIGHT;
-var numberArt = (n) => {
-  const a = NUMBERS[Math.trunc(Number(n)) - 1];
-  return a ? { url: a[0], aspect: a[1] } : null;
-};
 
 // src/tv/shell.js
 var PILL_TOP = 8;
@@ -6332,19 +6273,19 @@ function rowWrap(n) {
   }
   return out;
 }
-function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = true, back = [] } = {}) {
+function tvShell(ctx, { section: section2 = "home", body, root = {} } = {}) {
   const c = caps(ctx);
   const nodes = (Array.isArray(body) ? body : [body]).map(rowWrap);
   const { insets } = c;
   const nav = tvNav(section2, c.searchHere);
-  if (c.immersive || !inset) {
-    const content = inset ? [{ type: "Column", key: "cineBody", positioned: { top: 0, left: 0, right: 0, bottom: 0 }, children: [
+  if (c.immersive) {
+    const content = [{ type: "Column", key: "cineBody", positioned: { top: 0, left: 0, right: 0, bottom: 0 }, children: [
       { type: "Spacer", key: "cineTop", h: snap(PILL_TOP + 56) },
       { type: "Column", key: "cineContent", flex: 1, padding: { start: sp2(insets.left), end: sp2(insets.right), bottom: sp2(insets.bottom) }, children: nodes }
-    ] }] : nodes;
+    ] }];
     const floating = { ...nav, positioned: { top: PILL_TOP + insets.top, left: 48 + insets.left, right: TV_RIGHT + insets.right } };
     const topScrim = { type: "Image", key: "tvScrimTop", url: scrimTop(), fit: "cover", alt: "", altEn: "", h: snap(140 + insets.top), positioned: { top: 0, left: 0, right: 0, height: snap(140 + insets.top) } };
-    return { type: "Scaffold", ...c.immersive ? { immersive: true } : {}, ...root, body: { type: "Stack", key: "cine", children: [...back, topScrim, ...content, floating] } };
+    return { type: "Scaffold", immersive: true, ...root, body: { type: "Stack", key: "cine", children: [topScrim, ...content, floating] } };
   }
   return { type: "Scaffold", ...root, body: { type: "Column", key: "cine", children: [nav, { type: "Column", key: "cineContent", flex: 1, children: nodes }] } };
 }
@@ -6353,96 +6294,6 @@ function tvShell(ctx, { section: section2 = "home", body, root = {}, inset = tru
 var ART = "https://raw.githubusercontent.com/xuper-plugin/kino-plugin-telelatino/main/assets/";
 var MORE_POSTER = ART + "more-poster.png";
 var MORE_BACKDROP = ART + "more-backdrop.png";
-
-// src/tv/rows.js
-var twin2 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
-var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
-var heading = (key, es, en) => ({ type: "Text", key, style: "h5", bold: true, ...twin2(es, en) });
-var titleGo = (c) => ({ ref: c.ref, kind: c.kind, id: c.id, title: c.title });
-var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
-var cardOf = ({ bd, lg, ...it }) => it.backdrop || !bd ? it : { ...it, backdrop: bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + bd : bd };
-var TMDB_LG = "https://image.tmdb.org/t/p/w500";
-function focusDataOf(card3, backdrops = {}, withLogo = false) {
-  const sub = [card3.kind === "series" ? "Serie" : card3.kind === "movie" ? "Pel\xEDcula" : "", card3.year].filter(Boolean).join(" \xB7 ");
-  const subEn = [card3.kind === "series" ? "Series" : card3.kind === "movie" ? "Movie" : "", card3.year].filter(Boolean).join(" \xB7 ");
-  const backdrop = card3.backdrop || (card3.bd ? card3.bd.startsWith("/") ? "https://image.tmdb.org/t/p/w780" + card3.bd : card3.bd : "") || backdrops[card3.id];
-  return {
-    ...backdrop ? { backdrop } : {},
-    title: card3.title,
-    titleEn: card3.title,
-    subtitle: sub,
-    subtitleEn: subEn,
-    ref: card3.ref,
-    kind: card3.kind,
-    id: card3.id,
-    ...withLogo && typeof card3.lg === "string" && card3.lg.startsWith("/") ? { logo: TMDB_LG + card3.lg } : {}
-  };
-}
-var moreCard = (key, onTap, size = "medium") => ({
-  type: "titleCard",
-  key: key + "-more",
-  size,
-  onTap,
-  item: { id: key + "-more", ref: key + "-more", title: "Ver todo", kind: "movie", poster: MORE_POSTER, backdrop: MORE_BACKDROP }
-});
-function railNode(row, { wide = false, focus } = {}) {
-  const key = "rail-" + slug(row.id);
-  const titleEn = row.titleEn || row.title;
-  if (!focus) return { type: "titleRail", key, title: row.title, titleEn, ...row.ref ? { ref: row.ref } : {}, items: row.items, size: wide ? "large" : "medium" };
-  return { type: "Column", key, gap: 8, children: [
-    { type: "Text", key: key + "-title", style: "h5", bold: true, ...twin2(row.title, titleEn) },
-    { type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", gap: 12, children: [
-      ...row.items.map((it) => ({
-        type: "titleCard",
-        key: `${key}-${it.id}`,
-        item: cardOf(it),
-        size: wide ? "large" : "medium",
-        focusData: focus(it)
-      })),
-      ...row.ref ? [moreCard(key, { go: { browse: { ref: row.ref, title: row.title, titleEn } } }, wide ? "large" : "medium")] : []
-    ] }
-  ] };
-}
-function top10Node(items, { h = 160, focus } = {}) {
-  const numH = snap(h * 0.75);
-  const posterW = Math.round(h * 2 / 3);
-  const cell = (c, i2) => {
-    const art = numberArt(i2 + 1);
-    const numW = art ? Math.round(numH * art.aspect.split(":")[0] / art.aspect.split(":")[1]) : numH;
-    const lap = Math.round(numW * 0.45);
-    const num = art ? { type: "Image", key: "topN-" + c.id, url: art.url, aspect: art.aspect, fit: "contain", h: numH, w: snap(numW), alt: String(i2 + 1), altEn: String(i2 + 1), positioned: { left: 0, bottom: 0 } } : { type: "Text", key: "topN-" + c.id, style: "hero", bold: true, color: "muted", text: String(i2 + 1), textEn: String(i2 + 1), positioned: { left: 0, bottom: 0 } };
-    const poster = c.poster || c.backdrop ? [{ type: "Image", key: "topPoster-" + c.id, url: c.poster || c.backdrop, aspect: "2:3", fit: "cover", h, w: snap(posterW), radius: "medium", alt: c.title, altEn: c.title, positioned: { left: numW - lap, top: 0 } }] : [];
-    return { type: "Stack", key: "top-" + c.id, w: snap(numW - lap + posterW), h, onTap: { go: { title: titleGo(c) } }, ...focus ? { focusData: focus(c) } : {}, children: [...poster, num] };
-  };
-  return { type: "Column", key: "top10", gap: 8, children: [
-    heading("top10Title", "Top 10 en TeleLatino", "Top 10 on TeleLatino"),
-    { type: "SingleChildScrollView", key: "top10Row", direction: "horizontal", gap: 16, children: items.map(cell) }
-  ] };
-}
-function moodsNode(genres) {
-  const ROLES = ["primaryContainer", "surfaceVariant"];
-  const label = (id, es, en) => ({ type: "Text", key: "moodLabel-" + id, style: "h5", bold: true, textAlign: "center", maxLines: 2, ...twin2(es, en) });
-  const tile2 = (r, i2) => ({
-    type: "Column",
-    key: "mood-" + slug(r.id),
-    w: 160,
-    h: 80,
-    radius: "medium",
-    background: ROLES[i2 % 2],
-    align: "center",
-    justify: "center",
-    onTap: { event: "openGenre", arg: r.id },
-    children: [label(slug(r.id), r.title, r.titleEn || r.title)]
-  });
-  const adult = { type: "Stack", key: "mood-adult", w: 160, h: 80, radius: "medium", onTap: "toAdult", children: [
-    { type: "Image", key: "mood-adult-bg", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
-    { ...label("adult", "Adultos +18", "Adults +18"), positioned: { left: 8, right: 8, top: 24 } }
-  ] };
-  return { type: "Column", key: "moods", gap: 8, children: [
-    heading("moodsTitle", "\xBFQu\xE9 te provoca?", "What are you in the mood for?"),
-    { type: "SingleChildScrollView", key: "moodsRow", direction: "horizontal", gap: 8, children: [...genres.map(tile2), ...adultsSupported() ? [adult] : []] }
-  ] };
-}
 
 // src/ui/tele.js
 var t2 = (text3, textEn, extra) => ({ type: "Text", text: text3, textEn, ...extra });
@@ -6469,7 +6320,7 @@ var brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "cen
   same2("Latino", { style: "h3", bold: true, color: "primary" })
 ] });
 var menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Men\xFA", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
-var menu = (adults) => {
+var teleMenu = (adults) => {
   const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
   return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
     item("G\xE9neros", "Genres", "toGenres"),
@@ -6572,12 +6423,35 @@ function smallMatch(m, i2) {
   ] };
 }
 var across = (key, gap, children, extra) => ({ type: "SingleChildScrollView", key, direction: "horizontal", gap, padding: PAD, children, ...extra });
-var heading2 = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
-var tile = (key, c, wide, goTitle2, titled) => ({ type: "Column", key, gap: 4, ...titled ? {} : { radius: wide ? "large" : "medium" }, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle2(c), children: [
-  img2(wide && c.backdrop || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
-  ...titled ? [same2(c.title, { style: "label", bold: true, maxLines: 1 })] : []
+var heading = (key, es, en) => t2(es, en, { key, style: "h3", bold: true, maxLines: 1, padding: { top: 24, bottom: 8, ...PAD } });
+var box2 = (key, wide, titled, onTap, picture, name) => ({ type: "Column", key, gap: 4, ...titled ? {} : { radius: wide ? "large" : "medium" }, w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap, children: [
+  picture,
+  ...titled ? [name] : []
 ] });
-var rail = (key, items, wide, goTitle2, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled)), { padding: { start: 16, end: 4 } });
+var tile = (key, c, wide, goTitle2, titled) => {
+  const named2 = titled || !c.poster;
+  return box2(
+    key,
+    wide,
+    named2,
+    goTitle2(c),
+    img2(wide && c.backdrop || c.poster || CLEAR, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
+    same2(c.title, { style: "label", bold: true, maxLines: 1 })
+  );
+};
+var browseRow = (r) => ({ go: { browse: { ref: r.ref, title: r.title, titleEn: r.titleEn || r.title } } });
+var moreArt = (wide) => wide ? MORE_BACKDROP : MORE_POSTER;
+var rail = (key, items, wide, goTitle2, titled, row) => across(key, wide ? 8 : 0, [
+  ...items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle2, titled)),
+  ...row?.ref ? [box2(
+    key + "-more",
+    wide,
+    true,
+    browseRow(row),
+    img2(moreArt(wide), wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium" }),
+    t2("Ver m\xE1s", "See more", { style: "label", bold: true, maxLines: 1 })
+  )] : []
+], { padding: { start: 16, end: 4 } });
 var countryPill = (p, selected) => ({
   type: "Stack",
   key: "country-" + p.id,
@@ -6593,7 +6467,7 @@ var countryPill = (p, selected) => ({
 function countries(paises, chosen, goTitle2) {
   const p = paises.find((x2) => x2.id === chosen) || paises[0];
   return p ? [
-    heading2("phead", "Novelas y series", "Soaps and series"),
+    heading("phead", "Novelas y series", "Soaps and series"),
     across("countries", 8, paises.map((x2) => countryPill(x2, x2 === p)), { padding: { bottom: 12, ...PAD } }),
     rail("crow-" + p.id, p.items, true, goTitle2, true)
   ] : [];
@@ -6621,16 +6495,29 @@ function telePage({ data, matches, country, en, header, pin, bottom, adults, goT
   const others = rest.slice(0, 10);
   const head = [
     ...header,
-    television(data.hero, en, goTitle2),
+    ...data.hero.length ? [television(data.hero, en, goTitle2)] : [],
     ...first ? [matchCard(first), ...others.length ? [across("matches", 8, others.map(smallMatch), { padding: { top: 12, ...PAD } })] : []] : data.novela ? [novelaCard(data.novela, goTitle2)] : [],
     ...pin ? [pinRow(pin)] : [],
     ...countries(data.paises, country, goTitle2),
-    menu(adults)
+    teleMenu(adults)
   ];
-  const rows = data.rows.map((r) => [heading2("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle2)]);
+  const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle2, false, r)]);
   let used = countNodes(head) + rows.reduce((n, r) => n + countNodes(r), 0) + 4;
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
+}
+function teleWait({ header, sorry }) {
+  const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
+  const row = (k) => ({ type: "Row", key: "teleSkRow" + k, gap: 12, padding: PAD, children: [0, 1, 2].map((i2) => block(`teleSk${k}-${i2}`, 160, 96)) });
+  const items = sorry ? [t2(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 48, bottom: 16, ...PAD } }), box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])] : [
+    box("teleSkSet", [block("teleSkTv", 240)], { start: 12, end: 12 }),
+    box("teleSkCard", [block("teleSkMatch", 160)], { top: 16, ...PAD }),
+    box("teleSkHead1", [block("teleSkTitle1", 24, 160)], { top: 24, bottom: 8, ...PAD }),
+    row(1),
+    box("teleSkHead2", [block("teleSkTitle2", 24, 160)], { top: 24, bottom: 8, ...PAD }),
+    row(2)
+  ];
+  return { type: "ListView", key: "teleScroll", items: [...header, ...items] };
 }
 
 // src/ui/teleTv.js
@@ -6643,7 +6530,7 @@ var at2 = (x2, y, w, h) => place(x2, y, w, h, W, H);
 var spot = (x2, y, w) => ({ left: at2(x2, y, w, 0).left, top: at2(x2, y, w, 0).top, width: at2(x2, y, w, 0).width });
 var open = (key, action) => ({ ui: [{ focus: key }], ...action });
 var playOn = (key, m) => open(key, playLive(m));
-var titleGo2 = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
+var titleGo = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
 var about = (c) => {
   const sub = [c.kind === "series" ? "Serie" : "Pel\xEDcula", c.year].filter(Boolean).join(" \xB7 ");
   const subEn = [c.kind === "series" ? "Series" : "Movie", c.year].filter(Boolean).join(" \xB7 ");
@@ -6692,7 +6579,7 @@ function set(hero, i2, en) {
     key: "tvWatch",
     radius: "full",
     autofocus: true,
-    onTap: open("tvWatch", titleGo2(h)),
+    onTap: open("tvWatch", titleGo(h)),
     focusData: info.focusData,
     positioned: at2(80, 292, en ? 110 : 88, en ? 110 * 35 / 92 : 88 * 35 / 74),
     children: [
@@ -6764,23 +6651,33 @@ function novela(n) {
       t2("LA NOVELA DE HOY", "TODAY'S SOAP", { style: "caption", bold: true, color: "primary", maxLines: 1 }),
       same2(n.title, { style: "h3", bold: true, maxLines: 2 })
     ] },
-    button("tvNovela", "Ver", "Watch", open("tvNovela", titleGo2(n)), at2(622, 198, 120, 44))
+    button("tvNovela", "Ver", "Watch", open("tvNovela", titleGo(n)), at2(622, 198, 120, 44))
   ];
 }
 function card2(key, c, wide) {
   const info = about(c), radius = wide ? "large" : "medium";
-  return { type: "Stack", key, radius, onTap: open(key, titleGo2(c)), focusData: info.focusData, ...wide ? {} : { tooltip: info.tooltip, tooltipEn: info.tooltipEn }, children: [
-    img2(wide && c.backdrop || c.poster, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...wide ? { h: 120 } : { w: 96 }, alt: c.title, altEn: c.title }),
+  return { type: "Stack", key, radius, onTap: open(key, titleGo(c)), focusData: info.focusData, ...wide ? {} : { tooltip: info.tooltip, tooltipEn: info.tooltipEn }, children: [
+    img2(wide && c.backdrop || c.poster || CLEAR, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...wide ? { h: 120 } : { w: 96 }, alt: c.title, altEn: c.title }),
     ...wide ? [
       img2(scrimDown(), "220:56", { key: key + "-s", radius, positioned: { left: 0, right: 0, bottom: 0, height: 56 } }),
       same2(c.title, { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 12, right: 12, bottom: 8 } })
     ] : []
   ] };
 }
-var strip = (key, items, wide) => ({ type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", children: [
-  { type: "Row", key: key + "-strip", gap: 12, padding: { start: SIDE, end: SIDE }, children: items.slice(0, wide ? WIDES : POSTERS).map((c) => card2(`${key}-${c.id}`, c, wide)) }
+function more(key, r, wide) {
+  const radius = wide ? "large" : "medium";
+  return { type: "Stack", key, radius, onTap: open(key, browseRow(r)), children: [
+    img2(moreArt(wide), wide ? "220:120" : "2:3", { key: key + "-i", radius, ...wide ? { h: 120 } : { w: 96 } }),
+    t2("Ver m\xE1s", "See more", { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 8, right: 8, bottom: 8 } })
+  ] };
+}
+var strip = (key, items, wide, row) => ({ type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", children: [
+  { type: "Row", key: key + "-strip", gap: 12, padding: { start: SIDE, end: SIDE }, children: [
+    ...items.slice(0, wide ? WIDES : POSTERS).map((c) => card2(`${key}-${c.id}`, c, wide)),
+    ...row?.ref ? [more(key + "-more", row, wide)] : []
+  ] }
 ] });
-var heading3 = (key, es, en) => t2(es, en, { key, style: "h4", bold: true, maxLines: 1, padding: { top: 12, bottom: 8, start: SIDE, end: SIDE } });
+var heading2 = (key, es, en) => t2(es, en, { key, style: "h4", bold: true, maxLines: 1, padding: { top: 12, bottom: 8, start: SIDE, end: SIDE } });
 function countries2(paises, chosen) {
   const p = paises.find((x2) => x2.id === chosen) || paises[0];
   if (!p) return [];
@@ -6804,7 +6701,7 @@ function openOn(key, tree) {
   walk(tree);
   const target = all.find((n) => n.key === key && n.onTap);
   if (target) {
-    for (const n of all) delete n.autofocus;
+    for (const x2 of all) delete x2.autofocus;
     target.autofocus = true;
   }
   return tree;
@@ -6824,14 +6721,30 @@ function teleTvView(ctx, { data, matches, en }) {
     mark(H),
     bar(c, "home"),
     ...first ? [...match(first), ...rest.slice(0, 2).map((m, k) => line("tvNext-" + k, m, { positioned: at2(602, 266 + 52 * k, 310, 44) }))] : data.novela ? novela(data.novela) : [],
-    ...set(data.hero, i2, en),
+    ...n ? set(data.hero, i2, en) : [],
     ...n > 1 ? [dots(n, i2)] : []
   ] };
   const head = [entry, ...countries2(data.paises, state.country)];
-  const rows = data.rows.map((r) => [heading3("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide)]);
+  const rows = data.rows.map((r) => [heading2("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
   let used = countNodes(head) + rows.reduce((k, r) => k + countNodes(r), 0) + 3;
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
-  return openOn("tvNav-" + state.tvFrom, screen(c, {}, [...head, ...rows.flat()]));
+  const tree = screen(c, {}, [...head, ...rows.flat()]);
+  if (!n) openOn(first ? "tvMatch" : data.novela ? "tvNovela" : "tvNav-home", tree);
+  return openOn("tvNav-" + state.tvFrom, tree);
+}
+function teleTvWait(ctx, { sorry }) {
+  const c = caps(ctx);
+  const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...w ? { w } : {} });
+  const line2 = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
+  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
+  const body = sorry ? [
+    t2(...sorry, { key: "teleSorry", style: "h4", padding: { top: 48, bottom: 16, start: SIDE, end: SIDE } }),
+    line2("Retry", { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 }, autofocus: true })
+  ] : [
+    line2("Set", block("tvSkTv", 320, 560), block("tvSkMatch", 160, 320)),
+    ...[1, 2].flatMap((k) => [line2("Head" + k, block("tvSkTitle" + k, 24, 240)), line2("Row" + k, ...[0, 1, 2, 3, 4, 5].map((i2) => block(`tvSk${k}-${i2}`, 160, 96)))])
+  ];
+  return screen(c, {}, [top, ...body]);
 }
 function teleLiveView(ctx, { matches }) {
   const c = caps(ctx);
@@ -6849,86 +6762,21 @@ function teleLiveView(ctx, { matches }) {
   });
   return screen(c, { onBack: "nav.home" }, [
     { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "envivo")] },
-    heading3("tvGamesT", "Partidos en vivo y por jugar", "Matches: live and upcoming"),
+    heading2("tvGamesT", "Partidos en vivo y por jugar", "Matches: live and upcoming"),
     ...rows.length ? rows : [t2("Ahora no hay partidos.", "There are no matches right now.", { key: "tvNoGames", color: "muted", padding: { x: SIDE } })]
   ]);
 }
 
 // src/tv/home.js
-var INFO_H = 240;
-var NAV_CLEAR = 64;
-var FILL3 = { top: 0, left: 0, right: 0, bottom: 0 };
-var twin3 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
-var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
+var twin2 = (es, en, k = "text") => ({ [k]: es, [k + "En"]: en });
 var rootOf = (section2, extra = {}) => ({ ...section2 === "home" ? {} : { onBack: "nav.home" }, ...extra });
-var message = (ctx, body) => tvShell(ctx, { section: "home", body: { type: "Column", key: "tvMsg", flex: 1, gap: 12, padding: { start: sp2(48 + caps(ctx).insets.left), end: 16 }, children: body } });
-function homeView(ctx, parts) {
-  const state = ctx.state || {};
-  const c = caps(ctx);
-  const rows = Array.isArray(state.home) ? state.home : null;
-  if (state.homeError) return message(ctx, [
-    { type: "MaterialBanner", role: "error", title: "No se pudo cargar el cat\xE1logo", titleEn: "Could not load the catalog", text: state.homeError },
-    { type: "ElevatedButton", key: "retry", icon: "refresh", ...twin3("Reintentar", "Retry", "labelText"), onPressed: "retry" }
-  ]);
-  if (!rows) return message(ctx, [0, 1, 2].map((i2) => ({ type: "Skeleton", key: "sk" + i2, shape: "card" })));
-  if (!rows.length) return message(ctx, [{ type: "Text", key: "empty", color: "muted", ...twin3("No hay t\xEDtulos por ahora", "No titles for now") }]);
-  const fd2 = c.focusDetails;
-  const side2 = sp2(48 + c.insets.left);
-  const featured2 = Array.isArray(state.featured) ? state.featured : [];
-  const backdrops = Object.fromEntries(featured2.filter((f) => f.backdrop).map((f) => [f.id, f.backdrop]));
-  let first = null;
-  const fl2 = fd2 && c.focusLogo;
-  let firstLogo = "";
-  const focus = fd2 ? (card3) => {
-    const f = focusDataOf(card3, backdrops, fl2);
-    if (!first) first = { card: card3, f };
-    if (!firstLogo && f.logo) firstLogo = f.logo;
-    return f;
-  } : void 0;
-  const live = rows.filter(isLiveRow), rest = rows.filter((r) => !isLiveRow(r));
-  const top = Array.isArray(state.top10) && state.top10.length >= 3 ? state.top10 : [];
-  const picks = Array.isArray(state.picks) && state.picks.length ? [{ id: "picks", title: "Para ver hoy", titleEn: "To watch today", items: state.picks }] : [];
-  const out = [
-    ...live.flatMap((r) => parts.footballSection(r)),
-    ...top.length ? [top10Node(top, { focus })] : [],
-    moodsNode(rest),
-    ...picks.map((r) => railNode(r, { wide: true, focus })),
-    ...rest.map((r) => railNode(r, { focus }))
-  ];
-  const f0 = featured2[0];
-  const lead = f0 ? { card: f0, title: f0.title, sub: [f0.year, f0.genre].filter(Boolean).join(" \xB7 "), backdrop: f0.backdrop } : first ? { card: first.card, title: first.f.title, sub: first.f.subtitle, backdrop: first.f.backdrop } : null;
-  const slot = (name) => fd2 ? { focusSlot: name } : {};
-  const backdrop = lead && (lead.backdrop || (featured2.find((f) => f.backdrop) || {}).backdrop) || "";
-  const back = [
-    ...lead && backdrop ? [{ type: "Image", key: "tvBackdrop", url: backdrop, fit: "cover", alt: lead.title, altEn: lead.title, positioned: FILL3, ...slot("backdrop") }] : [],
-    { type: "Image", key: "tvScrimRight", url: scrimRight(), fit: "cover", alt: "", altEn: "", positioned: FILL3 },
-    { type: "Image", key: "tvScrimDown", url: scrimDown(), fit: "cover", h: 320, alt: "", altEn: "", positioned: { left: 0, right: 0, bottom: 0, height: 320 } }
-  ];
-  const head = { type: "Column", key: "tvHead", padding: { top: 0, bottom: 0, start: side2, end: 0 }, positioned: { top: 0, left: 0, right: 0, height: INFO_H }, children: [
-    { type: "Spacer", key: "tvHeadTop", h: NAV_CLEAR },
-    ...lead ? [{ type: "Column", key: "tvHeadText", w: 560, gap: 8, children: [
-      ...fl2 && (first && first.f.logo || firstLogo) ? [{ type: "Image", key: "tvLogoSlot", url: first && first.f.logo || firstLogo, fit: "contain", w: 320, h: 120, alignSelf: "start", alt: lead.title, altEn: lead.title, focusSlot: "logo" }] : [],
-      { type: "Text", key: "tvTitle", style: "h1", bold: true, maxLines: 1, text: lead.title, textEn: lead.title, ...slot("title") },
-      { type: "Text", key: "tvSub", style: "caption", color: "muted", maxLines: 2, text: lead.sub, textEn: lead.sub, ...slot("subtitle") }
-    ] }] : []
-  ] };
-  const list = {
-    type: "SingleChildScrollView",
-    key: "tvRows",
-    gap: 24,
-    padding: { top: 0, bottom: 24, start: side2, end: sp2(16 + c.insets.right) },
-    positioned: { top: INFO_H, left: 0, right: 0, bottom: 0 },
-    children: out
-  };
-  return tvShell(ctx, { section: "home", body: [head, list], back, root: rootOf("home"), inset: false });
-}
 function worldView(ctx, sec) {
   const state = ctx.state || {};
   const c = caps(ctx);
   const loaded = state.secId === sec.column && Array.isArray(state.secItems);
-  const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }] : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }] : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin3("Sin t\xEDtulos", "No titles") }] : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...state.secNext ? [{ type: "Text", key: "secMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" }] : []];
+  const content = state.secError && loaded ? [{ type: "MaterialBanner", role: "error", title: "No se pudo cargar", titleEn: "Could not load", text: state.secError }] : !loaded ? [{ type: "Skeleton", key: "secSkeleton", shape: "block", height: 160 }] : !state.secItems.length ? [{ type: "Text", key: "secEmpty", color: "muted", ...twin2("Sin t\xEDtulos", "No titles") }] : [{ type: "titleGrid", key: "sec-" + sec.column, items: state.secItems, columns: 6, flex: 1, onEndReached: { event: "secMore" }, loadingMore: !!state.secLoading, done: !state.secNext }, ...state.secNext ? [{ type: "Text", key: "secMoreHint", text: "Cargando m\xE1s contenido\u2026", textEn: "Loading more\u2026", style: "caption", color: "muted", textAlign: "center" }] : []];
   const body = { type: "Column", key: "secPage", flex: 1, gap: 12, padding: { top: 0, bottom: 0, start: sp2(48 + c.insets.left), end: sp2(16 + c.insets.right) }, children: [
-    { type: "Text", key: "secTitle", style: "h4", bold: true, ...twin3(sec.label, sec.labelEn) },
+    { type: "Text", key: "secTitle", style: "h4", bold: true, ...twin2(sec.label, sec.labelEn) },
     ...content
   ] };
   return tvShell(ctx, { section: sec.id, body, root: rootOf(sec.id) });
@@ -6937,13 +6785,15 @@ function exploreView(ctx, parts) {
   const page2 = parts.filterPage(ctx.state || {});
   return tvShell(ctx, { section: "explore", body: { ...page2.body, flex: 1 }, root: rootOf("explore", page2.every ? { every: page2.every } : {}) });
 }
-function menuView(ctx, parts) {
+function menuView(ctx) {
   const c = caps(ctx);
-  const tile2 = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin3(es, en, "title"), onTap });
+  const tile2 = (key, icon, es, en, onTap) => ({ type: "ListTile", key, leading: { type: "Icon", key: key + "-icon", name: icon }, ...twin2(es, en, "title"), onTap });
   const body = { type: "SingleChildScrollView", key: "menu", flex: 1, padding: { top: 0, bottom: 0, start: sp2(8 + c.insets.left), end: sp2(8 + c.insets.right) }, children: [
-    { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin3("M\xE1s", "More") },
-    // el Inicio de tele.json no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
-    ...parts.tele ? [tile2("menu-genres", "movie", "G\xE9neros", "Genres", "toGenres"), tile2("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"), tile2("menu-explore", "tune", "Explorar", "Explore", "nav.explore")] : [],
+    { type: "Text", key: "menuTitle", style: "h4", bold: true, padding: { x: 16, y: 8 }, ...twin2("M\xE1s", "More") },
+    // el Inicio no tiene a la vista géneros, Infantil ni Explorar: quedan aquí
+    tile2("menu-genres", "movie", "G\xE9neros", "Genres", "toGenres"),
+    tile2("menu-kids", "mood", "Infantil", "Kids", "nav.infantil"),
+    tile2("menu-explore", "tune", "Explorar", "Explore", "nav.explore"),
     tile2("menu-settings", "settings", "Ajustes", "Settings", "toSettings"),
     ...adultsSupported() ? [tile2("menu-adult", "heart", "Adultos +18", "Adults +18", "toAdult")] : []
     // +18: solo si Kino informa su bloqueo
@@ -6952,11 +6802,11 @@ function menuView(ctx, parts) {
 }
 function tvMain(ctx, parts) {
   const id = ctx.state && ctx.state.tvSection || "home";
-  if (id === "menu") return menuView(ctx, parts);
-  if (id === "envivo" && parts.tele) return teleLiveView(ctx, parts.tele);
+  if (id === "menu") return menuView(ctx);
+  if (id === "envivo") return teleLiveView(ctx, { matches: parts.matches });
   if (id === "explore") return exploreView(ctx, parts);
   const sec = SECTIONS2.find((s) => s.id === id && s.column);
-  return sec ? worldView(ctx, sec) : parts.tele ? teleTvView(ctx, parts.tele) : homeView(ctx, parts);
+  return sec ? worldView(ctx, sec) : parts.home();
 }
 
 // src/fitState.js
@@ -7005,16 +6855,16 @@ var TELE_RAW_URL = "https://raw.githubusercontent.com/xuper-plugin/kino-plugin-t
 var COUNTRIES = ["mexico", "espana", "brasil"];
 var KEY4 = "tltv:tele";
 var TTL_MS = 2 * 3600 * 1e3;
-var MAX_AGE_MS2 = 12 * 3600 * 1e3;
+var OLD_MS = 12 * 3600 * 1e3;
 var TIMEOUT_MS = 4e3;
 var MAX_STORED = 80 * 1024;
 var https2 = (u) => typeof u === "string" && u.startsWith("https://");
 var okItem2 = (i2) => !!(i2 && /^[0-9A-Fa-f]{32}$/.test(i2.id) && typeof i2.ref === "string" && i2.ref && typeof i2.title === "string" && i2.title && https2(i2.poster));
 var pair = (p) => p && typeof p.es === "string" && p.es ? { es: p.es, en: typeof p.en === "string" && p.en ? p.en : p.es } : void 0;
 var named = (r) => r && typeof r.id === "string" && r.id && typeof r.title === "string" && r.title && Array.isArray(r.items);
-function parseTele(j, now = Date.now()) {
-  const at3 = Date.parse(j?.generatedAt);
-  if (j?.v !== 1 || !Number.isFinite(at3) || now - at3 > MAX_AGE_MS2 || !Array.isArray(j.hero) || !Array.isArray(j.rows)) return null;
+function parseTele(j) {
+  if (j?.v !== 1 || !Number.isFinite(Date.parse(j.generatedAt))) return null;
+  const arr2 = (a) => Array.isArray(a) ? a : [];
   const seen = /* @__PURE__ */ new Set();
   const take = (i2, wide) => {
     if (!okItem2(i2) || wide === "need" && !https2(i2.backdrop)) return null;
@@ -7031,11 +6881,11 @@ function parseTele(j, now = Date.now()) {
     ...r.wide ? { wide: true } : {},
     items: r.items.map((i2) => take(i2, wide)).filter(Boolean).slice(0, 15)
   });
-  const hero = j.hero.map((i2) => take(i2, "need")).filter(Boolean).slice(0, 5);
+  const hero = arr2(j.hero).map((i2) => take(i2, "need")).filter(Boolean).slice(0, 5);
   const novela2 = take(j.novela, "need");
-  const paises = COUNTRIES.map((id) => (Array.isArray(j.paises) ? j.paises : []).find((p) => named(p) && p.id === id)).filter(Boolean).map((p) => list(p, true)).filter((p) => p.items.length);
-  const rows = j.rows.filter(named).slice(0, 7).map((r) => list(r, !!r.wide)).filter((r) => r.items.length);
-  return hero.length && rows.length ? { hero, novela: novela2, paises, rows } : null;
+  const paises = COUNTRIES.map((id) => arr2(j.paises).find((p) => named(p) && p.id === id)).filter(Boolean).map((p) => list(p, true)).filter((p) => p.items.length);
+  const rows = arr2(j.rows).filter(named).slice(0, 7).map((r) => list(r, !!r.wide)).filter((r) => r.items.length);
+  return hero.length || rows.length || paises.length || novela2 ? { hero, novela: novela2, paises, rows } : null;
 }
 var mem2 = null;
 function stored() {
@@ -7048,7 +6898,7 @@ function stored() {
   if (mem2 && mem2.raw === raw) return mem2.value;
   try {
     const s = JSON.parse(raw);
-    if (!(s.data.hero.length && s.data.rows.length && Array.isArray(s.data.paises))) return null;
+    if (![s.data.hero, s.data.rows, s.data.paises].every(Array.isArray)) return null;
     mem2 = { raw, value: s };
     return s;
   } catch (_) {
@@ -7072,28 +6922,55 @@ async function fetchFrom(url) {
     if (st && (st < 200 || st >= 300)) return null;
     const json = JSON.parse(typeof res?.text === "function" ? await res.text() : String(res?.body || ""));
     const data = parseTele(json);
-    return data && { json, data };
+    return data && { json, data, made: Date.parse(json.generatedAt) };
   } catch (_) {
     return null;
   }
 }
-async function refreshTele() {
-  if (!teleStale()) return false;
-  const got = await fetchFrom(TELE_RAW_URL) || await fetchFrom(TELE_URL);
+var whole = (d) => d.hero.length > 0 && d.rows.length > 0;
+async function refreshTele(force = false) {
+  if (!force && !teleStale()) return false;
+  let got = await fetchFrom(TELE_RAW_URL);
+  if (!got || Date.now() - got.made > OLD_MS) {
+    const other = await fetchFrom(TELE_URL);
+    if (other && !(got && got.made >= other.made)) got = other;
+  }
   if (!got) return false;
-  const { json, data } = got, value = { at: Date.now(), data };
-  const all = [json.novela, ...json.hero, ...[...json.paises || [], ...json.rows].flatMap((r) => r?.items || [])].filter(okItem2);
+  const { json, data, made } = got;
+  const kept = stored();
+  if (kept && (made < (kept.made || 0) || whole(kept.data) && !whole(data))) return false;
+  const all = [json.novela, ...Array.isArray(json.hero) ? json.hero : [], ...[...json.paises || [], ...json.rows || []].flatMap((r) => r?.items || [])].filter(okItem2);
   rememberIds([{ items: all }], []);
+  const value = { at: Date.now(), made, data };
   let raw = JSON.stringify(value);
   try {
     if (raw.length > MAX_STORED) throw new Error("big");
     globalThis.kino.storage.set(KEY4, raw);
   } catch (_) {
-    raw = null;
+    try {
+      raw = globalThis.kino.storage.get(KEY4) || null;
+    } catch (_2) {
+      raw = null;
+    }
   }
   mem2 = { raw, value };
   return true;
 }
+var slug = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "_");
+var wideOf = (i2) => i2.backdrop || (i2.bd ? i2.bd.startsWith("/") ? TMDB_BD + i2.bd : i2.bd : "");
+function teleFromRows(rows, featured2) {
+  const vod = (Array.isArray(rows) ? rows : []).filter((r) => r.items.length && r.items[0].kind !== "live");
+  const withWide = (i2) => wideOf(i2) ? { ...i2, backdrop: wideOf(i2) } : i2;
+  let hero = (Array.isArray(featured2) ? featured2 : []).filter((f) => f.backdrop);
+  if (!hero.length) hero = vod.map((r) => r.items[0]).map((i2) => ({ ...i2, backdrop: wideOf(i2) || i2.poster })).filter((i2) => i2.backdrop);
+  return {
+    hero: hero.filter((i2, k) => hero.findIndex((x2) => x2.id === i2.id) === k).slice(0, 5),
+    novela: null,
+    paises: [],
+    rows: vod.map((r) => ({ id: slug(r.id), title: r.title, titleEn: r.titleEn || r.title, ...r.ref ? { ref: r.ref } : {}, items: r.items.map(withWide) }))
+  };
+}
+var teleData = (file, built) => !file ? built : { ...file, hero: file.hero.length ? file.hero : built.hero, rows: file.rows.length ? file.rows : built.rows };
 
 // src/screen.js
 var t3 = (text3, textEn, extra) => ({ type: "Text", text: text3, textEn, ...extra });
@@ -7114,9 +6991,8 @@ function gridPage(appBar, children) {
 }
 var fit = (n) => [64, 80, 96, 120, 160, 200, 240, 320, 400, 480, 560, 640].find((v) => v >= n) || 640;
 var goTitle = (c) => ({ go: { title: { ref: c.ref, kind: c.kind, id: c.id, title: c.title } } });
-var titleRail = (r, size) => ({ type: "titleRail", key: "row-" + r.id, title: r.title, titleEn: r.titleEn || r.title, items: r.items, ref: r.ref, size });
-var heading4 = (es, en) => t3(es, en, { style: "h4", bold: true });
-var PINK_BG2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
+var heading3 = (es, en) => t3(es, en, { style: "h4", bold: true });
+var PINK_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN441D1HwAGaAKmGwpRGAAAAABJRU5ErkJggg==";
 function genreTiles(rows) {
   const tile2 = (r) => {
     const label = t3(r.title, r.titleEn || r.title, { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } });
@@ -7144,40 +7020,13 @@ function genreTiles(rows) {
     background: "surfaceVariant",
     onTap: "toAdult",
     children: [{ type: "Stack", h: 96, children: [
-      { type: "Image", url: PINK_BG2, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
+      { type: "Image", url: PINK_BG, fit: "cover", alt: "", altEn: "", positioned: { left: 0, top: 0, right: 0, bottom: 0 } },
       t3("Adultos +18", "Adults +18", { style: "h4", bold: true, maxLines: 2, positioned: { left: 12, right: 12, bottom: 10 } })
     ] }]
   };
-  return [heading4("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile2), ...adultsSupported() ? [adultTile] : []] }];
+  return [heading3("G\xE9neros", "Genres"), { type: "GridView", key: "genres", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: [...rows.map(tile2), ...adultsSupported() ? [adultTile] : []] }];
 }
-var isLiveRow2 = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
-function footballSection(row) {
-  const ballBox = { type: "Column", w: 48, h: 48, mainAxisAlignment: "center", crossAxisAlignment: "center", children: [t3("\u26BD", "\u26BD", { style: "h3" })] };
-  const logo = (u, alt) => ({ type: "Image", ...String(u).startsWith("https://") ? { url: u } : {}, aspect: "1:1", fit: "contain", h: 48, w: 48, alt, altEn: alt, fallback: ballBox });
-  const teamCol = (crest, name) => ({ type: "Column", weight: 1, align: "center", gap: 8, children: [
-    logo(crest, name),
-    t3(name || "", name || "", { bold: true, maxLines: 2, textAlign: "center", style: "caption" })
-  ] });
-  const card3 = (m) => ({
-    type: "Card",
-    key: "live-" + m.id,
-    radius: "large",
-    background: "surfaceVariant",
-    onTap: { go: { play: { ref: m.ref, kind: "live", id: m.id, title: m.title } } },
-    children: [
-      ...m.league ? [t3(m.league, m.league, { style: "caption", color: "muted", maxLines: 1, padding: 0 })] : [],
-      { type: "Row", align: "center", padding: 12, gap: 4, children: [
-        teamCol(m.crestA, m.teamA),
-        t3("vs", "vs", { color: "muted", bold: true }),
-        teamCol(m.crestB, m.teamB)
-      ] }
-    ]
-  });
-  return [
-    heading4(row.title, row.titleEn || row.title),
-    { type: "GridView", key: "live-grid", columns: 2, gap: 8, padding: { start: 16, end: 16 }, children: row.items.map(card3) }
-  ];
-}
+var isLiveRow = (r) => r && Array.isArray(r.items) && r.items.length > 0 && r.items[0].kind === "live";
 function top10Rows(items) {
   if (!Array.isArray(items) || items.length < 3) return [];
   const h = 160, shift = 32;
@@ -7186,7 +7035,7 @@ function top10Rows(items) {
     { type: "Image", url: c.poster, aspect: "2:3", fit: "cover", h, radius: "medium", alt: c.title, altEn: c.title, positioned: { left: shift, top: 0 } }
   ] });
   return [
-    heading4("Top 10 en TeleLatino", "Top 10 on TeleLatino"),
+    heading3("Top 10 en TeleLatino", "Top 10 on TeleLatino"),
     { type: "SingleChildScrollView", key: "top10", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(cell) }
   ];
 }
@@ -7200,7 +7049,7 @@ function picksRow(items) {
     ] }
   ] });
   return [
-    heading4("Para ver hoy", "To watch today"),
+    heading3("Para ver hoy", "To watch today"),
     { type: "SingleChildScrollView", key: "picks", direction: "horizontal", gap: 12, padding: { start: 16, end: 16 }, children: items.map(card3) }
   ];
 }
@@ -7213,22 +7062,20 @@ var askPin = (device) => device !== "tv" && (() => {
   }
 })();
 var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
-var pinInvite = () => ({ type: "Column", key: "home-pin", background: "surfaceVariant", radius: "large", padding: 16, gap: 12, children: [
-  { type: "Row", key: "home-pin-r", crossAxisAlignment: "center", gap: 12, children: [
-    { type: "CircleAvatar", key: "home-pin-av", image: LOGO, radius: 20, labelText: "TeleLatino TV" },
-    { type: "Text", key: "home-pin-h", style: "p", bold: true, flex: 1, text: "Agrega TeleLatino TV a tu pantalla de inicio", textEn: "Add TeleLatino TV to your home screen" }
-  ] },
-  { type: "Text", key: "home-pin-s", style: "caption", color: "muted", text: "\xC1brelo de un toque, sin buscarlo en Kino.", textEn: "Open it with one tap, without looking for it in Kino." },
-  { type: "Row", key: "home-pin-b", fill: true, justify: "end", gap: 8, children: [
-    { type: "TextButton", key: "home-pin-no", labelText: "Ahora no", labelTextEn: "Not now", onPressed: { event: "pinNo" } },
-    { type: "Button", variant: "primary", key: "home-pin-yes", icon: "add", labelText: "Agregar", labelTextEn: "Add", onPressed: { event: "pinYes" } }
-  ] }
-] });
-function homePage(state, caps2 = [], insets = {}, device, agenda = state.home) {
+var RETRY_MS2 = 3 * 60 * 1e3;
+var NO_HOME = ["No se pudo cargar el cat\xE1logo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
+var NO_TITLES = ["No hay t\xEDtulos por ahora.", "No titles for now."];
+function homeContent(state, agenda) {
+  const rows = Array.isArray(state.home) ? state.home : null;
+  const matches = (Array.isArray(agenda) ? agenda : []).find(isLiveRow)?.items || [];
+  const data = teleData(readTele(), teleFromRows(rows, state.featured));
+  if (data.hero.length || data.rows.length || data.paises.length || data.novela || matches.some((m) => m.state)) return { data, matches };
+  return { sorry: state.homeError ? NO_HOME : rows ? NO_TITLES : null };
+}
+var SPACING2 = [0, 4, 8, 12, 16, 24, 32, 48];
+function phoneHome(state, content, { caps: caps2 = [], insets = {}, device }) {
   const immersive = caps2.includes("immersive");
   const top = Number(insets.top) || 0;
-  const rows = Array.isArray(state.home) ? state.home : null;
-  const featured2 = Array.isArray(state.featured) ? state.featured : [];
   const search3 = {
     type: "IconButton",
     icon: "search",
@@ -7236,73 +7083,6 @@ function homePage(state, caps2 = [], insets = {}, device, agenda = state.home) {
     labelTextEn: "Search",
     onPressed: { go: caps2.includes("searchHere") ? { search: { q: "" } } : { searchScreen: true } }
   };
-  const filter = { type: "IconButton", icon: "tune", labelText: "Filtrar", labelTextEn: "Filter", onPressed: "toFilter" };
-  const tele = device !== "tv" && !state.homeError && rows && rows.length ? readTele() : null;
-  if (tele) return teleHome({ ...state, home: agenda }, tele, { immersive, insets, device, search: search3 });
-  const heroH = immersive ? fit(top + 440) : 280;
-  const slides = featured2.map((f) => ({
-    type: "heroCard",
-    key: "hero-" + f.id,
-    title: f.title,
-    h: heroH,
-    image: f.backdrop,
-    text: [f.year, f.genre].filter(Boolean).join(" \xB7 ") + (f.score ? ` \xB7 \u2605 ${f.score.toFixed(1)}` : ""),
-    buttons: [
-      { type: "ElevatedButton", icon: "play", labelText: "Ver ahora", labelTextEn: "Watch now", onPressed: { go: { play: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } },
-      { type: "TextButton", labelText: "Detalles", labelTextEn: "Details", onPressed: { go: { title: { ref: f.ref, kind: f.kind, id: f.id, title: f.title } } } }
-    ]
-  }));
-  const pager = { type: "PageView", key: "featured", autoPlayMs: 6e3, viewportFraction: 1, children: slides };
-  const heroKids = [];
-  if (slides.length) heroKids.push(pager);
-  else if (immersive) heroKids.push({ type: "Column", background: "surface", h: fit(top + 56), children: [] });
-  if (immersive) {
-    const y = top + 8;
-    const pill = (key, extra, children2) => ({
-      type: "Row",
-      key,
-      gap: 4,
-      crossAxisAlignment: "center",
-      h: 48,
-      radius: "full",
-      background: "surface",
-      padding: { top: 0, bottom: 0, start: 12, end: 16 },
-      ...extra,
-      children: children2
-    });
-    heroKids.push(
-      pill("brandPill", { positioned: { top: y, left: 12 } }, [{ type: "Image", key: "brandLogo", url: LOGO, aspect: "1:1", fit: "contain", h: 32, alt: "", altEn: "" }, t3("TeleLatino TV", "TeleLatino TV", { style: "h4", bold: true })]),
-      { type: "Row", key: "headActions", gap: 8, positioned: { top: y, right: 56 }, children: [
-        { type: "Stack", key: "searchHolder", w: 48, h: 48, radius: "full", background: "surface", children: [search3] },
-        { type: "Stack", key: "filterHolder", w: 48, h: 48, radius: "full", background: "surface", children: [filter] }
-      ] }
-    );
-  }
-  const children = [];
-  const pin = askPin(device) && !homeBusy(state);
-  if (pin && !immersive) children.push(pinInvite());
-  if (heroKids.length) children.push({ type: "Stack", key: "hero", ...slides.length ? { h: heroH } : {}, children: heroKids });
-  if (pin && immersive) children.push(pinInvite());
-  if (state.homeError) {
-    children.push({ type: "MaterialBanner", role: "error", title: "No se pudo cargar el cat\xE1logo", titleEn: "Could not load the catalog", text: state.homeError });
-    children.push({ type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" });
-  } else if (!rows) {
-    for (let i2 = 0; i2 < 3; i2++) children.push({ type: "Skeleton", key: "sk" + i2, shape: "card" });
-  } else if (!rows.length) {
-    children.push(t3("No hay t\xEDtulos por ahora", "No titles for now", { color: "muted" }));
-  } else {
-    const railOrLive = (r, size) => isLiveRow2(r) ? footballSection(r) : [titleRail(r, size)];
-    children.push(...genreTiles(rows));
-    children.push(...railOrLive(rows[0], "large"));
-    children.push(...top10Rows(state.top10), ...picksRow(state.picks));
-    for (const r of rows.slice(1)) children.push(...railOrLive(r, "medium"));
-  }
-  const body = { type: "SingleChildScrollView", children: [{ type: "Column", gap: 16, ...immersive ? { padding: { bottom: 32 } } : {}, children }] };
-  return immersive ? { type: "Scaffold", immersive: true, body } : { type: "Scaffold", appBar: { ...bar2("TeleLatino TV", "TeleLatino TV", closeBtn), actions: [search3, filter] }, body };
-}
-var SPACING2 = [0, 4, 8, 12, 16, 24, 32, 48];
-function teleHome(state, data, { immersive, insets, device, search: search3 }) {
-  const top = Number(insets.top) || 0;
   const header = immersive ? [{
     type: "Row",
     key: "header",
@@ -7311,10 +7091,9 @@ function teleHome(state, data, { immersive, insets, device, search: search3 }) {
     // end: el Close flotante de Kino
     children: [{ ...brand(), flex: 1 }, { ...search3, key: "teleSearch" }, menuButton]
   }] : [];
-  const live = state.home.find(isLiveRow2);
-  const body = telePage({
-    data,
-    matches: live ? live.items : [],
+  const body = !content.data ? teleWait({ header, sorry: content.sorry }) : telePage({
+    data: content.data,
+    matches: content.matches,
     country: state.country,
     en: lang() === "en",
     header,
@@ -7323,19 +7102,19 @@ function teleHome(state, data, { immersive, insets, device, search: search3 }) {
     goTitle,
     bottom: immersive ? SPACING2.find((v) => v >= (Number(insets.bottom) || 0) + 24) || 48 : 24
   });
+  if (!content.data) body.items.push(teleMenu(adultsSupported()));
   if (immersive) return { type: "Scaffold", immersive: true, body };
   return { type: "Scaffold", appBar: { ...bar2("TeleLatino", "TeleLatino", closeBtn), divider: false, title: brand(), actions: [search3, menuButton] }, body };
+}
+function homeTree(state, content, { caps: caps2, insets, device }) {
+  if (device !== "tv") return phoneHome(state, content, { caps: caps2, insets, device });
+  const ctx = { state, caps: caps2, insets };
+  return content.data ? teleTvView(ctx, { ...content, en: lang() === "en" }) : teleTvWait(ctx, { sorry: content.sorry });
 }
 function genresPage(state) {
   return page(bar2("G\xE9neros", "Genres", backBtn), [...genreTiles(state.home).slice(1), ...top10Rows(state.top10), ...picksRow(state.picks)]);
 }
 var TMDB_BD = "https://image.tmdb.org/t/p/w780";
-var TMDB_LG2 = "https://image.tmdb.org/t/p/w500";
-var lgOf = (u) => typeof u === "string" && u.startsWith(TMDB_LG2 + "/") ? u.slice(TMDB_LG2.length) : void 0;
-var lgField = (i2) => {
-  const p = lgOf(i2.logo) || i2.lg || i2.kind !== "live" && cachedLogo(i2.id);
-  return typeof p === "string" && p ? { lg: p } : {};
-};
 var TMDB_PS = "https://image.tmdb.org/t/p/w342";
 var vRef = (i2) => `v:${i2.id}:${i2.kind === "series" ? 0 : 1}`;
 var crestOf = (i2) => i2.crestB || i2.crestA || "";
@@ -7355,7 +7134,7 @@ function unpackItem(i2) {
 }
 var mapItems = (rows, f) => Array.isArray(rows) ? rows.map((r) => r && Array.isArray(r.items) ? { ...r, items: r.items.map(f) } : r) : rows;
 var mapList = (l, f) => Array.isArray(l) ? l.map(f) : l;
-var slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...f.score ? { score: f.score } : {}, genre: f.genre, backdrop: f.backdrop, ...lgField(f) });
+var slimFeat = (f) => packItem({ id: f.id, ref: f.ref, title: f.title, kind: f.kind, year: f.year, ...f.score ? { score: f.score } : {}, genre: f.genre, backdrop: f.backdrop });
 var bdOf = (u) => typeof u !== "string" ? void 0 : u.startsWith(TMDB_BD + "/") ? u.slice(TMDB_BD.length) : u.length <= 120 ? u : void 0;
 function slimHome(rows) {
   const pick = (r, key) => r.items.find((i2) => i2[key]);
@@ -7373,20 +7152,19 @@ function slimHome(rows) {
         year: i2.year,
         ...i2.score ? { score: i2.score } : {},
         backdrop: anyBackdrop ? i2.backdropLarge || i2.backdrop : i2.poster,
-        genre: r.title,
-        ...lgField(i2)
+        genre: r.title
       });
     }
   }
   const seen = /* @__PURE__ */ new Set();
-  const top10 = rows.flatMap((r) => r.items).filter((i2) => i2.score && i2.poster && !seen.has(i2.id) && seen.add(i2.id)).sort((a, b) => b.score - a.score).slice(0, 10).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, score: i2.score, ...lgField(i2) }));
+  const top10 = rows.flatMap((r) => r.items).filter((i2) => i2.score && i2.poster && !seen.has(i2.id) && seen.add(i2.id)).sort((a, b) => b.score - a.score).slice(0, 10).map((i2) => ({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: i2.poster, score: i2.score }));
   const picks = [], used = new Set(featured2.map((f) => f.id));
   for (let n = 0; picks.length < 8 && rows.some((r) => n < r.items.length); n++) {
     for (const r of rows) {
       const i2 = r.items.filter((x2) => x2.backdrop && !used.has(x2.id))[0];
       if (i2 && picks.length < 8) {
         used.add(i2.id);
-        picks.push({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, year: i2.year, genre: r.title, backdrop: i2.backdrop, ...lgField(i2) });
+        picks.push({ id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, year: i2.year, genre: r.title, backdrop: i2.backdrop });
       }
     }
   }
@@ -7407,7 +7185,6 @@ function slimHome(rows) {
         kind: i2.kind,
         poster: i2.poster,
         year: i2.year,
-        ...lgField(i2),
         ...bdOf(i2.backdrop) ? { bd: bdOf(i2.backdrop) } : {},
         // el fondo de la cabecera de TV al enfocar; las tarjetas no lo usan
         ...i2.kind === "live" ? { teamA: i2.teamA, teamB: i2.teamB, crestA: i2.crestA, crestB: i2.crestB, ...i2.league ? { league: i2.league } : {}, state: i2.state, score: i2.score, start: i2.start } : {}
@@ -7464,54 +7241,8 @@ async function enrichRound(state, key, p) {
   if (state[p + "At"] && Date.now() - state[p + "At"] < TMDB_WINDOW_MS) return null;
   const items = list.map((i2) => ({ ...i2 }));
   const left = await enrichArt([{ items }], [], void 0, Date.now() + 9e3, TMDB_PER_ROUND).catch(() => 0);
-  const round = (state[p + "Round"] || 0) + 1, more = left > 0 && round < ENRICH_ROUNDS;
-  return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more, [p + "Round"]: more ? round : 0, [p + "At"]: more ? Date.now() : 0 } };
-}
-async function logoRound(state, tmdb = makeTmdb()) {
-  const p = "logoEnrich", home3 = state.home;
-  if (!Array.isArray(home3) || !home3.length) return { state: { [p + "Pending"]: false } };
-  if (state[p + "At"] && Date.now() - state[p + "At"] < TMDB_WINDOW_MS) return null;
-  const seen = /* @__PURE__ */ new Set(), todo = [];
-  const add = (i2) => {
-    if (i2 && i2.id && !i2.lg && i2.kind !== "live" && !seen.has(i2.id)) {
-      seen.add(i2.id);
-      if (cachedLogo(i2.id) === void 0) todo.push(i2);
-    }
-  };
-  (Array.isArray(state.featured) ? state.featured : []).forEach(add);
-  home3.forEach((r) => add(r.items && r.items[0]));
-  home3.forEach((r) => (r.items || []).forEach(add));
-  const deadline = Date.now() + 9e3, cap = todo.slice(0, TMDB_PER_ROUND);
-  let answered = 0;
-  await Promise.all(cap.map(async (i2) => {
-    try {
-      let id = (cachedArt(i2.id) || {}).tmdbId;
-      if (!id) {
-        const a = await tmdb.artRaw({ title: i2.title, year: i2.year, kind: i2.kind, imdb: i2.ids && i2.ids.imdb }, deadline);
-        if (a === void 0) return;
-        rememberArt(i2.id, a);
-        id = a && a.tmdbId;
-      }
-      const l = id ? await tmdb.logo({ tmdbId: id, kind: i2.kind }, deadline) : null;
-      if (l === void 0) return;
-      answered++;
-      rememberLogo(i2.id, l);
-    } catch (_) {
-    }
-  }));
-  if (answered) {
-    saveLogos();
-    saveArt();
-  }
-  const paintLg = (i2) => ({ ...i2, ...lgField(i2) });
-  const round = (state[p + "Round"] || 0) + 1, left = cap.length - answered + (todo.length - cap.length), more = left > 0 && round < ENRICH_ROUNDS;
-  return { state: {
-    home: home3.map((r) => ({ ...r, items: (r.items || []).map(paintLg) })),
-    ...Array.isArray(state.featured) ? { featured: state.featured.map(paintLg) } : {},
-    [p + "Pending"]: more,
-    [p + "Round"]: more ? round : 0,
-    [p + "At"]: more ? Date.now() : 0
-  } };
+  const round = (state[p + "Round"] || 0) + 1, more2 = left > 0 && round < ENRICH_ROUNDS;
+  return { state: { [key]: fitList(state, key, items), [p + "Pending"]: more2, [p + "Round"]: more2 ? round : 0, [p + "At"]: more2 ? Date.now() : 0 } };
 }
 var ENRICH_RESET = (p) => ({ [p + "Round"]: 0, [p + "At"]: 0 });
 async function loadHome(deadline = Date.now() + 15e3, enrich2 = true, prev = null, hc = null) {
@@ -7687,6 +7418,7 @@ var forgetOldUnlock = () => {
   } catch (_) {
   }
 };
+var OLD_LOGO_KEY = "tltv:logo1";
 var UNLOCK = { go: { adultUnlock: true } };
 function adultLockedPage() {
   return page(bar2("Adulto +18", "Adult +18", backBtn), [
@@ -7744,27 +7476,37 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
   if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: !state.ready || !!state.bgLoad });
   if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: true });
   if (state.constsError) return constsPage(state.constsError);
-  if (!state.ready) return page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  const main = !route || route.name === "main";
+  const capList = Array.isArray(caps2) ? caps2 : [];
+  const where = { caps: capList, insets: insets || {}, device };
+  const waiting = () => main ? homeTree(state, {}, where) : page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
+  if (!state.ready) return waiting();
   if (state.loadError) {
     return page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [
       { type: "MaterialBanner", role: "error", title: "Sin conexi\xF3n con TeleLatino", titleEn: "Cannot reach TeleLatino", text: state.loadError },
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  if (!state.account) return page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
-  const capList = Array.isArray(caps2) ? caps2 : [];
-  const tvData = device === "tv" && !state.homeError && state.home?.length ? readTele() : null;
-  const tree = device === "tv" ? tvMain({ state, caps: capList, insets: insets || {} }, {
-    footballSection,
-    filterPage,
-    tele: tvData && { data: tvData, matches: full.home.find(isLiveRow2)?.items || [], en: lang() === "en" }
-  }) : homePage(state, capList, insets || {}, device, full.home);
+  if (!state.account) return waiting();
+  const home3 = () => homeTree(state, homeContent(state, full.home), where);
+  let tree, broken = false;
+  try {
+    tree = device === "tv" ? tvMain({ state, caps: capList, insets: where.insets }, { filterPage, home: home3, matches: (Array.isArray(full.home) ? full.home : []).find(isLiveRow)?.items || [] }) : home3();
+  } catch (e) {
+    try {
+      kino.log("error: inicio: " + String(e?.stack || e));
+    } catch (_) {
+    }
+    tree = homeTree(state, { sorry: NO_HOME }, where);
+    broken = true;
+  }
   if (tree.every) {
-  } else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
+  } else if (broken || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
+  else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" };
+  else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
   else if (state.enrichPending) tree.every = { ms: 1500, event: "enrich" };
-  else if (state.telePending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "teleLoad" };
-  else if (device === "tv" && !tvData && capList.includes("focusLogo") && capList.includes("focusDetails") && state.logoEnrichPending !== false && (!state.tvSection || state.tvSection === "home") && Array.isArray(state.home) && state.home.length) tree.every = { ms: 1200, event: "logoEnrich" };
+  else if (teleStale()) tree.every = { ms: RETRY_MS2, event: "teleLoad" };
   return tree;
 }
 var CONSTS_MSG = {
@@ -7838,9 +7580,13 @@ async function prefetchHomeSnap() {
 async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
   const deadline = Date.now() + 15e3;
   try {
+    try {
+      globalThis.kino?.storage?.remove?.(OLD_LOGO_KEY);
+    } catch (_) {
+    }
     const sn = snap2 ? readHomeSnap() : null;
-    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache()]);
-    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2, telePending: teleStale() };
+    const [c, hc] = await Promise.all([connect({ direct }), sn ? null : fetchHomeCache(), sn ? null : refreshTele(direct)]);
+    const stale2 = !!sn && !(Date.now() - sn.at < HOME_SNAP_TTL_MS), pend = { homeRefreshPending: stale2, telePending: !!sn && teleStale() };
     const loadH = async () => sn ? { home: sn.home, featured: sn.featured, homeError: null, fromCache: true } : loadHome(deadline, false, null, hc);
     if (c.relay) {
       const h = await (typeof hint === "function" ? hint() : hint);
@@ -7860,11 +7606,11 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
     return { state: { ready: true, account: null, loadError: errorText(e) } };
   }
 }
-async function enrichTick(state = {}, device) {
+async function enrichTick(state = {}) {
   const r = await loadHome(Date.now() + 15e3, true, state.home);
   if (r.homeError || !Array.isArray(r.home) || !r.home.length) return { state: { enrichPending: false } };
   writeHomeSnap(r);
-  const agenda = !wholeAgenda(device) ? null : (await liveTick({ home: r.home }, device)).state;
+  const agenda = (await liveTick({ home: r.home })).state;
   return { state: { ...r, ...agenda, enrichPending: false } };
 }
 async function homeRefreshTick(state = {}) {
@@ -7880,20 +7626,18 @@ async function homeRefreshTick(state = {}) {
   }
 }
 var LIVE_SHOW_MS = 15 * 60 * 1e3;
-var wholeAgenda = (device) => device !== "tv" || !!readTele();
-function withCachedLive(st, device) {
+function withCachedLive(st) {
   if (!st || !st.livePending || !Array.isArray(st.home) || st.home.some((r) => r.id === "en-vivo-ahora")) return st;
-  const cached = readLiveCache(LIVE_SHOW_MS);
-  const row = liveRow(wholeAgenda(device) ? cached : oneGroup(cached));
+  const row = liveRow(readLiveCache(LIVE_SHOW_MS));
   return row ? { ...st, home: [slimHome([row]).home[0], ...st.home] } : st;
 }
-async function liveTick(state, device) {
+async function liveTick(state) {
   const done = { livePending: false };
   try {
     const t0 = Date.now();
     await getSession().catch(() => null);
     const t1 = Date.now();
-    const live = (await liveNow({ all: wholeAgenda(device) })).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
+    const live = (await liveNow({ all: true })).map((i2) => ({ ...i2, kind: "live" })).slice(0, 15);
     try {
       kino.log(`info: live: sesion ${t1 - t0} ms, programacion ${Date.now() - t1} ms, ${live.length} partidos`);
     } catch (_) {
@@ -7912,8 +7656,8 @@ function fitHome(prev, out) {
   if (!out || !out.state || !Array.isArray(out.state.home)) return out;
   const size = (home4) => utf8Encode(JSON.stringify({ ...prev, ...out.state, home: home4 })).length;
   let home3 = out.state.home;
-  while (home3.filter((r) => !isLiveRow2(r)).length > 1 && size(home3) > STATE_BUDGET) {
-    const last = home3.map(isLiveRow2).lastIndexOf(false);
+  while (home3.filter((r) => !isLiveRow(r)).length > 1 && size(home3) > STATE_BUDGET) {
+    const last = home3.map(isLiveRow).lastIndexOf(false);
     home3 = home3.filter((_, k) => k !== last);
   }
   if (home3 === out.state.home) return out;
@@ -7947,7 +7691,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const welcomed = isWelcomed();
       const done = (out2) => {
         const w = isWelcomed();
-        return { ...out2, state: { ...withCachedLive(out2.state, device), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
+        return { ...out2, state: { ...withCachedLive(out2.state), welcomed: w, constsError: out2.state.constsError || null, bgLoad: false }, ...w ? {} : { focus: "pwEnter" } };
       };
       const failed = (o) => !!(o.state.loadError || o.state.homeError || o.state.constsError);
       let lazy = null;
@@ -7985,7 +7729,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return { state: { ...out.state, constsError: out.state.constsError || null, bgLoad: false, mintBlock: null } };
     }
     case "enrich":
-      return enrichTick(state, device);
+      return enrichTick(state);
     case "homeRefresh":
       return state.homeRefreshPending && state.welcomed !== false ? homeRefreshTick(state) : null;
     case "pwEnter":
@@ -7999,13 +7743,18 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
       return name === "pinYes" ? { state: { pinDone: 1 }, go: { addShortcut: true } } : { state: { pinDone: 1 } };
     // un estado nuevo redibuja sin la tarjeta
-    case "logoEnrich":
-      return logoRound(state);
     case "liveLoad":
-      return liveTick(state, device);
+      return liveTick(state);
     case "teleLoad":
-      await refreshTele();
-      return { state: { telePending: false, ...device === "tv" && readTele() ? { livePending: true } : {} } };
+      return { state: { telePending: false, ...await refreshTele() ? { teleAt: Date.now() } : {} } };
+    // teleAt: redibuja con lo que llegó
+    case "homeRetry": {
+      const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
+      const r = await loadHome(Date.now() + 12e3, false, null, hc);
+      if (r.homeError || !r.home?.length) return { state: { homeError: r.homeError || state.homeError || null, teleAt: Date.now() } };
+      writeHomeSnap(r);
+      return { state: { ...r, telePending: false, enrichPending: !r.fromCache, livePending: true } };
+    }
     case "teleHero":
       return { state: { teleHero: Number(arg ?? value) || 0 } };
     case "country": {

@@ -39,9 +39,9 @@ const { accountMeta, resetSession } = await import("../src/auth.js");
 const { screen, screenEvent } = await import("../src/plugin.js");
 
 beforeEach(() => { _store.set("welcomed", "{}"); _store.delete("homeSnap"); resetSession(); rowsAns = ROWS; featAns = []; failTrial = false; });
-// la cache persistente de arte/logos TMDB (artCache) no pasa de un test a otro
-const { resetArtCache, resetLogoCache } = await import("../src/artCache.js");
-beforeEach(() => { _store.delete("tltv:art3"); _store.delete("tltv:logo1"); resetArtCache(); resetLogoCache(); });
+// la cache persistente de arte TMDB (artCache) no pasa de un test a otro
+const { resetArtCache } = await import("../src/artCache.js");
+beforeEach(() => { _store.delete("tltv:art3"); resetArtCache(); });
 
 test("accountMeta: exp del JWT y fin de la membresía activa", () => {
   const data = { jwtToken: JWT, remainingDays: 5, authInfoList: [{ status: "1", invalidTime: "2030-12-13 18:11:20" }, { status: "0", invalidTime: "2027-01-01 00:00:00" }] };
@@ -58,7 +58,8 @@ test("open activa el trial anónimo, carga las filas reales del portal y main di
   assert.equal(ans.state.homeError, null);
   assert.deepEqual(ans.state.home.map((r) => r.title), ["2026 Películas", "Telenovelas"]);
   const tree = JSON.stringify(await screen({ state: ans.state, route: { name: "main" } }));
-  assert.match(tree, /titleRail/);
+  assert.match(tree, /"key":"teleScroll"/);
+  assert.match(tree, /2026 Películas/);
   // Configuración (sin icono en el UI, pero el handler/página siguen): sesión anónima
   assert.deepEqual((await screenEvent({ name: "toSettings", state: ans.state })).route, { push: "settings" });
   const set = JSON.stringify(await screen({ state: ans.state, route: { name: "settings" } }));
@@ -112,17 +113,14 @@ const homeState = (extra) => ({
 });
 const has = (tree, t) => JSON.stringify(tree).includes(t);
 
-test("Home inmersivo: Scaffold immersive sin appBar, con hero, chips, engranaje y días", async () => {
+test("Home inmersivo: Scaffold immersive sin appBar, con su cabecera, el televisor y sin el Cerrar de Kino", async () => {
   const tree = await screen({ state: homeState(), route: { name: "main" }, caps: ["immersive", "searchHere"], insets: { top: 37, bottom: 24, left: 0, right: 0 } });
   assert.equal(tree.type, "Scaffold");
   assert.equal(tree.immersive, true);
   assert.equal(tree.appBar, undefined);
-  for (const t of ["PageView", "heroCard", "GridView", "Ver ahora", "7.5", '"q":""']) assert.ok(has(tree, t), t);
-  // header como Megavideo: cápsulas surface (sin icono de ajustes)
-  for (const k of ["brandPill", "searchHolder"]) assert.ok(has(tree, `"key":"${k}"`), k);
-  assert.equal(has(tree, "settingsPill"), false); // icono de ajustes quitado del header
+  for (const t of ['"key":"teleSearch"', '"key":"teleMenuBtn"', '"key":"telePages1"', '"q":""']) assert.ok(has(tree, t), t);
   assert.equal(has(tree, "searchScreen"), false);
-  assert.equal(has(tree, '"close"'), false); // el Cerrar flotante es de Kino
+  assert.equal(has(tree, '{"close":true}'), false); // el Cerrar flotante es de Kino
 });
 
 test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de marca", async () => {
@@ -131,7 +129,7 @@ test("Home sin immersive: appBar con mergeWithKinoBar y sin immersive ni fila de
   assert.equal(tree.appBar.mergeWithKinoBar, true);
   assert.ok(has(tree.appBar.actions, "searchScreen"));
   assert.equal(has(tree.appBar.actions, "toSettings"), false); // icono de ajustes quitado de la barra
-  assert.equal(has(tree.body, "brandPill"), false);
+  assert.equal(has(tree.body, "teleSearch"), false);
 });
 
 test("openGenre carga la categoría con browse real y la pinta paginada", async () => {
@@ -177,7 +175,7 @@ test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin 
   (await import("../src/adultGate.js")).noteAdults({ adultsUnlocked: false }); // un Kino que informa su bloqueo +18: el +18 se ofrece
   const st = homeState();
   st.home[0].img = "https://p/b1.jpg";
-  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } })));
+  const tree = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "generos" } })));
   const kids = tree.body.children[0].children;
   const cards = kids.find((n) => n.type === "GridView").children;
   assert.deepEqual(cards.map((c) => c.key), ["genre-A", "genre-B", "genre-adult"]);
@@ -189,21 +187,6 @@ test("mosaicos de género: Card con Stack (imagen de fondo + capa + texto); sin 
   assert.equal(stack.children[0].url, "https://p/b1.jpg");
   assert.equal(has(cards[0], "Row"), false);
   assert.deepEqual(cards[1].children[0].children.map((n) => n.type), ["Text"]); // sin imagen
-  assert.deepEqual(kids.filter((n) => n.type === "titleRail").map((n) => n.size), ["large", "medium"]);
-});
-
-test("fila en vivo: tarjetas escudo-vs-escudo con go.play y nombres (no titleRail)", async () => {
-  const live = { id: "en-vivo-ahora", title: "⚽ En vivo ahora", titleEn: "⚽ Live now", ref: "", items: [
-    { id: "ch1", ref: "live:ch1", title: "Alfa vs Beta", kind: "live", teamA: "Alfa", teamB: "Beta", crestA: "https://c/a.png", crestB: "https://c/b.png" } ] };
-  const st = homeState({ home: [live, { id: "A", title: "Acción", ref: "g:A", items: [item(1)] }] });
-  const kids = JSON.parse(JSON.stringify(await screen({ state: st, route: { name: "main" } }))).body.children[0].children;
-  const grid = kids.find((n) => n.key === "live-grid");
-  assert.ok(grid, "live-grid presente");
-  const card = JSON.stringify(grid.children[0]);
-  assert.match(card, /"play":\{"ref":"live:ch1","kind":"live"/); // go.play reproduce el canal
-  assert.match(card, /Alfa/); assert.match(card, /Beta/); // nombres debajo
-  assert.match(card, /c\/a\.png/); assert.match(card, /c\/b\.png/); // ambos escudos
-  assert.equal(kids.some((n) => n.type === "titleRail" && n.key === "row-en-vivo-ahora"), false); // no como titleRail
 });
 
 const rich = (n, score, extra) => ({ ...item(n), score, backdrop: "http://p/b" + n + ".jpg", ...extra });
@@ -219,9 +202,9 @@ test("slimHome: top10 por score sin repetir y picks sin featured, con backdrop",
   assert.equal(new Set(r.picks.map((p) => p.id)).size, r.picks.length);
   const few = slimHome([{ id: "A", title: "Acción", ref: "g:A", items: [rich(1, 8), rich(2, 7), item(3)] }]);
   assert.equal(few.top10.length, 2);
-  const tree = await screen({ state: homeState({ top10: few.top10 }), route: { name: "main" } });
+  const tree = await screen({ state: homeState({ top10: few.top10 }), route: { name: "generos" } });
   assert.equal(has(tree, "Top 10 en TeleLatino"), false);
-  assert.ok(has(await screen({ state: homeState({ top10: r.top10, picks: r.picks }), route: { name: "main" } }), "Para ver hoy"));
+  assert.ok(has(await screen({ state: homeState({ top10: r.top10, picks: r.picks }), route: { name: "generos" } }), "Para ver hoy"));
 });
 
 
@@ -255,14 +238,14 @@ test("lazy: open pinta portal y pide el tic; el tic enrich mete TMDB (w342/w780/
     assert.equal(st.enrichPending, false);
     const items = Object.fromEntries(st.home[0].items.map((i) => [i.id, i]));
     assert.equal(items.C1.poster, "/p.jpg"); // el estado guarda el póster TMDB w342 corto; screen() lo rearma
-    assert.ok(has(await screen({ state: { ...open, ...st }, route: { name: "main" }, caps: [], insets: {} }), '"poster":"https://image.tmdb.org/t/p/w342/p.jpg"'));
+    assert.ok(has(await screen({ state: { ...open, ...st }, route: { name: "main" }, caps: [], insets: {} }), '"url":"https://image.tmdb.org/t/p/w342/p.jpg"'));
     assert.equal(items.N1.poster, "https://p/N1.jpg");
     assert.equal(st.home[0].img, "https://image.tmdb.org/t/p/w780/b.jpg");
     assert.equal(st.featured[0].backdrop, "https://image.tmdb.org/t/p/w1280/b.jpg");
     assert.ok(log.some(([p, q]) => p === "/search/tv" && q.first_air_date_year === "2022"));
     assert.ok(log.some(([p, q]) => p === "/search/movie" && q.year === "2022"));
-    // ya enriquecido: screen() no vuelve a pedir el tic
-    assert.equal((await screen({ state: st, route: { name: "main" }, caps: [], insets: {} })).every, undefined);
+    // ya enriquecido: screen() no vuelve a pedir el tic (queda el reintento lento de tele.json)
+    assert.deepEqual((await screen({ state: { ...open, ...st }, route: { name: "main" }, caps: [], insets: {} })).every, { ms: 180000, event: "teleLoad" });
   } finally { delete globalThis.kino.tmdb; }
 });
 
@@ -504,30 +487,14 @@ test("artCache: rutas de cualquier tamaño (w500/w1280) se cachean; entrada dañ
   assert.equal(i.poster, "https://portal/p.jpg");
 });
 
-test("artCache: tope de 300 entradas en art3 y logo1 (caben en los 256 KB del storage)", async () => {
+test("artCache: tope de 300 entradas en art3 (caben en los 256 KB del storage)", async () => {
   const ac = await import("../src/artCache.js");
-  ac.resetArtCache(); ac.resetLogoCache();
-  for (let i = 0; i < 310; i++) { ac.rememberArt("A" + i, { poster: `https://image.tmdb.org/t/p/w342/p${i}.jpg`, backdrop: "" }); ac.rememberLogo("A" + i, `/l${i}.png`); }
-  ac.saveArt(); ac.saveLogos();
+  ac.resetArtCache();
+  for (let i = 0; i < 310; i++) ac.rememberArt("A" + i, { poster: `https://image.tmdb.org/t/p/w342/p${i}.jpg`, backdrop: "" });
+  ac.saveArt();
   assert.equal(Object.keys(JSON.parse(_store.get("tltv:art3"))).length, 300);
-  assert.equal(Object.keys(JSON.parse(_store.get("tltv:logo1"))).length, 300);
   assert.equal(ac.cachedArt("A0"), undefined, "sale la más vieja");
   assert.ok(ac.cachedArt("A309"));
-});
-
-test("logoRound: el logo de home.json se respeta; solo se buscan en TMDB los títulos sin lg", async () => {
-  const { logoRound } = await import("../src/screen.js");
-  const asked = [];
-  const tmdb = { artRaw: async ({ title }) => { asked.push(title); return { tmdbId: 5, poster: "https://image.tmdb.org/t/p/w342/q.jpg" }; }, logo: async () => "/l.png" };
-  const home = [{ id: "R", items: [{ id: "LG1", title: "Con logo", kind: "movie", lg: "/hj.png" }, { id: "LG2", title: "Sin logo", kind: "movie" }, { id: "LV", title: "A vs B", kind: "live" }] }];
-  const out = (await logoRound({ home }, tmdb)).state;
-  assert.deepEqual(asked, ["Sin logo"]);
-  assert.equal(out.home[0].items[0].lg, "/hj.png");
-  assert.equal(out.home[0].items[1].lg, "/l.png");
-  assert.equal(out.home[0].items[2].lg, undefined);
-  assert.equal(out.logoEnrichPending, false);
-  const tree = await screen({ state: { ready: true, welcomed: true, account: { remainingDays: 3 }, home: [{ id: "R", items: [{ id: "LG2", title: "Sin logo", kind: "movie", poster: "p" }] }] }, route: { name: "main" }, device: "tv", caps: ["focusLogo", "focusDetails"], insets: {} });
-  assert.deepEqual(tree.every, { ms: 1200, event: "logoEnrich" });
 });
 
 // ── modo relay (backend) en la pantalla ──
@@ -575,8 +542,7 @@ test("invitación de pantalla de inicio: celular una vez arriba, TV nunca, pinYe
   const count = (tree) => JSON.stringify(tree).split('"key":"home-pin"').length - 1;
   const phone = await screen({ state: homeState(), route: { name: "main" } });
   assert.equal(count(phone), 1);
-  assert.ok(has(phone, "Agrega TeleLatino TV a tu pantalla de inicio"));
-  assert.equal(phone.body.children[0].children[0].key, "home-pin"); // lo primero bajo la barra
+  assert.ok(has(phone, "Ponla en tu pantalla de inicio"));
   assert.equal(count(await screen({ state: homeState(), route: { name: "main" }, device: "tv" })), 0);
   const yes = await screenEvent({ name: "pinYes", state: homeState() });
   assert.deepEqual(yes.go, { addShortcut: true });

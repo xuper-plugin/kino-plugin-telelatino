@@ -186,20 +186,7 @@ export function makeTmdb({ now = () => Date.now() } = {}) {
     const r = tv ? pickRaw(body, title, "name", "original_name", !hasYear) : pickRaw(body, title, "title", "original_title", !hasYear);
     return r === null ? null : pub(r);
   }
-  /** The logo's `file_path` (es, else en, else none; .png first) of a title, `null` = it has none, `undefined` = TMDB did not answer. */
-  async function logo({ tmdbId, kind } = {}, deadline) {
-    if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
-    const body = await read(`/${kind === "series" ? "tv" : "movie"}/${tmdbId}/images`, { include_image_language: "es,en,null" }, deadline);
-    if (body === null) return undefined;
-    const list = (Array.isArray(body.logos) ? body.logos : []).filter((l) => isObj(l) && typeof l.file_path === "string" && !blank(l.file_path));
-    for (const lang of ["es", "en", null]) {
-      const of = list.filter((l) => (lang === null ? !l.iso_639_1 : l.iso_639_1 === lang));
-      const pick = of.find((l) => /\.png$/i.test(l.file_path)) || of[0];
-      if (pick) return pick.file_path;
-    }
-    return null;
-  }
   const art = async (q, deadline) => (await artRaw(q, deadline)) ?? null;
 
-  return { art, artRaw, logo, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
+  return { art, artRaw, seriesByImdb, seriesByTitle, seriesSeasons, seasonEpisodes };
 }

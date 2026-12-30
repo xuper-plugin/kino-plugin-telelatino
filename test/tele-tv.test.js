@@ -138,11 +138,13 @@ test("En vivo: todos los partidos, de a dos; vuelve al Inicio con el foco en su 
   for (const k of ["toGenres", "nav.infantil", "nav.explore", "toSettings"]) assert.ok(menu.includes(k), k);
 });
 
-test("la TV pide tele.json; sin él, el Inicio de hoy", async () => {
+test("la TV pide tele.json; sin él, el diseño con las filas del catálogo", async () => {
   const before = await draw(state(PLAYING, { telePending: true }));
-  assert.ok(byKey(before, "tvRows") && !byKey(before, "tvHome"));
+  assert.ok(byKey(before, "tvHome") && byKey(before, "tvr-A-row"));
   assert.deepEqual(before.every, { ms: 1500, event: "teleLoad" });
   file = full();
-  assert.deepEqual(await screenEvent({ name: "teleLoad", state: {}, device: "tv" }), { state: { telePending: false, livePending: true } });
-  assert.ok(byKey(await draw(), "tvHome"));
+  const ans = await screenEvent({ name: "teleLoad", state: {}, device: "tv" });
+  assert.equal(ans.state.telePending, false);
+  assert.ok(ans.state.teleAt);
+  assert.ok(byKey(await draw(), "tvc-mexico-row"));
 });

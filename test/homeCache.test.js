@@ -80,13 +80,10 @@ test("estado del open cabe con margen: home.json real + 15 partidos <= 56 KB, te
     const st = await openWithLive(snap);
     assert.equal(st.home[0].id, "en-vivo-ahora");
     assert.equal(st.home[0].items.length, 15);
-    // TV: el tic logoEnrich puede dejar un logo en cada título que home.json no trae
-    const tv = { ...st, tvSection: "home", home: st.home.map((r) => ({ ...r, items: r.items.map((i) => (i.kind === "live" || i.lg ? i : { ...i, lg: "/" + "x".repeat(27) + ".png" })) })) };
-    t.diagnostic(`${snap ? "snapshot" : "home.json"}: open ${bytes(st)} B, TV con logos ${bytes(tv)} B`);
+    t.diagnostic(`${snap ? "snapshot" : "home.json"}: open ${bytes(st)} B`);
     assert.ok(bytes(st) <= BUDGET, `open: ${bytes(st)} B`);
-    assert.ok(bytes(tv) <= BUDGET, `open TV con logos: ${bytes(tv)} B`);
     for (const device of ["phone", "tv"]) {
-      const tree = await screen({ state: device === "tv" ? tv : st, route: { name: "main" }, caps: ["focusLogo", "focusDetails"], insets: {}, device });
+      const tree = await screen({ state: st, route: { name: "main" }, caps: ["focusLogo", "focusDetails"], insets: {}, device });
       assert.ok(nodes(tree) <= 600, `${device}: ${nodes(tree)} nodos`);
     }
   }
@@ -103,7 +100,7 @@ test("estado tras el tic liveLoad cabe con margen (home.json real + 15 partidos)
   assert.ok(bytes(after) <= BUDGET, `liveLoad: ${bytes(after)} B`);
 });
 
-test("agenda 4 en juego + 10 próximos: cabe, se guarda con sus campos; la TV y home() ven solo los en juego", async (t) => {
+test("agenda 4 en juego + 10 próximos: cabe, se guarda con sus campos; la TV ve la agenda y home() solo los en juego", async (t) => {
   const st = await openWithLive(false);
   games = games15().slice(0, 14).map((g, i) => ({ ...g, gameState: i < 4 ? "in" : "pre", score: i < 4 ? "1-0" : "0-0", gameTime: "2026-12-26 15:00" }));
   const phone = { ...st, ...(await screenEvent({ name: "liveLoad", state: st, device: "phone" })).state };
@@ -119,8 +116,7 @@ test("agenda 4 en juego + 10 próximos: cabe, se guarda con sus campos; la TV y 
   assert.equal(native.length, 4);
   assert.ok(native.every((i) => !("state" in i) && !("score" in i) && !("start" in i)));
   const tv = (await screenEvent({ name: "liveLoad", state: st, device: "tv" })).state.home[0].items;
-  assert.equal(tv.length, 4);
-  assert.ok(tv.every((i) => i.state === undefined));
+  assert.equal(tv.length, 14); // la TV dibuja la agenda completa, como el teléfono
 });
 
 test("packItem/unpackItem ida y vuelta: home.json real y partidos en vivo", async () => {

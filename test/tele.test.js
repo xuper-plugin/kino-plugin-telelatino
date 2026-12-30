@@ -44,8 +44,9 @@ test("forma: v y fecha reciente; 5 de hero; nada repetido entre hero, novela, pa
   const f = file();
   assert.ok(parseTele(f));
   assert.equal(parseTele({ ...f, v: 2 }), null);
-  assert.equal(parseTele({ ...f, generatedAt: new Date(Date.now() - 13 * 3600e3).toISOString() }), null);
-  assert.equal(parseTele({ ...f, hero: [] }), null);
+  assert.ok(parseTele({ ...f, generatedAt: new Date(Date.now() - 30 * 86400e3).toISOString() })); // una copia vieja es mejor que nada
+  assert.ok(parseTele({ ...f, hero: [] })); // lo que falte lo completan las filas del catálogo
+  assert.equal(parseTele({ ...f, hero: [], rows: [], paises: [], novela: undefined }), null);
   const [h] = f.hero;
   f.hero.push(item());
   f.paises[0].items.push(h, item({ poster: undefined }), item({ ids: { tmdb: h.ids.tmdb } }));
@@ -121,11 +122,6 @@ test("sin ninguno en juego: el próximo partido, sin EN VIVO ni punto rojo, y la
   assert.equal(byKey(tree, "novela"), undefined);
 });
 
-test("sin tele.json la TV ve un solo grupo de partidos, igual que antes", async () => {
-  const both = [match(0), soon(1, 0, 18)], only = [{ ...match(0), state: undefined }];
-  assert.deepEqual(await draw(agenda(both), [], "tv"), await draw(agenda(only), [], "tv"));
-});
-
 test("sin partidos: la novela de hoy en el lugar del partido", async () => {
   const f = await load();
   const tree = await draw(state({}, 0));
@@ -165,10 +161,10 @@ test("toda tarjeta abre al tocarla: ninguna Image con onTap, cada parada es una 
   for (const n of stops) assert.ok(["Stack", "Row", "Column"].includes(n.type) && !n.radius === named(n), n.key);
 });
 
-test("sin tele.json: la pantalla de hoy, y el tic lo pide una vez", async () => {
+test("sin tele.json: el diseño con las filas del catálogo, y el tic lo pide una vez", async () => {
   const before = await draw(state());
-  assert.equal(byKey(before, "teleScroll"), undefined);
-  assert.ok(JSON.stringify(before).includes('"genres"'));
+  assert.ok(byKey(before, "rrow-A"));
+  assert.equal(byKey(before, "genres"), undefined);
   const pend = await draw(state({ telePending: true }));
   assert.deepEqual(pend.every, { ms: 1500, event: "teleLoad" });
   assert.deepEqual(await screenEvent({ name: "teleLoad", state: {} }), { state: { telePending: false } });

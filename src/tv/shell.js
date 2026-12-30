@@ -1,6 +1,6 @@
 // The TV's frame (adapted from MegaVideo's src/ui/shell.js, TV branch only): a top text nav
 // logo · Inicio · Películas · Series · Anime · Infantil · Explorar · Buscar · Más, the active section `selected`.
-// Immersive (or a body that runs under the nav: `inset: false`): the nav floats over a Stack; else Column [nav, content] under Kino's bar.
+// Immersive: the nav floats over a Stack; else Column [nav, content] under Kino's bar.
 import { LOGO } from "../logo.js";
 import { scrimTop } from "./brand.js";
 
@@ -52,7 +52,7 @@ function tvNav(section, searchHere) {
 
 /**
  * The TV frame around `body` (a node or a list) for [section]. `root`: fields of the root Scaffold (onBack, every).
- * `inset: false` lets the body run under the floating nav (the caller positions it); `back`: nodes drawn behind (backdrop, scrims).
+ * Immersive: the nav floats over a Stack; else Column [nav, content] under Kino's bar.
  */
 // Kino (TvScreenFocusRules.tvMultiAcross) trata un scroll horizontal como una columna: al subir a una fila entra por su última
 // tarjeta («Ver todo») y no por la más cercana. Con las tarjetas dentro de un Row, Kino ve "varias lado a lado" y deja que
@@ -67,19 +67,19 @@ function rowWrap(n) {
   return out;
 }
 
-export function tvShell(ctx, { section = "home", body, root = {}, inset = true, back = [] } = {}) {
+export function tvShell(ctx, { section = "home", body, root = {} } = {}) {
   const c = caps(ctx);
   const nodes = (Array.isArray(body) ? body : [body]).map(rowWrap);
   const { insets } = c;
   const nav = tvNav(section, c.searchHere);
-  if (c.immersive || !inset) {
-    const content = inset ? [{ type: "Column", key: "cineBody", positioned: { top: 0, left: 0, right: 0, bottom: 0 }, children: [
+  if (c.immersive) {
+    const content = [{ type: "Column", key: "cineBody", positioned: { top: 0, left: 0, right: 0, bottom: 0 }, children: [
       { type: "Spacer", key: "cineTop", h: snap(PILL_TOP + 56) },
-      { type: "Column", key: "cineContent", flex: 1, padding: { start: sp(insets.left), end: sp(insets.right), bottom: sp(insets.bottom) }, children: nodes }] }] : nodes;
+      { type: "Column", key: "cineContent", flex: 1, padding: { start: sp(insets.left), end: sp(insets.right), bottom: sp(insets.bottom) }, children: nodes }] }];
     const floating = { ...nav, positioned: { top: PILL_TOP + insets.top, left: 48 + insets.left, right: TV_RIGHT + insets.right } };
-    // top strip behind the nav so its tabs read over a light backdrop; between the backdrop and the body (does not dim the header)
+    // top strip behind the nav so its tabs read over what scrolls under them
     const topScrim = { type: "Image", key: "tvScrimTop", url: scrimTop(), fit: "cover", alt: "", altEn: "", h: snap(140 + insets.top), positioned: { top: 0, left: 0, right: 0, height: snap(140 + insets.top) } };
-    return { type: "Scaffold", ...(c.immersive ? { immersive: true } : {}), ...root, body: { type: "Stack", key: "cine", children: [...back, topScrim, ...content, floating] } };
+    return { type: "Scaffold", immersive: true, ...root, body: { type: "Stack", key: "cine", children: [topScrim, ...content, floating] } };
   }
   return { type: "Scaffold", ...root, body: { type: "Column", key: "cine", children: [nav, { type: "Column", key: "cineContent", flex: 1, children: nodes }] } };
 }

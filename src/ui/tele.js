@@ -2,6 +2,7 @@
 // Vista pura: los datos llegan ya leídos. Medidas del dibujo (412 dp de ancho): lo que no está en la escala de Kino se logra con
 // `positioned` en porcentajes y con el `aspect` de cada imagen (una imagen sin `aspect` ni `h` sale 16:9 dentro de cualquier hueco).
 import { FRAME, STAND, SHADE, CARD, CHIP, DOT, CLEAR, PLAY_ES, PLAY_EN } from "./teleArt.js";
+import { MORE_POSTER, MORE_BACKDROP } from "../tv/moreArt.js";
 
 export const t = (text, textEn, extra) => ({ type: "Text", text, textEn, ...extra });
 export const same = (s, extra) => t(s, s, extra);
@@ -14,7 +15,7 @@ export const place = (x, y, w, h, W, H) => ({ left: pct(x / W), top: pct(y / H),
 /** El dibujo es de un teléfono: en una tablet, o acostado, los bloques se quedan de ese ancho y en el centro. */
 const PHONE = { alignSelf: "center", maxWidth: { medium: 480, expanded: 480 } };
 const box = (key, children, margin) => ({ type: "Column", key, fill: true, padding: margin, crossAxisAlignment: "stretch", children }); // fill: sin él la columna mide lo que su hijo y PHONE no tiene dónde centrarlo
-const orange = (key, es, en, onTap) => ({ type: "Row", key, alignSelf: "center", background: "primary", radius: "full", padding: { x: 24, y: 12 }, onTap,
+export const orange = (key, es, en, onTap) => ({ type: "Row", key, alignSelf: "center", background: "primary", radius: "full", padding: { x: 24, y: 12 }, onTap,
   children: [t(es, en, { style: "label", bold: true, maxLines: 1 })] });
 
 export const brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignment: "center", children: [
@@ -22,7 +23,7 @@ export const brand = () => ({ type: "Row", key: "brand", gap: 0, crossAxisAlignm
 
 export const menuButton = { type: "IconButton", key: "teleMenuBtn", icon: "more_vert", labelText: "Menú", labelTextEn: "Menu", onPressed: { ui: [{ open: "teleMenu" }] } };
 
-const menu = (adults) => {
+export const teleMenu = (adults) => {
   const item = (label, labelEn, event) => ({ label, labelEn, onTap: { event } });
   return { type: "PopupMenuButton", key: "teleMenu", anchor: "teleMenuBtn", items: [
     item("Géneros", "Genres", "toGenres"), item("Filtrar", "Filter", "toFilter"), ...(adults ? [item("+18", "+18", "toAdult")] : []), item("Ajustes", "Settings", "toSettings")] };
@@ -130,10 +131,20 @@ const heading = (key, es, en) => t(es, en, { key, style: "h3", bold: true, maxLi
 
 // 236x134 (w 240 menos 4 de padding) y 108x162 (w 120 menos 12): Kino no admite 236 ni 108 como tamaño.
 // con el nombre debajo va sin radio: la esquina redonda le corta la primera letra
-const tile = (key, c, wide, goTitle, titled) => ({ type: "Column", key, gap: 4, ...(titled ? {} : { radius: wide ? "large" : "medium" }), w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap: goTitle(c), children: [
-  img((wide && c.backdrop) || c.poster, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
-  ...(titled ? [same(c.title, { style: "label", bold: true, maxLines: 1 })] : [])] });
-const rail = (key, items, wide, goTitle, titled) => across(key, wide ? 8 : 0, items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)), { padding: { start: 16, end: 4 } });
+const box2 = (key, wide, titled, onTap, picture, name) => ({ type: "Column", key, gap: 4, ...(titled ? {} : { radius: wide ? "large" : "medium" }), w: wide ? 240 : 120, padding: { end: wide ? 4 : 12 }, onTap, children: [
+  picture, ...(titled ? [name] : [])] });
+const tile = (key, c, wide, goTitle, titled) => { // sin póster va con su nombre
+  const named = titled || !c.poster;
+  return box2(key, wide, named, goTitle(c), img((wide && c.backdrop) || c.poster || CLEAR, wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium", alt: c.title, altEn: c.title }),
+    same(c.title, { style: "label", bold: true, maxLines: 1 }));
+};
+/** «Ver más»: la lista entera de una fila del catálogo. */
+export const browseRow = (r) => ({ go: { browse: { ref: r.ref, title: r.title, titleEn: r.titleEn || r.title } } });
+export const moreArt = (wide) => (wide ? MORE_BACKDROP : MORE_POSTER);
+const rail = (key, items, wide, goTitle, titled, row) => across(key, wide ? 8 : 0, [
+  ...items.map((c) => tile(`${key}-${c.id}`, c, wide, goTitle, titled)),
+  ...(row?.ref ? [box2(key + "-more", wide, true, browseRow(row), img(moreArt(wide), wide ? "236:134" : "2:3", { radius: wide ? "large" : "medium" }),
+    t("Ver más", "See more", { style: "label", bold: true, maxLines: 1 }))] : [])], { padding: { start: 16, end: 4 } });
 
 // CHIP está siempre, también bajo el color de la elegida: Kino rehace un Stack que gana o pierde su último hijo `positioned`, y en la TV se perdería el foco.
 export const countryPill = (p, selected) => ({ type: "Stack", key: "country-" + p.id, radius: "full",
@@ -168,16 +179,28 @@ export function telePage({ data, matches, country, en, header, pin, bottom, adul
   const others = rest.slice(0, 10);
   const head = [
     ...header,
-    television(data.hero, en, goTitle),
+    ...(data.hero.length ? [television(data.hero, en, goTitle)] : []),
     ...(first ? [matchCard(first), ...(others.length ? [across("matches", 8, others.map(smallMatch), { padding: { top: 12, ...PAD } })] : [])]
       : data.novela ? [novelaCard(data.novela, goTitle)] : []),
     ...(pin ? [pinRow(pin)] : []),
     ...countries(data.paises, country, goTitle),
-    menu(adults),
+    teleMenu(adults),
   ];
-  const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle)]);
+  const rows = data.rows.map((r) => [heading("rhead-" + r.id, r.title, r.titleEn), rail("rrow-" + r.id, r.items, r.wide, goTitle, false, r)]);
   let used = countNodes(head) + rows.reduce((n, r) => n + countNodes(r), 0) + 4; // 4: Scaffold, barra, lista y el espacio del final
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
   // una lista: Kino solo dibuja lo que se ve y baja 4 imágenes a la vez, así la tele no espera detrás de todos los afiches
   return { type: "ListView", key: "teleScroll", items: [...head, ...rows.flat(), { type: "SizedBox", key: "teleEnd", h: bottom }] };
+}
+
+/** El cuerpo mientras no hay nada que mostrar: bloques grises donde irán el televisor, el partido y las filas, o una frase y Reintentar. */
+export function teleWait({ header, sorry }) {
+  const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });
+  const row = (k) => ({ type: "Row", key: "teleSkRow" + k, gap: 12, padding: PAD, children: [0, 1, 2].map((i) => block(`teleSk${k}-${i}`, 160, 96)) });
+  const items = sorry
+    ? [t(...sorry, { key: "teleSorry", style: "p", textAlign: "center", padding: { top: 48, bottom: 16, ...PAD } }), box("teleRetry", [orange("retry", "Reintentar", "Retry", "retry")])]
+    : [box("teleSkSet", [block("teleSkTv", 240)], { start: 12, end: 12 }), box("teleSkCard", [block("teleSkMatch", 160)], { top: 16, ...PAD }),
+      box("teleSkHead1", [block("teleSkTitle1", 24, 160)], { top: 24, bottom: 8, ...PAD }), row(1),
+      box("teleSkHead2", [block("teleSkTitle2", 24, 160)], { top: 24, bottom: 8, ...PAD }), row(2)];
+  return { type: "ListView", key: "teleScroll", items: [...header, ...items] };
 }

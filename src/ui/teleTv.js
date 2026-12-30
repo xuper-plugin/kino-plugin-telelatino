@@ -5,7 +5,7 @@
 // el estreno se cambia con los puntos bajo la pata.
 import { caps } from "../tv/shell.js";
 import { scrimDown } from "../tv/brand.js";
-import { t, same, img, FILL, place, when, score, versus, playLive, brand, countryPill, countNodes, NODE_BUDGET } from "./tele.js";
+import { t, same, img, FILL, place, when, score, versus, playLive, brand, countryPill, countNodes, NODE_BUDGET, browseRow, moreArt } from "./tele.js";
 import { TV_SET, SHADE, CARD, DOT, CLEAR, PLAY_ES, PLAY_EN } from "./teleArt.js";
 
 const W = 960, H = 400, SIDE = 48, POSTERS = 10, WIDES = 8;
@@ -113,14 +113,22 @@ function novela(n) {
 function card(key, c, wide) {
   const info = about(c), radius = wide ? "large" : "medium";
   return { type: "Stack", key, radius, onTap: open(key, titleGo(c)), focusData: info.focusData, ...(wide ? {} : { tooltip: info.tooltip, tooltipEn: info.tooltipEn }), children: [
-    img((wide && c.backdrop) || c.poster, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...(wide ? { h: 120 } : { w: 96 }), alt: c.title, altEn: c.title }),
+    img((wide && c.backdrop) || c.poster || CLEAR, wide ? "220:120" : "2:3", { key: key + "-i", radius, ...(wide ? { h: 120 } : { w: 96 }), alt: c.title, altEn: c.title }),
     ...(wide ? [img(scrimDown(), "220:56", { key: key + "-s", radius, positioned: { left: 0, right: 0, bottom: 0, height: 56 } }),
       same(c.title, { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 12, right: 12, bottom: 8 } })] : []),
   ] };
 }
+/** «Ver más»: la lista entera de una fila del catálogo, del tamaño de las demás. */
+function more(key, r, wide) {
+  const radius = wide ? "large" : "medium";
+  return { type: "Stack", key, radius, onTap: open(key, browseRow(r)), children: [
+    img(moreArt(wide), wide ? "220:120" : "2:3", { key: key + "-i", radius, ...(wide ? { h: 120 } : { w: 96 }) }),
+    t("Ver más", "See more", { key: key + "-t", style: "caption", bold: true, maxLines: 1, positioned: { left: 8, right: 8, bottom: 8 } })] };
+}
 /** Las tarjetas de una fila son hijas de un Row de verdad: puestas a mano en un Stack contarían como una sola parada. */
-const strip = (key, items, wide) => ({ type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", children: [
-  { type: "Row", key: key + "-strip", gap: 12, padding: { start: SIDE, end: SIDE }, children: items.slice(0, wide ? WIDES : POSTERS).map((c) => card(`${key}-${c.id}`, c, wide)) }] });
+const strip = (key, items, wide, row) => ({ type: "SingleChildScrollView", key: key + "-row", direction: "horizontal", children: [
+  { type: "Row", key: key + "-strip", gap: 12, padding: { start: SIDE, end: SIDE }, children: [
+    ...items.slice(0, wide ? WIDES : POSTERS).map((c) => card(`${key}-${c.id}`, c, wide)), ...(row?.ref ? [more(key + "-more", row, wide)] : [])] }] });
 const heading = (key, es, en) => t(es, en, { key, style: "h4", bold: true, maxLines: 1, padding: { top: 12, bottom: 8, start: SIDE, end: SIDE } });
 
 /** El título y a su derecha las píldoras de país; cambiar de país no mueve el foco de la píldora. */
@@ -139,7 +147,7 @@ function openOn(key, tree) {
   const walk = (n) => { if (n && typeof n === "object") { all.push(n); for (const x of n.children || []) walk(x); walk(n.body); } };
   walk(tree);
   const target = all.find((n) => n.key === key && n.onTap);
-  if (target) { for (const n of all) delete n.autofocus; target.autofocus = true; }
+  if (target) { for (const x of all) delete x.autofocus; target.autofocus = true; }
   return tree;
 }
 const screen = (c, root, children) => ({ type: "Scaffold", ...(c.immersive ? { immersive: true } : {}), ...root,
@@ -156,14 +164,31 @@ export function teleTvView(ctx, { data, matches, en }) {
     mark(H), bar(c, "home"),
     ...(first ? [...match(first), ...rest.slice(0, 2).map((m, k) => line("tvNext-" + k, m, { positioned: at(602, 266 + 52 * k, 310, 44) }))]
       : data.novela ? novela(data.novela) : []),
-    ...set(data.hero, i, en),
+    ...(n ? set(data.hero, i, en) : []),
     ...(n > 1 ? [dots(n, i)] : []),
   ] };
   const head = [entry, ...countries(data.paises, state.country)];
-  const rows = data.rows.map((r) => [heading("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide)]);
+  const rows = data.rows.map((r) => [heading("tvh-" + r.id, r.title, r.titleEn), strip("tvr-" + r.id, r.items, r.wide, r)]);
   let used = countNodes(head) + rows.reduce((k, r) => k + countNodes(r), 0) + 3; // 3: Scaffold, scroll y el espacio del final
   while (used > NODE_BUDGET && rows.length) used -= countNodes(rows.pop());
-  return openOn("tvNav-" + state.tvFrom, screen(c, {}, [...head, ...rows.flat()]));
+  const tree = screen(c, {}, [...head, ...rows.flat()]);
+  // sin estreno no hay botón "Ver": el foco empieza en el partido o en "Inicio"
+  if (!n) openOn(first ? "tvMatch" : data.novela ? "tvNovela" : "tvNav-home", tree);
+  return openOn("tvNav-" + state.tvFrom, tree);
+}
+
+/** El Inicio de la TV sin nada que mostrar: la barra y bloques grises, o una frase y Reintentar. */
+export function teleTvWait(ctx, { sorry }) {
+  const c = caps(ctx);
+  const block = (key, h, w) => ({ type: "Skeleton", key, shape: "block", h, ...(w ? { w } : {}) });
+  const line = (k, ...nodes) => ({ type: "Row", key: "tvSk" + k, gap: 12, padding: { start: SIDE, end: SIDE, bottom: 12 }, children: nodes });
+  const top = { type: "Stack", key: "tvTop", h: 80, children: [mark(80), bar(c, "home")] };
+  const body = sorry
+    ? [t(...sorry, { key: "teleSorry", style: "h4", padding: { top: 48, bottom: 16, start: SIDE, end: SIDE } }),
+      line("Retry", { ...button("retry", "Reintentar", "Retry", open("retry", { event: "retry" })), padding: { x: 24, y: 12 }, autofocus: true })]
+    : [line("Set", block("tvSkTv", 320, 560), block("tvSkMatch", 160, 320)),
+      ...[1, 2].flatMap((k) => [line("Head" + k, block("tvSkTitle" + k, 24, 240)), line("Row" + k, ...[0, 1, 2, 3, 4, 5].map((i) => block(`tvSk${k}-${i}`, 160, 96)))])];
+  return screen(c, {}, [top, ...body]);
 }
 
 /** "En vivo": todos los partidos de la agenda, de a dos por fila. */
