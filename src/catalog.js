@@ -27,7 +27,18 @@ export function withCachedArt(items) {
 const PAGE_SIZE = 25;
 
 // El portal sirve las imágenes como http://; Kino solo carga https (el mismo host responde por https). Las subimos a https.
-export const https = (u) => (typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : (u || ""));
+// El portal reparte las mismas imágenes (/public/images/...) entre varios servidores y sigue mandando algunos que ya no existen.
+// A esos (huella FNV-1a del nombre) se les pide la misma ruta en el último servidor vivo que mandó el propio portal.
+const CAIDOS = new Set([315826121, 1821372371, 2485234057, 2874977306, 3025703902]);
+let vivo = "";
+const huella = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; };
+export const https = (u) => {
+  const s = typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : (u || "");
+  const m = typeof s === "string" && /^https:\/\/([^/]+)(\/public\/images\/.+)$/.exec(s);
+  if (!m) return s;
+  if (!CAIDOS.has(huella(m[1]))) { vivo = m[1]; return s; }
+  return vivo ? "https://" + vivo + m[2] : s; // shortcut: sin ningún vivo visto en la sesión queda como venía; guardarlo si se nota
+};
 
 // El portal manda las imágenes en posterList[{fileUrl, fileType: poster|icon|stage}]; preferimos la vertical.
 export function posterFrom(list) {
@@ -123,6 +134,12 @@ export function mapResource(r) {
   };
 }
 
+/** Títulos crudos del portal -> items; antes de armarlos mira cuál de sus servidores de imágenes sigue vivo. */
+export const mapResources = (list) => {
+  for (const x of list) for (const p of x?.posterList || []) https(p?.fileUrl);
+  return list.map(mapResource);
+};
+
 function bucketList(b) {
   const list = b?.list || b?.assetList || b?.resourceList;
   return Array.isArray(list) ? list : [];
@@ -146,7 +163,7 @@ function searchList(ans) {
 }
 
 function extractList(list) {
-  const items = list.map(mapResource).filter((i) => i.id);
+  const items = mapResources(list).filter((i) => i.id);
   // una entrada por serie (temporada más baja, sin "T1"); las demás son los chips del detalle (como Xuper)
   return withCachedArt(collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map((it) =>
     it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it,
@@ -194,7 +211,7 @@ async function shelveData(columnId, page, fetchImpl) {
   );
   const d = ans?.data || {};
   const list = Array.isArray(d.assetList) ? d.assetList : [];
-  const items = withCachedArt(list.map(mapResource).filter((i) => i.id)
+  const items = withCachedArt(mapResources(list).filter((i) => i.id)
     .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)));
   return { items, full: list.length === PAGE_SIZE };
 }
@@ -278,7 +295,7 @@ export async function home({ fetchImpl, enrich = false } = {}) {
   for (const fila of secs.flat()) {
     const name = String(fila?.name || "").trim();
     if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
-    const items = fila.assetList.map(mapResource).filter((i) => i.id)
+    const items = mapResources(fila.assetList).filter((i) => i.id)
       .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)).slice(0, 15);
     withCachedArt(items);
     if (!items.length) continue;
@@ -323,7 +340,7 @@ export async function related(contentId, type, { fetchImpl } = {}) {
       { fetchImpl },
     );
     const l = ans?.data?.assetList;
-    const items = (Array.isArray(l) ? l : []).map(mapResource).filter((i) => i.id)
+    const items = mapResources(Array.isArray(l) ? l : []).filter((i) => i.id)
       .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it)).slice(0, 12);
     await enrichArt([{ items }], [], undefined, Date.now() + 5000, 8).catch(() => {}); // panel del reproductor: póster de TMDB
     return items;

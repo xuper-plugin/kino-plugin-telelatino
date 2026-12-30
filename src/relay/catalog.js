@@ -5,7 +5,7 @@ import {
   prepareRelay, notActivated,
 } from "./api.js";
 import { callStartedAt } from "./flight.js";
-import { mapResource, detailInfo } from "../catalog.js";
+import { mapResources, detailInfo } from "../catalog.js";
 import { mapEpisodes, enrichEpisodes } from "../vod.js";
 import { shelfRef, decodeRef } from "../refs.js";
 import { VOD_SECTIONS } from "../constants.js";
@@ -32,7 +32,7 @@ function freshAgain(key, now = Date.now()) {
 
 const tidy = (items) => collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" }))
   .map((it) => (it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it));
-const cards = (arr) => (Array.isArray(arr) ? arr : []).map(mapResource).filter((i) => i.id);
+const cards = (arr) => mapResources(Array.isArray(arr) ? arr : []).filter((i) => i.id);
 
 const SEARCH_CACHE_TTL_MS = 180000; // port de Xuper catalog.js:505
 const SEARCH_CACHE_MAX = 32;

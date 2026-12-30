@@ -1,7 +1,7 @@
 // Pantalla "Filtrar": secciones filtrables, facetas (v3/filterGenre) y resultados (v3/filterByContent) del portal.
 import { call } from "./portal.js";
 import { withAuth, inRelay } from "./auth.js";
-import { mapResource, https } from "./catalog.js";
+import { mapResources, https } from "./catalog.js";
 import { relayBrowse } from "./relay/catalog.js";
 import { shelfRef } from "./refs.js";
 
@@ -30,8 +30,10 @@ export function parseFacets(data) {
 
 /** assetList -> ítems livianos para el estado (sin sinopsis). */
 export function slimItems(list) {
-  return (Array.isArray(list) ? list : []).map((a) => {
-    const i = mapResource(a);
+  const raw = Array.isArray(list) ? list : [];
+  const items = mapResources(raw);
+  return raw.map((a, k) => {
+    const i = items[k];
     const icon = Array.isArray(a?.posterList) && a.posterList.find((p) => p && p.fileType === "icon" && p.fileUrl); // vertical 262x370
     return { id: i.id, ref: i.ref, title: i.title, kind: i.kind, poster: icon ? https(icon.fileUrl) : i.poster, year: i.year };
   }).filter((i) => i.id);
