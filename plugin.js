@@ -3743,7 +3743,7 @@ async function withAuth(fn, { fetchImpl } = {}) {
 
 // src/relay/config.js
 var DEFAULT_SERVER = "https://x.xkplugins.site";
-var PLUGIN_VERSION = "0.15.2";
+var PLUGIN_VERSION = "0.15.3";
 var MIN_KINO_FLOOR = "0.9.91";
 var PLUGIN_ID = "telelatino-tv";
 function serverUrl() {
@@ -5374,7 +5374,7 @@ function freshAgain(key, now = Date.now()) {
   return last !== void 0 && now - last >= 0 && now - last < FRESH_AGAIN_MS;
 }
 var tidy = (items) => collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it);
-var cards = (arr2) => (Array.isArray(arr2) ? arr2 : []).map(mapResource).filter((i2) => i2.id);
+var cards = (arr2) => mapResources(Array.isArray(arr2) ? arr2 : []).filter((i2) => i2.id);
 var SEARCH_CACHE_TTL_MS = 18e4;
 var SEARCH_CACHE_MAX = 32;
 var _searchCache = /* @__PURE__ */ new Map();
@@ -5532,8 +5532,10 @@ function parseFacets(data) {
   return { genres: strs(d.tags), countries: strs(d.originalCountry), years: strs(d.year), audios };
 }
 function slimItems(list) {
-  return (Array.isArray(list) ? list : []).map((a) => {
-    const i2 = mapResource(a);
+  const raw = Array.isArray(list) ? list : [];
+  const items = mapResources(raw);
+  return raw.map((a, k) => {
+    const i2 = items[k];
     const icon = Array.isArray(a?.posterList) && a.posterList.find((p) => p && p.fileType === "icon" && p.fileUrl);
     return { id: i2.id, ref: i2.ref, title: i2.title, kind: i2.kind, poster: icon ? https(icon.fileUrl) : i2.poster, year: i2.year };
   }).filter((i2) => i2.id);
@@ -8138,7 +8140,23 @@ function withCachedArt(items) {
   return items;
 }
 var PAGE_SIZE3 = 25;
-var https = (u) => typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
+var CAIDOS = /* @__PURE__ */ new Set([315826121, 1821372371, 2485234057, 2874977306, 3025703902]);
+var vivo = "";
+var huella = (s) => {
+  let h = 2166136261;
+  for (let i2 = 0; i2 < s.length; i2++) h = Math.imul(h ^ s.charCodeAt(i2), 16777619);
+  return h >>> 0;
+};
+var https = (u) => {
+  const s = typeof u === "string" && u.startsWith("http://") ? "https://" + u.slice(7) : u || "";
+  const m = typeof s === "string" && /^https:\/\/([^/]+)(\/public\/images\/.+)$/.exec(s);
+  if (!m) return s;
+  if (!CAIDOS.has(huella(m[1]))) {
+    vivo = m[1];
+    return s;
+  }
+  return vivo ? "https://" + vivo + m[2] : s;
+};
 function posterFrom(list) {
   if (!Array.isArray(list)) return "";
   const by = (t4) => list.find((p) => p && p.fileType === t4 && p.fileUrl);
@@ -8218,6 +8236,10 @@ function mapResource(r) {
     ...Number.isFinite(score2) && score2 > 0 && score2 <= 10 ? { score: score2 } : {}
   };
 }
+var mapResources = (list) => {
+  for (const x2 of list) for (const p of x2?.posterList || []) https(p?.fileUrl);
+  return list.map(mapResource);
+};
 function bucketList(b) {
   const list = b?.list || b?.assetList || b?.resourceList;
   return Array.isArray(list) ? list : [];
@@ -8236,7 +8258,7 @@ function searchList(ans) {
   });
 }
 function extractList(list) {
-  const items = list.map(mapResource).filter((i2) => i2.id);
+  const items = mapResources(list).filter((i2) => i2.id);
   return withCachedArt(collapseSeasons(items, (it) => ({ title: it.title, series: it.kind === "series" })).map(
     (it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it
   ));
@@ -8275,7 +8297,7 @@ async function shelveData(columnId, page2, fetchImpl) {
   );
   const d = ans?.data || {};
   const list = Array.isArray(d.assetList) ? d.assetList : [];
-  const items = withCachedArt(list.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it));
+  const items = withCachedArt(mapResources(list).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it));
   return { items, full: list.length === PAGE_SIZE3 };
 }
 async function browse(ref, cursor, { fetchImpl } = {}) {
@@ -8376,7 +8398,7 @@ async function home({ fetchImpl, enrich: enrich2 = false } = {}) {
   for (const fila of secs.flat()) {
     const name = String(fila?.name || "").trim();
     if (!name || seen.has(name) || !Array.isArray(fila.assetList)) continue;
-    const items = fila.assetList.map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
+    const items = mapResources(fila.assetList).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 15);
     withCachedArt(items);
     if (!items.length) continue;
     seen.add(name);
@@ -8415,7 +8437,7 @@ async function related(contentId, type, { fetchImpl } = {}) {
       { fetchImpl }
     );
     const l = ans?.data?.assetList;
-    const items = (Array.isArray(l) ? l : []).map(mapResource).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 12);
+    const items = mapResources(Array.isArray(l) ? l : []).filter((i2) => i2.id).map((it) => it.kind === "series" ? { ...it, title: displaySeriesTitle(it.title) } : it).slice(0, 12);
     await enrichArt([{ items }], [], void 0, Date.now() + 5e3, 8).catch(() => {
     });
     return items;
