@@ -109,6 +109,13 @@ const homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enri
 
 const RETRY_MS = 3 * 60 * 1000; // con la página abierta, lo que falló se vuelve a pedir solo
 const NO_HOME = ["No se pudo cargar el catálogo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
+// lo que una red caída también produce: el Inicio se dibuja igual (los demás constsError piden algo a la persona y tienen su página)
+const NO_ACTIVATION = ["No se pudo activar TeleLatino TV. Revisa tu internet y valida tu Telegram en Kino.", "Could not activate TeleLatino TV. Check your internet and validate your Telegram in Kino."];
+const RETRYABLE = { unavailable: NO_HOME, session_expired: NO_HOME, not_available: NO_ACTIVATION };
+/** Sin sesión y sin ser cosa de la persona: la frase, o null. */
+const noSession = (state) => (state.loadError ? NO_HOME : RETRYABLE[state.constsError] || null);
+/** Las filas guardadas (snapshot) para dibujar sin sesión. */
+const keptHome = () => { const sn = readHomeSnap(); return sn ? { home: sn.home, featured: sn.featured } : {}; };
 const NO_TITLES = ["No hay títulos por ahora.", "No titles for now."];
 
 /**
@@ -481,8 +488,8 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
   if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: !state.ready || !!state.bgLoad }); // Ingresar ocupado hasta que el home esté listo; los errores salen tras "Ingresar"
   // primera vez: la bienvenida desde el primer cuadro (no espera la clave ni la carga del "open")
   if (!state.ready && state.welcomed === undefined && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps, insets, size, busy: true });
-  if (state.constsError) return constsPage(state.constsError);
   const main = !route || route.name === "main";
+  if (state.constsError && !(main && RETRYABLE[state.constsError])) return constsPage(state.constsError);
   const capList = Array.isArray(caps) ? caps : [];
   const where = { caps: capList, insets: insets || {}, device };
   // antes de estar listo, el Inicio es la carga del diseño
@@ -494,9 +501,14 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" },
     ]);
   }
-  if (!state.account && !state.loadError) return waiting();
-  // sin sesión (loadError): la copia guardada con el aviso y Reintentar, o la página de fallo
-  const content = () => (state.loadError ? { ...homeContent({ ...state, homeError: state.loadError }, full.home), notice: NO_HOME } : homeContent(state, full.home));
+  const lost = noSession(state);
+  if (!state.account && !lost) return waiting();
+  // sin sesión o sin catálogo: la copia guardada con el aviso y Reintentar, o la página de fallo con la frase
+  const content = () => {
+    const c = homeContent(lost ? { ...state, homeError: lost[0] } : state, full.home);
+    const sorry = lost || (state.homeError && !state.home?.length ? NO_HOME : null);
+    return !sorry ? c : c.data ? { ...c, notice: sorry } : { sorry };
+  };
   const home = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
@@ -509,7 +521,7 @@ async function screenTree({ state: full, route, caps, insets, device, size }) {
     broken = true;
   }
   if (tree.every) { /* la sección de la TV ya trae su tic (enriquecido del filtro) */ }
-  else if (broken || state.loadError || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
+  else if (broken || lost || (state.homeError && !state.home?.length)) tree.every = { ms: RETRY_MS, event: "homeRetry" };
   else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" }; // tele.json falta: primero, se pintó sin él
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" }; // "En vivo ahora" después del home pre-generado
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" }; // snapshot viejo: home fresco de fondo
@@ -606,10 +618,10 @@ async function load(hint, { snap = false, direct = false } = {}) {
     if (c.relay) { // modo alterno: catálogo por el backend (src/relay)
       const h = await (typeof hint === "function" ? hint() : hint); // el Bearer recién sacado (mint) antes de leerlo
       const pre = await relayBlock(h);
-      if (pre) return { state: { ready: true, account: null, constsError: pre } };
+      if (pre) return { state: { ready: true, account: null, constsError: pre, ...keptHome() } };
       const home = await loadH();
       const post = await relayBlock(h, home.homeErrStatus);
-      if (post) return { state: { ready: true, account: null, constsError: post } };
+      if (post) return { state: { ready: true, account: null, constsError: post, ...keptHome() } };
       if (!sn) writeHomeSnap(home);
       return { state: { ready: true, account: { relay: true }, ...home, ...pend, enrichPending: !home.fromCache && Array.isArray(home.home) && home.home.length > 0, livePending: !!home.fromCache && Array.isArray(home.home) && home.home.length > 0 } };
     }
@@ -618,8 +630,7 @@ async function load(hint, { snap = false, direct = false } = {}) {
     if (ok && !sn) writeHomeSnap(home);
     return { state: { ready: true, account: c.sess.meta, ...home, ...pend, enrichPending: ok && !home.fromCache, livePending: ok && !!home.fromCache } };
   } catch (e) { // sin sesión: el Inicio se dibuja con lo que haya guardado (tele.json y el snapshot)
-    const sn = readHomeSnap();
-    return { state: { ready: true, account: null, loadError: errorText(e), ...(sn ? { home: sn.home, featured: sn.featured } : {}) } };
+    return { state: { ready: true, account: null, loadError: errorText(e), ...keptHome() } };
   }
 }
 
@@ -727,7 +738,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
       // primera vez: la clave del vault y el Bearer del backend a la vez (el mint no usa las constantes)
       const r = await refreshConsts();
-      if (!r.ok) { await minting; return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...(welcomed ? {} : { focus: "pwEnter" }) }; }
+      if (!r.ok) { await minting; return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", loadError: null, bgLoad: false, ...keptHome() }, ...(welcomed ? {} : { focus: "pwEnter" }) }; }
       const [out] = await Promise.all([load(hint, { snap: !retry, direct: retry }), minting]); // el directo carga en cuanto llegan las constantes
       return done(out);
     }
@@ -752,9 +763,9 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
     case "teleLoad": // tic: tele.json de fondo (o el reintento lento)
       return { state: { telePending: false, ...((await refreshTele()) ? { teleAt: Date.now() } : {}) } }; // teleAt: redibuja con lo que llegó
     case "homeRetry": { // tic lento de la página de fallo: catálogo y archivo otra vez (sin vault)
-      if (state.loadError) { // sin sesión: se pide otra vez; si no sale, la página queda como está
+      if (noSession(state)) { // se pide otra vez; si no sale, la página queda como está (sin constantes solo "retry" puede: el vault pide un toque)
         const out = await load(undefined);
-        return out.state.account ? { state: { ...out.state, loadError: null } } : null;
+        return out.state.account ? { state: { ...out.state, loadError: null, constsError: null } } : null;
       }
       const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
       const r = await loadHome(Date.now() + 12000, false, null, hc);
@@ -768,8 +779,8 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const country = String(arg ?? value ?? "");
       return COUNTRIES.includes(country) ? { state: { country } } : null;
     }
-    case "toGenres":
-      return { route: { push: "generos" } };
+    case "toGenres": // sin filas no hay página de géneros: empujarla repetiría el Inicio
+      return state.home?.length ? { route: { push: "generos" } } : null;
     case "catEnrich":
       return enrichRound(state, "catItems", "catEnrich");
     case "filterEnrich":
@@ -799,6 +810,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       catch (_) { return { state: { catNext: null } }; } // corta la paginación ante error
     }
     case "toFilter": {
+      if (noSession(state)) return null; // sin sesión no hay filtro
       if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
       const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };
       const [secs, facets, res] = await Promise.all([filterSections().catch(() => []), filterFacets().catch(() => null), runFilter(filter)]);
@@ -859,7 +871,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       catch (e) { return { route, state: { adultItems: [], adultError: errorText(e) } }; }
     }
     case "toSettings":
-      return { route: { push: "settings" } };
+      return noSession(state) ? null : { route: { push: "settings" } };
     default:
       return null;
   }

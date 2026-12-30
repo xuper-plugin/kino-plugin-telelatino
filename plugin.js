@@ -6930,7 +6930,7 @@ async function fetchFrom(url) {
     if (st && (st < 200 || st >= 300)) return null;
     const json = JSON.parse(typeof res?.text === "function" ? await res.text() : String(res?.body || ""));
     const data = parseTele(json);
-    return data && { json, data, made: Date.parse(json.generatedAt) };
+    return data && { json, data, made: Math.min(Date.parse(json.generatedAt), Date.now()) };
   } catch (_) {
     return null;
   }
@@ -7072,6 +7072,13 @@ var askPin = (device) => device !== "tv" && (() => {
 var homeBusy = (s) => !!(s && (s.livePending || s.homeRefreshPending || s.enrichPending || s.telePending || s.bgLoad));
 var RETRY_MS2 = 3 * 60 * 1e3;
 var NO_HOME = ["No se pudo cargar el cat\xE1logo. Revisa tu internet.", "Could not load the catalog. Check your internet."];
+var NO_ACTIVATION = ["No se pudo activar TeleLatino TV. Revisa tu internet y valida tu Telegram en Kino.", "Could not activate TeleLatino TV. Check your internet and validate your Telegram in Kino."];
+var RETRYABLE = { unavailable: NO_HOME, session_expired: NO_HOME, not_available: NO_ACTIVATION };
+var noSession = (state) => state.loadError ? NO_HOME : RETRYABLE[state.constsError] || null;
+var keptHome = () => {
+  const sn = readHomeSnap();
+  return sn ? { home: sn.home, featured: sn.featured } : {};
+};
 var NO_TITLES = ["No hay t\xEDtulos por ahora.", "No titles for now."];
 function homeContent(state, agenda) {
   const rows = Array.isArray(state.home) ? state.home : null;
@@ -7483,8 +7490,8 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
   }
   if (state.welcomed === false && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: !state.ready || !!state.bgLoad });
   if (!state.ready && state.welcomed === void 0 && !isWelcomed() && (!route || route.name === "main")) return paywallView({ device, caps: caps2, insets, size, busy: true });
-  if (state.constsError) return constsPage(state.constsError);
   const main = !route || route.name === "main";
+  if (state.constsError && !(main && RETRYABLE[state.constsError])) return constsPage(state.constsError);
   const capList = Array.isArray(caps2) ? caps2 : [];
   const where = { caps: capList, insets: insets || {}, device };
   const waiting = () => main ? homeTree(state, {}, where) : page(bar2("TeleLatino TV", "TeleLatino TV", closeBtn), [{ type: "Skeleton", key: "loading", lines: 4 }]);
@@ -7495,8 +7502,13 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
       { type: "ElevatedButton", key: "retry", icon: "refresh", labelText: "Reintentar", labelTextEn: "Retry", onPressed: "retry" }
     ]);
   }
-  if (!state.account && !state.loadError) return waiting();
-  const content = () => state.loadError ? { ...homeContent({ ...state, homeError: state.loadError }, full.home), notice: NO_HOME } : homeContent(state, full.home);
+  const lost = noSession(state);
+  if (!state.account && !lost) return waiting();
+  const content = () => {
+    const c = homeContent(lost ? { ...state, homeError: lost[0] } : state, full.home);
+    const sorry = lost || (state.homeError && !state.home?.length ? NO_HOME : null);
+    return !sorry ? c : c.data ? { ...c, notice: sorry } : { sorry };
+  };
   const home3 = () => homeTree(state, content(), where);
   let tree, broken = false;
   try {
@@ -7510,7 +7522,7 @@ async function screenTree({ state: full, route, caps: caps2, insets, device, siz
     broken = true;
   }
   if (tree.every) {
-  } else if (broken || state.loadError || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
+  } else if (broken || lost || state.homeError && !state.home?.length) tree.every = { ms: RETRY_MS2, event: "homeRetry" };
   else if (state.telePending) tree.every = { ms: 1500, event: "teleLoad" };
   else if (state.livePending) tree.every = { ms: 1500, event: "liveLoad" };
   else if (state.homeRefreshPending && Array.isArray(state.home)) tree.every = { ms: 1500, event: "homeRefresh" };
@@ -7600,10 +7612,10 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
     if (c.relay) {
       const h = await (typeof hint === "function" ? hint() : hint);
       const pre = await relayBlock(h);
-      if (pre) return { state: { ready: true, account: null, constsError: pre } };
+      if (pre) return { state: { ready: true, account: null, constsError: pre, ...keptHome() } };
       const home4 = await loadH();
       const post = await relayBlock(h, home4.homeErrStatus);
-      if (post) return { state: { ready: true, account: null, constsError: post } };
+      if (post) return { state: { ready: true, account: null, constsError: post, ...keptHome() } };
       if (!sn) writeHomeSnap(home4);
       return { state: { ready: true, account: { relay: true }, ...home4, ...pend, enrichPending: !home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0, livePending: !!home4.fromCache && Array.isArray(home4.home) && home4.home.length > 0 } };
     }
@@ -7612,8 +7624,7 @@ async function load2(hint, { snap: snap2 = false, direct = false } = {}) {
     if (ok && !sn) writeHomeSnap(home3);
     return { state: { ready: true, account: c.sess.meta, ...home3, ...pend, enrichPending: ok && !home3.fromCache, livePending: ok && !!home3.fromCache } };
   } catch (e) {
-    const sn = readHomeSnap();
-    return { state: { ready: true, account: null, loadError: errorText(e), ...sn ? { home: sn.home, featured: sn.featured } : {} } };
+    return { state: { ready: true, account: null, loadError: errorText(e), ...keptHome() } };
   }
 }
 async function enrichTick(state = {}) {
@@ -7728,7 +7739,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       const r = await refreshConsts();
       if (!r.ok) {
         await minting;
-        return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", bgLoad: false }, ...welcomed ? {} : { focus: "pwEnter" } };
+        return { state: { ready: true, welcomed, account: null, constsError: r.code || "unavailable", loadError: null, bgLoad: false, ...keptHome() }, ...welcomed ? {} : { focus: "pwEnter" } };
       }
       const [out] = await Promise.all([load2(hint, { snap: !retry, direct: retry }), minting]);
       return done(out);
@@ -7759,9 +7770,9 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return { state: { telePending: false, ...await refreshTele() ? { teleAt: Date.now() } : {} } };
     // teleAt: redibuja con lo que llegó
     case "homeRetry": {
-      if (state.loadError) {
+      if (noSession(state)) {
         const out = await load2(void 0);
-        return out.state.account ? { state: { ...out.state, loadError: null } } : null;
+        return out.state.account ? { state: { ...out.state, loadError: null, constsError: null } } : null;
       }
       const [hc] = await Promise.all([fetchHomeCache(), refreshTele(true)]);
       const r = await loadHome(Date.now() + 12e3, false, null, hc);
@@ -7776,7 +7787,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       return COUNTRIES.includes(country) ? { state: { country } } : null;
     }
     case "toGenres":
-      return { route: { push: "generos" } };
+      return state.home?.length ? { route: { push: "generos" } } : null;
     case "catEnrich":
       return enrichRound(state, "catItems", "catEnrich");
     case "filterEnrich":
@@ -7812,6 +7823,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
     }
     case "toFilter": {
+      if (noSession(state)) return null;
       if (state.filterFacets && state.filterResults) return { route: { push: "filtrar" } };
       const filter = { columnId: DEFAULT_SECTION, ...NO_FILTER };
       const [secs, facets, res] = await Promise.all([filterSections().catch(() => []), filterFacets().catch(() => null), runFilter(filter)]);
@@ -7885,7 +7897,7 @@ async function screenEventRaw({ name, value, arg, state = {}, route, device }) {
       }
     }
     case "toSettings":
-      return { route: { push: "settings" } };
+      return noSession(state) ? null : { route: { push: "settings" } };
     default:
       return null;
   }

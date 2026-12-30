@@ -25,7 +25,7 @@ globalThis.kino = {
   ...base,
   log() {},
   storage: { get: (k) => store.get(k) ?? null, set: (k, v) => void store.set(k, v), remove: (k) => void store.delete(k) },
-  vault: { get: async () => JSON.parse(BLOB) },
+  vault: { get: async () => { if (net.vault) throw Object.assign(new Error(net.vault), { code: net.vault }); return JSON.parse(BLOB); } },
   fetch: async (url) => {
     calls.push(String(url));
     if (net.down) throw new Error("network");
@@ -277,3 +277,76 @@ for (const device of DEVICES) {
     assert.equal(sorry(await draw(back, device)), 0);
   });
 }
+
+// ── constsError a failed network can cause: not_available (no constants), unavailable (relay without bearer), session_expired ──
+const { setRelayMode } = await import("../src/relay/mode.js");
+const said = (t) => nodes(t).find((n) => n.key === "teleSorry");
+const row = (t, device, k) => byKey(t, device === "tv" ? `tvr-${k}-row` : `rrow-${k}`);
+
+for (const device of DEVICES) {
+  test(`${device}: first run offline (not_available): the design; the sentence names the internet and Telegram`, async () => {
+    store.delete("tltv:consts"); net.down = true; net.vault = "not_available";
+    const st = await open(device, "open", { welcomed: true });
+    assert.equal(st.constsError, "not_available");
+    const tree = await draw(st, device);
+    design(tree, device, "not_available");
+    assert.match(said(tree).text, /internet.*Telegram/);
+    assert.match(said(tree).textEn, /internet.*Telegram/);
+    assert.ok(byKey(tree, "retry"));
+    assert.deepEqual(tree.every, { ms: 180000, event: "homeRetry" });
+    assert.equal(await screenEvent({ name: "homeRetry", state: st, device }), null); // a tick cannot open the vault
+    net.down = false; net.vault = null;
+    const back = await open(device, "retry", st);
+    assert.ok(back.account && !back.constsError);
+    assert.equal(said(await draw(back, device)), undefined);
+  });
+
+  test(`${device}: relay mode offline (unavailable): the kept copy with the notice; the slow tick clears the error`, async () => {
+    net.tele = teleFile(); await open(device);
+    resetSession(); setRelayMode(); net.down = true;
+    const st = await open(device, "open", { welcomed: true });
+    assert.equal(st.constsError, "unavailable");
+    const tree = await draw(st, device);
+    design(tree, device, "unavailable");
+    assert.ok(row(tree, device, "cine") && said(tree) && byKey(tree, "retry"));
+    assert.deepEqual(tree.every, { ms: 180000, event: "homeRetry" });
+    net.down = false;
+    const back = { ...st, ...(await screenEvent({ name: "homeRetry", state: st, device })).state };
+    assert.ok(back.account && !back.constsError);
+  });
+
+  test(`${device}: session_expired draws the design; codes only a person can solve keep their page`, async () => {
+    const tree = await draw({ ready: true, welcomed: true, account: null, constsError: "session_expired" }, device);
+    design(tree, device, "session_expired");
+    assert.ok(said(tree));
+    for (const code of ["not_member", "region"]) {
+      const page = await draw({ ready: true, welcomed: true, account: null, constsError: code }, device);
+      assert.equal(byKey(page, ROOT[device]), undefined, code);
+    }
+  });
+
+  test(`${device}: catalogue failed with a kept file: the copy with the notice and Retry`, async () => {
+    net.tele = teleFile(); await open(device);
+    store.delete("homeSnap"); net.home = null; net.down = false;
+    const st = { ...(await open(device)), home: null, homeError: "x" };
+    const tree = await draw(st, device);
+    design(tree, device, "homeError with copy");
+    assert.ok(row(tree, device, "cine") && said(tree) && byKey(tree, "retry"));
+  });
+}
+
+test("menu entries that have nothing to show do not push a second copy of the Home", async () => {
+  assert.equal(await screenEvent({ name: "toGenres", state: { account: {}, home: null, homeError: "x" } }), null);
+  for (const name of ["toFilter", "toSettings"]) {
+    assert.equal(await screenEvent({ name, state: { ready: true, account: null, loadError: "x" } }), null, name);
+  }
+});
+
+test("a file dated in the future is not kept for good", async () => {
+  net.tele = teleFile(-24 * 365);
+  assert.equal(await refreshTele(true), true);
+  await new Promise((r) => setTimeout(r, 5));
+  net.tele = teleFile(0, { hero: many(50, 5) });
+  assert.equal(await refreshTele(true), true);
+  assert.equal(readTele().hero[0].id, hex(50));
+});

@@ -73,7 +73,7 @@ async function fetchFrom(url) {
     if (st && (st < 200 || st >= 300)) return null;
     const json = JSON.parse(typeof res?.text === "function" ? await res.text() : String(res?.body || ""));
     const data = parseTele(json);
-    return data && { json, data, made: Date.parse(json.generatedAt) };
+    return data && { json, data, made: Math.min(Date.parse(json.generatedAt), Date.now()) }; // una fecha futura no la vuelve eterna
   } catch (_) { return null; }
 }
 
